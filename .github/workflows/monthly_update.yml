@@ -98,6 +98,9 @@ jobs:
           echo "CURRENT_SEASON=$CURRENT_SEASON" >> $GITHUB_ENV
           echo "PREV_SEASON=$PREV_SEASON" >> $GITHUB_ENV
           echo "SEASONS=$SEASONS" >> $GITHUB_ENV
+          # De optredens-API geeft per speler alles in 1 aanvraag; beide
+          # seizoenen bewaren kost dus geen extra aanvragen.
+          echo "APPEARANCE_SEASONS=$PREV_SEASON $CURRENT_SEASON" >> $GITHUB_ENV
           echo "Laatst afgerond seizoen voor batch '$BATCH' (state): ${LAST_FINALIZED:-geen}"
           echo "Te scrapen seizoenen deze run: $SEASONS"
 
@@ -123,7 +126,38 @@ jobs:
           python3 $GITHUB_WORKSPACE/patch_scraper.py "$(cygpath -w /tmp/scraper 2>/dev/null || echo /tmp/scraper)"
 
       - name: Maak output map aan
-        run: mkdir -p data/raw data/csv
+        run: |
+          mkdir -p data/raw data/csv
+          rm -f data/raw/api_blocked.txt
+
+          # Competities per kalenderjaar (Brazilië, MLS, Noorwegen, ...): het
+          # lopende seizoen 2026 heeft bij Transfermarkt code 2025. Is het
+          # vorige seizoen al afgerond (en dus overgeslagen), haal het dan voor
+          # enkel die competities toch op. Japan speelt intussen herfst-lente.
+          python3 << 'PYEOF'
+          import json
+          import os
+          from pathlib import Path
+
+          CALENDAR_YEAR_COUNTRIES = {
+              'Brazil', 'Argentina', 'Colombia', 'Chile', 'Uruguay', 'Paraguay',
+              'Ecuador', 'Peru', 'Bolivia', 'Venezuela', 'USA', 'Canada',
+              'South Korea', 'China', 'Norway', 'Sweden', 'Finland', 'Iceland',
+              'Ireland', 'Lithuania', 'Latvia', 'Estonia', 'Belarus', 'Kazakhstan',
+          }
+          prev = os.environ['PREV_SEASON']
+          season = ''
+          if prev not in os.environ['SEASONS'].split():
+              source = Path('data/competitions') / f"{os.environ['BATCH']}.json"
+              lines = [l for l in source.read_text(encoding='utf-8').splitlines() if l.strip()]
+              keep = [l for l in lines if json.loads(l).get('country_name') in CALENDAR_YEAR_COUNTRIES]
+              if keep:
+                  Path('data/raw/calendar_parents.json').write_text('\n'.join(keep) + '\n', encoding='utf-8')
+                  season = prev
+                  print(f'Kalenderjaar-competities: ook seizoen {prev} voor {len(keep)} competities')
+          with open(os.environ['GITHUB_ENV'], 'a', encoding='utf-8') as env:
+              env.write(f'CALENDAR_SEASON={season}\n')
+          PYEOF
 
       - name: Stap 0 - Bestaande CSV data inladen
         run: python3 $GITHUB_WORKSPACE/scripts/merge_csv.py decompress
@@ -143,6 +177,14 @@ jobs:
               -s LOG_LEVEL=INFO -s DUPEFILTER_DEBUG=1 \
               >> $GITHUB_WORKSPACE/data/raw/clubs.json || true
           done
+          if [ -n "$CALENDAR_SEASON" ]; then
+            echo "=== Clubs kalenderjaar-competities, seizoen $CALENDAR_SEASON ==="
+            python3 -m scrapy crawl clubs \
+              -a parents=$GITHUB_WORKSPACE/data/raw/calendar_parents.json \
+              -a season=$CALENDAR_SEASON \
+              > $GITHUB_WORKSPACE/data/raw/calendar_clubs.json || true
+            cat $GITHUB_WORKSPACE/data/raw/calendar_clubs.json >> $GITHUB_WORKSPACE/data/raw/clubs.json
+          fi
           echo "Clubs nieuw: $(wc -l < $GITHUB_WORKSPACE/data/raw/clubs.json)"
 
       - name: Stap 2 - Spelers scrapen
@@ -155,6 +197,13 @@ jobs:
               -a season=$SEASON \
               >> $GITHUB_WORKSPACE/data/raw/players.json || true
           done
+          if [ -n "$CALENDAR_SEASON" ] && [ -s "$GITHUB_WORKSPACE/data/raw/calendar_clubs.json" ]; then
+            echo "=== Spelers kalenderjaar-competities, seizoen $CALENDAR_SEASON ==="
+            python3 -m scrapy crawl players \
+              -a parents=$GITHUB_WORKSPACE/data/raw/calendar_clubs.json \
+              -a season=$CALENDAR_SEASON \
+              >> $GITHUB_WORKSPACE/data/raw/players.json || true
+          fi
           echo "Spelers nieuw: $(wc -l < $GITHUB_WORKSPACE/data/raw/players.json)"
 
       - name: Stap 2b - Marktwaarden ophalen
@@ -162,8 +211,10 @@ jobs:
         continue-on-error: true
         run: |
           python3 << 'PYEOF'
-          import json, asyncio, aiohttp
+          import json, asyncio, aiohttp, sys
           from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import tm_api_guard
           RAW = Path('data/raw')
           PLAYERS_FILE = RAW / 'players.json'
           MV_FILE = RAW / 'market_values.json'
@@ -190,12 +241,10 @@ jobs:
               async with semaphore:
                   url = f"{MARKET_VALUES_API}{player_id}"
                   try:
-                      async with session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                          if resp.status == 200:
-                              data = await resp.json(content_type=None)
-                              values = data.get('list', [])
-                              if values:
-                                  return player_id, values[-1].get('mw', '')
+                      data = await tm_api_guard.get_json(session, url, HEADERS, 10)
+                      values = (data or {}).get('list', [])
+                      if values:
+                          return player_id, values[-1].get('mw', '')
                   except: pass
                   return player_id, None
           # Stap 1: haal marktwaarden rechtstreeks uit players.json (scraper pagina data)
@@ -261,8 +310,10 @@ jobs:
         continue-on-error: true
         run: |
           python3 << 'PYEOF'
-          import json, asyncio, aiohttp
+          import json, asyncio, aiohttp, sys
           from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import tm_api_guard
           RAW = Path('data/raw')
           PLAYERS_FILE = RAW / 'players.json'
           TRANSFERS_FILE = RAW / 'transfers.json'
@@ -289,11 +340,8 @@ jobs:
               async with semaphore:
                   url = f"{TRANSFERS_API}{player_id}"
                   try:
-                      async with session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                          if resp.status == 200:
-                              data = await resp.json(content_type=None)
-                              transfers = data.get('transfers', [])
-                              return player_id, transfers
+                      data = await tm_api_guard.get_json(session, url, HEADERS, 10)
+                      return player_id, (data or {}).get('transfers', [])
                   except: pass
                   return player_id, []
           async def main():
@@ -322,6 +370,10 @@ jobs:
 
       - name: Wacht na transfers (IP cooldown)
         run: |
+          if [ -f "$GITHUB_WORKSPACE/data/raw/api_blocked.txt" ]; then
+            echo "Overgeslagen: Transfermarkt blokkeert de aanvragen."
+            exit 0
+          fi
           echo "Wachten 3 minuten..."
           sleep 180
 
@@ -330,8 +382,10 @@ jobs:
         continue-on-error: true
         run: |
           python3 << 'PYEOF'
-          import json, asyncio, aiohttp
+          import json, asyncio, aiohttp, sys
           from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import tm_api_guard
           RAW = Path('data/raw')
           PLAYERS_FILE = RAW / 'players.json'
           VALUATIONS_FILE = RAW / 'valuations.json'
@@ -358,11 +412,8 @@ jobs:
               async with semaphore:
                   url = f"{MV_API}{player_id}"
                   try:
-                      async with session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=10)) as resp:
-                          if resp.status == 200:
-                              data = await resp.json(content_type=None)
-                              values = data.get('list', [])
-                              return player_id, values
+                      data = await tm_api_guard.get_json(session, url, HEADERS, 10)
+                      return player_id, (data or {}).get('list', [])
                   except: pass
                   return player_id, []
           async def main():
@@ -393,6 +444,10 @@ jobs:
         timeout-minutes: 60
         continue-on-error: true
         run: |
+          if [ -f "$GITHUB_WORKSPACE/data/raw/api_blocked.txt" ]; then
+            echo "Overgeslagen: Transfermarkt blokkeert de aanvragen."
+            exit 0
+          fi
           cd /tmp/scraper
           # Blessurehistoriek is een carrière-overzicht, geen seizoensgebonden
           # pagina - één keer ophalen per speler volstaat, geen seizoen-loop.
@@ -407,8 +462,10 @@ jobs:
         continue-on-error: true
         run: |
           python3 << 'PYEOF'
-          import json, asyncio, aiohttp, os
+          import json, asyncio, aiohttp, os, sys
           from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          import tm_api_guard
           from datetime import datetime
 
           RAW = Path('data/raw')
@@ -417,7 +474,7 @@ jobs:
           PERFORMANCE_API = "https://www.transfermarkt.co.uk/ceapi/performance-game/"
           HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36", "Accept": "application/json"}
 
-          TARGET_SEASONS = {int(s) for s in os.environ.get('SEASONS', '').split()}
+          TARGET_SEASONS = {int(s) for s in os.environ.get('APPEARANCE_SEASONS', '').split()}
 
           def extract_player_id(href):
               parts = href.rstrip('/').split('/')
@@ -426,7 +483,7 @@ jobs:
               return None
 
           def load_players():
-              players = []
+              players, seen = [], set()
               if not PLAYERS_FILE.exists():
                   return players
               with open(PLAYERS_FILE, encoding='utf-8') as f:
@@ -440,7 +497,8 @@ jobs:
                           continue
                       href = p.get('href', '')
                       pid = extract_player_id(href)
-                      if pid:
+                      if pid and pid not in seen:
+                          seen.add(pid)
                           players.append({
                               'id': pid, 'href': href,
                               'name': p.get('name', ''), 'last_name': p.get('last_name', ''),
@@ -451,10 +509,8 @@ jobs:
               async with semaphore:
                   url = f"{PERFORMANCE_API}{player['id']}"
                   try:
-                      async with session.get(url, headers=HEADERS, timeout=aiohttp.ClientTimeout(total=15)) as resp:
-                          if resp.status == 200:
-                              data = await resp.json(content_type=None)
-                              return player, (data.get('data') or {}).get('performance', [])
+                      data = await tm_api_guard.get_json(session, url, HEADERS, 15)
+                      return player, ((data or {}).get('data') or {}).get('performance', [])
                   except Exception:
                       pass
                   return player, []
@@ -531,6 +587,10 @@ jobs:
         timeout-minutes: 120
         continue-on-error: true
         run: |
+          if [ -f "$GITHUB_WORKSPACE/data/raw/api_blocked.txt" ]; then
+            echo "Overgeslagen: Transfermarkt blokkeert de aanvragen."
+            exit 0
+          fi
           cd /tmp/scraper
           for SEASON in $SEASONS; do
             echo "=== Wedstrijden seizoen $SEASON ==="
@@ -539,6 +599,13 @@ jobs:
               -a season=$SEASON \
               >> $GITHUB_WORKSPACE/data/raw/games.json || true
           done
+          if [ -n "$CALENDAR_SEASON" ]; then
+            echo "=== Wedstrijden kalenderjaar-competities, seizoen $CALENDAR_SEASON ==="
+            python3 -m scrapy crawl games \
+              -a parents=$GITHUB_WORKSPACE/data/raw/calendar_parents.json \
+              -a season=$CALENDAR_SEASON \
+              >> $GITHUB_WORKSPACE/data/raw/games.json || true
+          fi
           echo "Wedstrijden nieuw: $(wc -l < $GITHUB_WORKSPACE/data/raw/games.json)"
 
       - name: Stap 5 - JSON naar CSV omzetten en samenvoegen
@@ -561,7 +628,17 @@ jobs:
           finalized = state.get('last_finalized_season')
           if not isinstance(finalized, dict):
               finalized = {}
-          finalized[os.environ['BATCH']] = int(os.environ['PREV_SEASON'])
+          # Enkel "afgerond" als de API niet blokkeerde en echt data gaf -
+          # anders slaat de volgende run dat seizoen onterecht over.
+          raw = Path('data/raw')
+          missing = [
+              f for f in ('transfers.json', 'valuations.json', 'appearances.json')
+              if not (raw / f).exists() or (raw / f).stat().st_size == 0
+          ]
+          if (raw / 'api_blocked.txt').exists() or missing:
+              print(f"Seizoen {os.environ['PREV_SEASON']} niet als afgerond gemarkeerd (zonder data: {missing or 'geen'})")
+          else:
+              finalized[os.environ['BATCH']] = int(os.environ['PREV_SEASON'])
           state['last_finalized_season'] = finalized
           json.dump(state, open(state_path, 'w'))
           PYEOF
@@ -600,3 +677,12 @@ jobs:
           for f in data/csv/*; do
             echo "$f: $(wc -c < $f) bytes"
           done
+          for f in transfers valuations appearances; do
+            if [ ! -s "data/raw/$f.json" ]; then
+              echo "::warning::Geen nieuwe data in $f.json - controleer deze run."
+            fi
+          done
+          if [ -f data/raw/api_blocked.txt ]; then
+            echo "::error::Transfermarkt blokkeerde de aanvragen ($(cat data/raw/api_blocked.txt)). De data die al binnen was, is bewaard. Wacht met een nieuwe run."
+            exit 1
+          fi
