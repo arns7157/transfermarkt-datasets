@@ -15,6 +15,8 @@ on:
           - eastern_europe
           - world_americas
           - world_other
+          - new_americas
+          - new_other
           - continental_cups
           - national_teams
 
