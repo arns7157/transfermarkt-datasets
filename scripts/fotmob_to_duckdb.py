@@ -17,6 +17,7 @@ Gebruik:
     python scripts/fotmob_to_duckdb.py
 """
 import json
+from collections import Counter
 from pathlib import Path
 
 import duckdb
@@ -103,18 +104,199 @@ def _match_rows(league_key: str, league_dir: Path) -> list:
     return rows
 
 
+MATCH_MINUTES = 90
+
+
+def _basic_stats_from_lineup(content: dict) -> list:
+    """Kleinere competities (bv. de Russische 1. Division) hebben geen
+    playerStats per wedstrijd, maar wel opstellingen met per speler zijn
+    goals/kaarten/wissels. Daaruit: basisplaats, minuten en goals - de
+    kaarten komen voor álle wedstrijden uit _card_rows().
+    -> (player_id, naam, team_id, stat_name, waarde)."""
+    rows = []
+    lineup = content.get("lineup") or {}
+    for side in ("homeTeam", "awayTeam"):
+        team = lineup.get(side) or {}
+        for started, players in ((True, team.get("starters") or []), (False, team.get("subs") or [])):
+            for p in players:
+                perf = p.get("performance") or {}
+                subs = {e.get("type"): e.get("time") for e in perf.get("substitutionEvents") or []}
+                events = perf.get("events") or []
+                if not started and "subIn" not in subs:
+                    continue
+                sent_off = [e.get("time") for e in events if e.get("type") in ("redCard", "secondYellow")]
+                start = 0 if started else (subs.get("subIn") or 0)
+                end = min([t for t in [subs.get("subOut"), *sent_off] if t is not None] or [MATCH_MINUTES])
+                stats = {
+                    "Minutes played": max(0, min(end, MATCH_MINUTES) - min(start, MATCH_MINUTES)),
+                    "Started": int(started),
+                    "Goals": sum(1 for e in events if e.get("type") == "goal"),
+                }
+                rows.extend((p.get("id"), p.get("name", ""), team.get("id"), name, value) for name, value in stats.items())
+    return rows
+
+
+def _card_rows(content: dict) -> list:
+    """Gele/rode kaarten per speler uit de opstellingen - FotMob's playerStats
+    bevatten geen kaarten, de opstellingen wel (voor elke competitie). Enkel
+    spelers met minstens 1 kaart; geen rij = 0 kaarten."""
+    rows = []
+    lineup = content.get("lineup") or {}
+    for side in ("homeTeam", "awayTeam"):
+        team = lineup.get(side) or {}
+        for p in (team.get("starters") or []) + (team.get("subs") or []):
+            events = (p.get("performance") or {}).get("events") or []
+            yellow = sum(1 for e in events if e.get("type") in ("yellowCard", "secondYellow"))
+            red = sum(1 for e in events if e.get("type") in ("redCard", "secondYellow"))
+            if yellow:
+                rows.append((p.get("id"), p.get("name", ""), team.get("id"), "Yellow cards", yellow))
+            if red:
+                rows.append((p.get("id"), p.get("name", ""), team.get("id"), "Red cards", red))
+    return rows
+
+
+def _goal_event_rows(league_key: str, match_id: int, content: dict) -> list:
+    """Elk doelpunt met de stand ná dat doelpunt (bv. 2-1) - de shots-tabel
+    zelf heeft geen stand, en de stand uit de schoten reconstrueren klopt
+    maar in ~91% van de wedstrijden (eigen doelpunten e.d.)."""
+    events = ((content.get("matchFacts") or {}).get("events") or {}).get("events") or []
+    rows = []
+    for e in events:
+        if e.get("type") != "Goal" or e.get("isPenaltyShootoutEvent"):
+            continue
+        new_score = e.get("newScore") or [e.get("homeScore"), e.get("awayScore")]
+        rows.append(
+            {
+                "league_key": league_key,
+                "match_id": match_id,
+                "minute": e.get("time"),
+                "added_time": e.get("overloadTime"),
+                "player_id": (e.get("player") or {}).get("id") or e.get("playerId"),
+                "is_home": e.get("isHome"),
+                "own_goal": bool(e.get("ownGoal")),
+                "home_score": new_score[0],
+                "away_score": new_score[1],
+            }
+        )
+    return rows
+
+
+def _lineup_position_rows(league_key: str, match_id: int, content: dict) -> list:
+    """Positie van elke basisspeler in deze wedstrijd: FotMob's positionId
+    (vaste plek op het veld, bv. 11 = keeper, 32 = rechtsachter, 115 = spits)
+    plus de formatie - zo zie je waar een speler écht gespeeld heeft."""
+    rows = []
+    lineup = content.get("lineup") or {}
+    for side in ("homeTeam", "awayTeam"):
+        team = lineup.get(side) or {}
+        for p in team.get("starters") or []:
+            if p.get("id") is None or p.get("positionId") is None:
+                continue
+            rows.append({
+                "league_key": league_key,
+                "match_id": match_id,
+                "team_id": team.get("id"),
+                "player_id": int(p["id"]),
+                "position_id": int(p["positionId"]),
+                "formation": team.get("formation"),
+            })
+    return rows
+
+
+_LINEUP_POSITIONS_DDL = """
+    CREATE TABLE lineup_positions (
+        league_key TEXT, match_id BIGINT, team_id BIGINT, player_id BIGINT,
+        position_id INTEGER, formation TEXT
+    )
+"""
+
+
+def _market_value_rows(match_id: int, content: dict) -> list:
+    """Marktwaarde (schatting van FotMob, in euro) van elke speler in de opstelling."""
+    lineup = content.get("lineup") or {}
+    rows = []
+    for side in ("homeTeam", "awayTeam"):
+        team = lineup.get(side) or {}
+        for group in ("starters", "subs", "unavailable"):
+            for p in team.get(group) or []:
+                if p.get("id") and p.get("marketValue"):
+                    rows.append({"match_id": match_id, "player_id": int(p["id"]), "value": int(p["marketValue"])})
+    return rows
+
+
+_MARKET_VALUES_DDL = """
+    CREATE TABLE fotmob_market_values (league_key TEXT, player_id BIGINT, value BIGINT, date DATE)
+"""
+
+
+def _insert_market_values(con, league_key: str, rows: list) -> None:
+    """Enkel de recentste waarde per speler en competitie (na de tabel matches)."""
+    if not rows:
+        return
+    df = pd.DataFrame(rows)  # noqa: F841 - gebruikt in de query
+    con.execute(
+        """
+        INSERT INTO fotmob_market_values
+        SELECT m.league_key, df.player_id, arg_max(df.value, m.date), max(m.date)::DATE
+        FROM df JOIN matches m ON m.league_key = ? AND m.match_id = df.match_id
+        WHERE m.date IS NOT NULL
+        GROUP BY m.league_key, df.player_id
+        """,
+        [league_key],
+    )
+
+
 def _shot_and_stat_rows(league_key: str, league_dir: Path) -> tuple:
-    """1 keer over alle matches/*.json lopen, shots en player-match-stats
-    allebei opbouwen (vermijdt het bestand 2x te parsen)."""
+    """1 keer over alle matches/*.json lopen, shots, player-match-stats en
+    doelpunten (met stand) samen opbouwen (vermijdt het bestand 3x te parsen)."""
     match_dir = league_dir / "matches"
-    shots, stats = [], []
+    shots, stats, goals = [], [], []
+    positions: dict = {}
     if not match_dir.exists():
-        return shots, stats
+        return shots, stats, goals, [], [], [], [], []
+    lineup_teams, unavailable, lineup_positions, market_values = [], [], [], []
     for path in match_dir.glob("*.json"):
         match_id = int(path.stem)
         content = _load(path)["payload"]["content"]
+        goals.extend(_goal_event_rows(league_key, match_id, content))
+        lineup_positions.extend(_lineup_position_rows(league_key, match_id, content))
+        market_values.extend(_market_value_rows(match_id, content))
+        lineup = content.get("lineup") or {}
+        for side in ("homeTeam", "awayTeam"):
+            team = lineup.get(side) or {}
+            for p in (team.get("starters") or []) + (team.get("subs") or []):
+                if p.get("id") is not None and p.get("usualPlayingPositionId") is not None:
+                    positions.setdefault(int(p["id"]), Counter())[int(p["usualPlayingPositionId"])] += 1
+            # Afwezigen (blessure/schorsing/interland) - FotMob vult die lijst
+            # enkel in bij een deel van de competities; has_unavailable_list
+            # onderscheidt "niemand afwezig" van "geen gegevens".
+            if team.get("id") is not None and team.get("starters"):
+                absent = team.get("unavailable")
+                lineup_teams.append({
+                    "league_key": league_key,
+                    "match_id": match_id,
+                    "team_id": int(team["id"]),
+                    "has_unavailable_list": absent is not None,
+                })
+                for p in absent or []:
+                    info = p.get("unavailability") or {}
+                    if p.get("id") is None:
+                        continue
+                    unavailable.append({
+                        "league_key": league_key,
+                        "match_id": match_id,
+                        "team_id": int(team["id"]),
+                        "player_id": int(p["id"]),
+                        "player_name": p.get("name", ""),
+                        "type": info.get("type"),
+                        "injury_id": info.get("injuryId"),
+                        "expected_return": info.get("expectedReturn"),
+                        "expected_return_date": info.get("expectedReturnDate"),
+                        "last_updated": info.get("lastUpdated"),
+                    })
 
         for shot in (content.get("shotmap") or {}).get("shots", []):
+            on_goal = shot.get("onGoalShot") or {}
             shots.append(
                 {
                     "league_key": league_key,
@@ -129,6 +311,32 @@ def _shot_and_stat_rows(league_key: str, league_dir: Path) -> tuple:
                     "y": shot.get("y"),
                     "situation": shot.get("situation"),
                     "shot_type": shot.get("shotType"),
+                    "is_on_target": shot.get("isOnTarget"),
+                    "on_goal_x": on_goal.get("x"),
+                    "on_goal_y": on_goal.get("y"),
+                    "expected_goals_on_target": shot.get("expectedGoalsOnTarget"),
+                    "keeper_id": shot.get("keeperId"),
+                    "is_own_goal": shot.get("isOwnGoal"),
+                }
+            )
+
+        derived = [("Discipline", r) for r in _card_rows(content)]
+        if not content.get("playerStats"):
+            derived += [("Top stats", r) for r in _basic_stats_from_lineup(content)]
+        for group_title, (player_id, player_name, team_id, stat_name, value) in derived:
+            if player_id is None:
+                continue
+            stats.append(
+                {
+                    "league_key": league_key,
+                    "match_id": match_id,
+                    "player_id": int(player_id),
+                    "player_name": player_name,
+                    "team_id": team_id,
+                    "stat_group": group_title,
+                    "stat_name": stat_name,
+                    "value": value,
+                    "total": None,
                 }
             )
 
@@ -142,7 +350,8 @@ def _shot_and_stat_rows(league_key: str, league_dir: Path) -> tuple:
             for group in info.get("stats", []):
                 group_title = group.get("title", "")
                 for stat_name, stat_info in group.get("stats", {}).items():
-                    value = (stat_info.get("stat") or {}).get("value")
+                    stat = stat_info.get("stat") or {}
+                    value = stat.get("value")
                     if value is None:
                         continue
                     stats.append(
@@ -155,9 +364,18 @@ def _shot_and_stat_rows(league_key: str, league_dir: Path) -> tuple:
                             "stat_group": group_title,
                             "stat_name": stat_name,
                             "value": value,
+                            # Pogingen bij "x van y"-statistieken (passes, lange
+                            # ballen, ...) - nodig voor de percentages.
+                            "total": stat.get("total"),
                         }
                     )
-    return shots, stats
+    # Gebruikelijke positie per speler (meest voorkomende in de opstellingen):
+    # 0 = keeper, 1 = verdediger, 2 = middenvelder, 3 = aanvaller.
+    position_rows = [
+        {"league_key": league_key, "player_id": pid, "position_id": counts.most_common(1)[0][0]}
+        for pid, counts in positions.items()
+    ]
+    return shots, stats, goals, position_rows, lineup_teams, unavailable, lineup_positions, market_values
 
 
 def _leaderboard_rows(league_key: str, league_dir: Path, kind: str) -> list:
@@ -187,6 +405,83 @@ def _leaderboard_rows(league_key: str, league_dir: Path, kind: str) -> list:
     return rows
 
 
+def _load_league(con, league_dir: Path) -> None:
+    """Alle FotMob-tabellen aanvullen met 1 competitiemap."""
+    league_key = league_dir.name
+    try:
+        names = _team_names(league_dir)
+        if names:
+            df = pd.DataFrame(
+                [{"league_key": league_key, "team_id": tid, "name": n} for tid, n in names.items()]
+            )
+            con.execute("INSERT INTO teams SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING teams: {e}")
+
+    try:
+        standings = _standings_rows(league_key, league_dir)
+        if standings:
+            df = pd.DataFrame(standings)
+            con.execute("INSERT INTO standings SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING standings: {e}")
+
+    try:
+        matches = _match_rows(league_key, league_dir)
+        if matches:
+            df = pd.DataFrame(matches)
+            # ISO8601: FotMob mengt "14:00:00Z" en "14:00:00.000Z"; zonder format wordt het tweede NaT.
+            df["date"] = pd.to_datetime(df["date"], errors="coerce", utc=True, format="ISO8601").dt.tz_localize(None)
+            con.execute("INSERT INTO matches SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING matches: {e}")
+
+    try:
+        (
+            shots, stats, goals, positions, lineup_teams, unavailable, lineup_positions, market_values,
+        ) = _shot_and_stat_rows(league_key, league_dir)
+        _insert_market_values(con, league_key, market_values)
+        if lineup_positions:
+            df = pd.DataFrame(lineup_positions)
+            con.execute("INSERT INTO lineup_positions SELECT * FROM df")
+        if lineup_teams:
+            df = pd.DataFrame(lineup_teams)
+            con.execute("INSERT INTO lineup_teams SELECT * FROM df")
+        if unavailable:
+            df = pd.DataFrame(unavailable)
+            con.execute("INSERT INTO unavailable_players SELECT * FROM df")
+        if shots:
+            df = pd.DataFrame(shots)
+            con.execute("INSERT INTO shots SELECT * FROM df")
+        if goals:
+            df = pd.DataFrame(goals)
+            con.execute("INSERT INTO goal_events SELECT * FROM df")
+        if positions:
+            df = pd.DataFrame(positions)
+            con.execute("INSERT INTO player_positions SELECT * FROM df")
+        if stats:
+            df = pd.DataFrame(stats)
+            con.execute("INSERT INTO player_match_stats SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING shots/stats: {e}")
+
+    try:
+        player_lb = _leaderboard_rows(league_key, league_dir, "players")
+        if player_lb:
+            df = pd.DataFrame(player_lb)
+            con.execute("INSERT INTO leaderboard_player_stats SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING leaderboard players: {e}")
+
+    try:
+        team_lb = _leaderboard_rows(league_key, league_dir, "teams")
+        if team_lb:
+            df = pd.DataFrame(team_lb)
+            con.execute("INSERT INTO leaderboard_team_stats SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING leaderboard teams: {e}")
+
+
 def main():
     if DB_PATH.exists():
         DB_PATH.unlink()
@@ -213,13 +508,37 @@ def main():
         CREATE TABLE shots (
             league_key TEXT, match_id BIGINT, player_id BIGINT, player_name TEXT,
             team_id BIGINT, event_type TEXT, expected_goals DOUBLE, minute INTEGER,
-            x DOUBLE, y DOUBLE, situation TEXT, shot_type TEXT
+            x DOUBLE, y DOUBLE, situation TEXT, shot_type TEXT,
+            is_on_target BOOLEAN, on_goal_x DOUBLE, on_goal_y DOUBLE,
+            expected_goals_on_target DOUBLE, keeper_id BIGINT, is_own_goal BOOLEAN
+        )
+    """)
+    con.execute("""
+        CREATE TABLE goal_events (
+            league_key TEXT, match_id BIGINT, minute INTEGER, added_time INTEGER,
+            player_id BIGINT, is_home BOOLEAN, own_goal BOOLEAN,
+            home_score INTEGER, away_score INTEGER
+        )
+    """)
+    con.execute("""
+        CREATE TABLE player_positions (league_key TEXT, player_id BIGINT, position_id INTEGER)
+    """)
+    con.execute(_LINEUP_POSITIONS_DDL)
+    con.execute(_MARKET_VALUES_DDL)
+    con.execute("""
+        CREATE TABLE lineup_teams (league_key TEXT, match_id BIGINT, team_id BIGINT, has_unavailable_list BOOLEAN)
+    """)
+    con.execute("""
+        CREATE TABLE unavailable_players (
+            league_key TEXT, match_id BIGINT, team_id BIGINT, player_id BIGINT, player_name TEXT,
+            type TEXT, injury_id DOUBLE, expected_return TEXT,
+            expected_return_date TEXT, last_updated TEXT
         )
     """)
     con.execute("""
         CREATE TABLE player_match_stats (
             league_key TEXT, match_id BIGINT, player_id BIGINT, player_name TEXT,
-            team_id BIGINT, stat_group TEXT, stat_name TEXT, value DOUBLE
+            team_id BIGINT, stat_group TEXT, stat_name TEXT, value DOUBLE, total DOUBLE
         )
     """)
     con.execute("""
@@ -242,64 +561,12 @@ def main():
         league_key = league_dir.name
         print(f"[{i}/{len(league_dirs)}] {league_key}")
 
-        try:
-            names = _team_names(league_dir)
-            if names:
-                df = pd.DataFrame(
-                    [{"league_key": league_key, "team_id": tid, "name": n} for tid, n in names.items()]
-                )
-                con.execute("INSERT INTO teams SELECT * FROM df")
-        except Exception as e:
-            print(f"  WAARSCHUWING teams: {e}")
-
-        try:
-            standings = _standings_rows(league_key, league_dir)
-            if standings:
-                df = pd.DataFrame(standings)
-                con.execute("INSERT INTO standings SELECT * FROM df")
-        except Exception as e:
-            print(f"  WAARSCHUWING standings: {e}")
-
-        try:
-            matches = _match_rows(league_key, league_dir)
-            if matches:
-                df = pd.DataFrame(matches)
-                df["date"] = pd.to_datetime(df["date"], errors="coerce", utc=True).dt.tz_localize(None)
-                con.execute("INSERT INTO matches SELECT * FROM df")
-        except Exception as e:
-            print(f"  WAARSCHUWING matches: {e}")
-
-        try:
-            shots, stats = _shot_and_stat_rows(league_key, league_dir)
-            if shots:
-                df = pd.DataFrame(shots)
-                con.execute("INSERT INTO shots SELECT * FROM df")
-            if stats:
-                df = pd.DataFrame(stats)
-                con.execute("INSERT INTO player_match_stats SELECT * FROM df")
-        except Exception as e:
-            print(f"  WAARSCHUWING shots/stats: {e}")
-
-        try:
-            player_lb = _leaderboard_rows(league_key, league_dir, "players")
-            if player_lb:
-                df = pd.DataFrame(player_lb)
-                con.execute("INSERT INTO leaderboard_player_stats SELECT * FROM df")
-        except Exception as e:
-            print(f"  WAARSCHUWING leaderboard players: {e}")
-
-        try:
-            team_lb = _leaderboard_rows(league_key, league_dir, "teams")
-            if team_lb:
-                df = pd.DataFrame(team_lb)
-                con.execute("INSERT INTO leaderboard_team_stats SELECT * FROM df")
-        except Exception as e:
-            print(f"  WAARSCHUWING leaderboard teams: {e}")
+        _load_league(con, league_dir)
 
     print("\nRijtellingen:")
     for table in [
-        "teams", "standings", "matches", "shots",
-        "player_match_stats", "leaderboard_player_stats", "leaderboard_team_stats",
+        "teams", "standings", "matches", "shots", "goal_events", "player_positions", "lineup_positions",
+        "fotmob_market_values", "player_match_stats", "leaderboard_player_stats", "leaderboard_team_stats",
     ]:
         count = con.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
         print(f"  {table}: {count:,}")
@@ -309,5 +576,85 @@ def main():
     print(f"\n{DB_PATH} geschreven: {size_mb:.1f} MB")
 
 
+def refresh_lineup_positions():
+    """Enkel de tabel lineup_positions (her)opbouwen in de bestaande
+    database, zonder de rest te wissen (die volledige rebuild verwijdert ook
+    de Transfermarkt-tabellen)."""
+    con = duckdb.connect(str(DB_PATH))
+    con.execute("DROP TABLE IF EXISTS lineup_positions")
+    con.execute(_LINEUP_POSITIONS_DDL)
+    for league_dir in sorted(d for d in FOTMOB_DIR.iterdir() if d.is_dir()):
+        rows = []
+        for path in (league_dir / "matches").glob("*.json"):
+            try:
+                content = _load(path)["payload"]["content"]
+            except Exception as e:
+                print(f"  WAARSCHUWING {path.name}: {e}")
+                continue
+            rows.extend(_lineup_position_rows(league_dir.name, int(path.stem), content))
+        if rows:
+            df = pd.DataFrame(rows)
+            con.execute("INSERT INTO lineup_positions SELECT * FROM df")
+        print(f"  {league_dir.name}: {len(rows):,} basisplaatsen")
+    print(f"lineup_positions: {con.execute('SELECT count(*) FROM lineup_positions').fetchone()[0]:,} rijen")
+    con.close()
+
+
+def refresh_market_values(db_path=DB_PATH):
+    """Enkel fotmob_market_values (her)opbouwen; draai daarna fotmob_fill.py."""
+    con = duckdb.connect(str(db_path))
+    con.execute("DROP TABLE IF EXISTS fotmob_market_values")
+    con.execute(_MARKET_VALUES_DDL)
+    for league_dir in sorted(d for d in FOTMOB_DIR.iterdir() if d.is_dir()):
+        rows = []
+        for path in (league_dir / "matches").glob("*.json"):
+            try:
+                rows.extend(_market_value_rows(int(path.stem), _load(path)["payload"]["content"]))
+            except Exception as e:
+                print(f"  WAARSCHUWING {path.name}: {e}")
+        _insert_market_values(con, league_dir.name, rows)
+    print(con.execute("SELECT count(*), count(DISTINCT player_id) FROM fotmob_market_values").fetchone())
+    con.close()
+
+
+LEAGUE_TABLES = (
+    "teams", "standings", "matches", "shots", "goal_events", "player_positions", "lineup_positions",
+    "lineup_teams", "unavailable_players", "player_match_stats", "leaderboard_player_stats",
+    "leaderboard_team_stats", "fotmob_market_values",
+)
+
+
+def refresh_league(folder: str, db_path=DB_PATH):
+    """1 competitiemap (bv. een vorig seizoen) (her)laden in een bestaande database,
+    zonder de rest te wissen. Draai daarna transfermarkt_to_duckdb.py of
+    fotmob_fill.py voor de koppelingen."""
+    league_dir = FOTMOB_DIR / folder
+    if not league_dir.is_dir():
+        raise SystemExit(f"map niet gevonden: {league_dir}")
+    con = duckdb.connect(str(db_path))
+    try:
+        con.execute("BEGIN")
+        for table in LEAGUE_TABLES:
+            con.execute(f"DELETE FROM {table} WHERE league_key = ?", [folder])
+        _load_league(con, league_dir)
+        con.execute("COMMIT")
+        for table in ("matches", "shots", "player_match_stats", "lineup_positions", "standings"):
+            n = con.execute(f"SELECT count(*) FROM {table} WHERE league_key = ?", [folder]).fetchone()[0]
+            print(f"  {table}: {n:,}")
+    finally:
+        con.close()
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+
+    if "--only-lineup-positions" in sys.argv:
+        refresh_lineup_positions()
+    elif "--only-league" in sys.argv:
+        args = [a for a in sys.argv[1:] if not a.startswith("--")]
+        refresh_league(args[0], *args[1:2])
+    elif "--only-market-values" in sys.argv:
+        paths = [a for a in sys.argv[1:] if not a.startswith("--")]
+        refresh_market_values(*paths[:1])
+    else:
+        main()

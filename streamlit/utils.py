@@ -53,7 +53,7 @@ def _allowed_competition_ids() -> set:
     hidden from the app until their batch has run successfully, then
     added back."""
     ids = set()
-    for fname in ("core.json", "big5.json", "eastern_europe.json", "world_other.json"):
+    for fname in ("core.json", "big5.json", "eastern_europe.json", "world_other.json", "world_americas.json", "new_americas.json", "new_other.json"):
         fpath = COMPETITIONS_DIR / fname
         if not fpath.exists():
             continue

@@ -8,6 +8,9 @@ export const MATCH_STAT_LABELS_NL: Record<string, string> = {
   "Acted as sweeper": "Acties als sweeper-keeper",
   "Aerial duels won": "Luchtduels gewonnen",
   Assists: "Assists",
+  Started: "Basisplaatsen",
+  "Yellow cards": "Gele kaarten",
+  "Red cards": "Rode kaarten",
   "Big chances created": "Grote kansen gecreëerd",
   "Big chances missed": "Grote kansen gemist",
   "Blocked shots": "Geblokte schoten",
@@ -68,9 +71,10 @@ export const MATCH_STAT_GROUP_LABELS_NL: Record<string, string> = {
   Attack: "Aanval",
   Defense: "Verdediging",
   Duels: "Duels",
+  Discipline: "Discipline",
 };
 
-export const GROUP_ORDER = ["Top stats", "Attack", "Defense", "Duels"];
+export const GROUP_ORDER = ["Top stats", "Attack", "Defense", "Duels", "Discipline"];
 
 // Al als tegel getoond bovenaan - niet nog eens in de gedetailleerde tabel.
 export const HEADLINE_STAT_NAMES = new Set([

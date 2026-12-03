@@ -18,6 +18,8 @@ from pathlib import Path
 import duckdb
 import pandas as pd
 
+from app.fotmob_only import fotmob_only_competition_ids
+
 DB_PATH = Path(__file__).resolve().parent.parent.parent / "data" / "fotmob.duckdb"
 FOTMOB_DIR = DB_PATH.parent / "Fotmob"
 COMPETITIONS_DIR = DB_PATH.parent / "competitions"
@@ -28,7 +30,7 @@ COMPETITIONS_DIR = DB_PATH.parent / "competitions"
 # tm_clubs/tm_players bevatten oude restdata van vóór dit project (vaak
 # met lege naam/crest_url/... velden), en moeten dus ook hier verborgen
 # blijven i.p.v. kapot-ogende rijen te tonen.
-_ALLOWLIST_FILES = ("core.json", "big5.json", "eastern_europe.json", "world_other.json")
+_ALLOWLIST_FILES = ("core.json", "big5.json", "eastern_europe.json", "world_other.json", "world_americas.json", "new_americas.json", "new_other.json")
 
 
 @lru_cache(maxsize=1)
@@ -46,6 +48,8 @@ def get_allowed_competition_ids() -> frozenset[str]:
                 code = json.loads(line).get("country_code")
                 if code:
                     ids.add(code)
+    # Competities die (voorlopig) enkel met FotMob-data gevuld worden.
+    ids.update(fotmob_only_competition_ids())
     return frozenset(ids)
 
 
@@ -82,7 +86,11 @@ def fill_missing_crests(
             club_ids,
         ).fetchall()
     )
-    rows.loc[missing, crest_col] = rows.loc[missing, club_id_col].map(crest_map)
+    # Enkel gevonden logo's invullen: NaN in een tekstkolom (pyarrow-string)
+    # weigert pandas ("Invalid value for dtype 'str'").
+    found = rows.loc[missing, club_id_col].map(crest_map).dropna()
+    if not found.empty:
+        rows.loc[found.index, crest_col] = found.astype(str)
     return rows
 
 
@@ -99,6 +107,22 @@ def to_records(df: pd.DataFrame) -> list:
     zonder crest_url) - Python's json.dumps kan geen NaN serialiseren, en
     dat gooit de HELE respons om, niet enkel dat ene veld."""
     return df.astype(object).where(df.notna(), None).to_dict(orient="records")
+
+
+def order_by_sql(sort: str, default_order: str, columns: dict[str, str]) -> str:
+    """Sortering op één of meer kolommen: "market_value" of
+    "market_value:desc,age:asc". Velden komen uit een whitelist (columns) -
+    de query-string komt nooit rechtstreeks in de ORDER BY."""
+    from fastapi import HTTPException
+
+    parts = []
+    for item in sort.split(","):
+        field, _, direction = item.strip().partition(":")
+        direction = (direction or default_order).lower()
+        if field not in columns or direction not in ("asc", "desc"):
+            raise HTTPException(status_code=422, detail=f"Ongeldige sortering: {item!r}")
+        parts.append(f"{columns[field]} {direction.upper()} NULLS LAST")
+    return ", ".join(parts)
 
 
 def to_record(df: pd.DataFrame) -> dict:

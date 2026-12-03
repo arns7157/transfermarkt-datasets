@@ -3,14 +3,11 @@ en marktwaarde-verloop - portering van streamlit/pages/4_Vergelijken.py."""
 import pandas as pd
 from fastapi import APIRouter, HTTPException, Query
 
+from app.club_info import attach_loan_info
 from app.db import fill_missing_crests, get_connection, to_record, to_records
+from app.seasons import season_start
 
 router = APIRouter(prefix="/api/compare", tags=["compare"])
-
-
-def _season_start_for(date: pd.Timestamp) -> pd.Timestamp:
-    year = date.year if date.month >= 7 else date.year - 1
-    return pd.Timestamp(year=year, month=7, day=1)
 
 
 @router.get("")
@@ -29,7 +26,7 @@ def compare_players(ids: str = Query(..., description="Kommagescheiden player_id
             f"""
             SELECT player_id, name, age, position, current_club_id, current_club_name,
                    current_club_crest_url, country_of_citizenship, country_of_citizenship_flag_url,
-                   market_value_in_eur, image_url
+                   market_value_in_eur, market_value_source, market_value_date, image_url, current_club_domestic_competition_id
             FROM tm_players WHERE player_id IN ({placeholders})
             """,
             player_ids,
@@ -37,11 +34,13 @@ def compare_players(ids: str = Query(..., description="Kommagescheiden player_id
         if players.empty:
             raise HTTPException(status_code=404, detail="Geen spelers gevonden")
         players = fill_missing_crests(con, players)
+        players = attach_loan_info(con, players)
 
         appearances = con.execute(
             f"""
             SELECT player_id, date, minutes_played, goals, assists
             FROM tm_appearances WHERE player_id IN ({placeholders})
+              AND coalesce(minutes_played, 0) > 0  -- bank zonder invalbeurt telt niet
             """,
             player_ids,
         ).fetchdf()
@@ -57,11 +56,13 @@ def compare_players(ids: str = Query(..., description="Kommagescheiden player_id
     finally:
         con.close()
 
+    # Elke speler telt vanaf het seizoensbegin van zijn eigen competitie.
     dated = appearances.dropna(subset=["date"])
-    season_apps = pd.DataFrame(columns=appearances.columns)
-    if not dated.empty:
-        season_start = _season_start_for(dated["date"].max())
-        season_apps = dated[dated["date"] >= season_start]
+    starts = {
+        int(pid): pd.Timestamp(season_start(comp))
+        for pid, comp in zip(players["player_id"], players["current_club_domestic_competition_id"])
+    }
+    season_apps = dated[pd.to_datetime(dated["date"]) >= pd.to_datetime(dated["player_id"].map(starts))]
 
     season_totals = {}
     for pid in player_ids:

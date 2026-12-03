@@ -1,5 +1,8 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Valuation } from "../api";
+import { sharpImage } from "../format";
+import { useNavigate } from "react-router-dom";
+import { useLinkPaths } from "./EntityLinks";
 
 function formatCompact(value: number): string {
   if (value >= 1_000_000) return `€${(value / 1_000_000).toFixed(0)}m`;
@@ -15,6 +18,8 @@ function TransferDot(props: {
   payload?: { crest?: string | null; isTransfer?: boolean; club?: string | null };
 }) {
   const { cx, cy, payload } = props;
+  const navigate = useNavigate();
+  const paths = useLinkPaths();
   if (cx == null || cy == null || !payload) return null;
   if (!payload.isTransfer) {
     return <circle cx={cx} cy={cy} r={2.5} fill="var(--accent)" stroke="var(--surface)" strokeWidth={1} />;
@@ -24,8 +29,9 @@ function TransferDot(props: {
   }
   const clipId = `crest-clip-${Math.round(cx)}-${Math.round(cy)}`;
   const half = CREST_SIZE / 2;
+  const to = paths.club({ crestUrl: payload.crest });
   return (
-    <g>
+    <g onClick={to ? () => navigate(to) : undefined} style={to ? { cursor: "pointer" } : undefined}>
       <circle cx={cx} cy={cy} r={half + 2} fill="var(--surface)" stroke="var(--accent)" strokeWidth={1.5} />
       <defs>
         <clipPath id={clipId}>
@@ -47,14 +53,14 @@ function TransferDot(props: {
   );
 }
 
-export default function MarketValueChart({ valuations }: { valuations: Valuation[] }) {
+export default function MarketValueChart({ valuations, source }: { valuations: Valuation[]; source?: "fotmob" }) {
   if (valuations.length < 2) return null;
 
   const data = valuations.map((v, i) => ({
     date: new Date(v.date).toLocaleDateString("nl-BE", { month: "short", year: "numeric" }),
     value: v.market_value_in_eur,
     club: v.club_name,
-    crest: v.club_crest_url,
+    crest: sharpImage(v.club_crest_url),
     isTransfer: i === 0 || v.club_name !== valuations[i - 1].club_name,
   }));
 
@@ -62,7 +68,14 @@ export default function MarketValueChart({ valuations }: { valuations: Valuation
     <div className="card">
       <h3 style={{ marginBottom: 2 }}>Marktwaarde door de tijd</h3>
       <p className="muted" style={{ fontSize: "0.76rem", marginTop: 0, marginBottom: 8 }}>
-        Clublogo = moment van transfer
+        {source === "fotmob" ? (
+          <>
+            <span className="source-badge fm">FotMob</span> Schattingen zoals getoond op FotMob (geen waardeverloop van
+            Transfermarkt) · clublogo = andere club
+          </>
+        ) : (
+          "Clublogo = moment van transfer (klik voor de club)"
+        )}
       </p>
       <ResponsiveContainer width="100%" height={240}>
         <AreaChart data={data} margin={{ top: 14, right: 16, left: 0, bottom: 0 }}>
@@ -87,7 +100,7 @@ export default function MarketValueChart({ valuations }: { valuations: Valuation
             width={48}
           />
           <Tooltip
-            formatter={(v: number) => formatCompact(v)}
+            formatter={(v) => formatCompact(Number(v))}
             labelFormatter={(label, items) => {
               const club = (items?.[0]?.payload as { club?: string })?.club;
               return club ? `${label} · ${club}` : label;

@@ -1,14 +1,47 @@
 const API_BASE = "http://localhost:8000";
 
-export interface PlayerSummary {
+export interface LoanInfo {
+  on_loan?: boolean;
+  parent_club_name?: string | null;
+  parent_club_crest_url?: string | null;
+  parent_club_id?: number | null;
+  loan_until?: string | null;
+  loan_since?: string | null;
+}
+
+// Huidige beschikbaarheid: blessure (Transfermarkt) en/of afwezig in de
+// laatste opstelling van zijn ploeg (FotMob).
+export interface Availability {
+  status: "injured" | "suspended";
+  injury: string | null;
+  since: string | null;
+  until: string | null;
+  expected_return: string | null;
+  fotmob_updated: string | null;
+  sources: ("transfermarkt" | "fotmob")[];
+}
+
+export interface MarketValueInfo {
+  market_value_in_eur: number | null;
+  /** Leeg = het Transfermarkt-profiel; anders waar de waarde vandaan komt. */
+  market_value_source?: "fotmob" | "transfermarkt_history" | null;
+  /** Datum van die waarde (JJJJ-MM-DD). */
+  market_value_date?: string | null;
+}
+
+export interface PlayerSummary extends LoanInfo, PlayingClub {
+  availability?: Availability | null;
   player_id: number;
   name: string;
   position: string | null;
+  sub_position?: string | null;
   current_club_id: number | null;
   current_club_name: string | null;
   current_club_crest_url: string | null;
   current_club_domestic_competition_id?: string | null;
   market_value_in_eur: number | null;
+  market_value_source?: MarketValueInfo["market_value_source"];
+  market_value_date?: string | null;
   date_of_birth: string | null;
   age: string | null;
   foot?: string | null;
@@ -17,6 +50,105 @@ export interface PlayerSummary {
   country_of_citizenship: string | null;
   country_of_citizenship_flag_url: string | null;
   image_url: string | null;
+  // enkel in de zoeklijst: statistieken van dit seizoen
+  season_matches?: number;
+  season_minutes?: number;
+  season_goals?: number;
+  season_assists?: number;
+  // jeugd-/interlandwedstrijden dit seizoen (niet in de cijfers hierboven)
+  season_other_matches?: number;
+  alt_team?: AltTeam | null;
+}
+
+// Enkel ingevuld als de speler de laatste maanden vooral bij een andere club
+// speelde dan zijn huidige club (bv. ingeschreven bij Salzburg, speelt bij FC Liefering).
+export interface PlayingClub {
+  playing_club_id?: number | null;
+  playing_club_name?: string | null;
+  playing_club_crest_url?: string | null;
+  playing_competition_id?: string | null;
+  playing_competition_name?: string | null;
+  playing_competition_tier?: string | null;
+  playing_competition_logo_url?: string | null;
+  playing_competition_flag_url?: string | null;
+  playing_competition_country?: string | null;
+}
+
+// Cijfers bij de B-ploeg/satellietclub/jeugdploeg (getoond bij hover over de rij).
+export interface AltTeam {
+  club_id: number;
+  name: string;
+  crest_url: string | null;
+  kind: "senior" | "youth";
+  competition_name: string | null;
+  competition_tier: string | null;
+  competition_logo_url: string | null;
+  competition_flag_url: string | null;
+  matches: number;
+  minutes: number;
+  goals: number;
+  assists: number;
+}
+
+// Uitklaprij in de lijsten: wedstrijden per ploeg en competitie.
+export interface TeamRow {
+  club_id: number | null;
+  club_name: string;
+  club_crest_url: string | null;
+  kind: "first" | "senior" | "youth" | "national";
+  competition_id?: string | null;
+  competition_name: string | null;
+  competition_tier: string | null;
+  competition_logo_url: string | null;
+  competition_flag_url: string | null;
+  matches: number;
+  minutes: number;
+  goals: number;
+  assists: number;
+  yellow_cards: number;
+  red_cards: number;
+}
+
+const teamsCache = new Map<string, Promise<{ since: string; teams: TeamRow[] }>>();
+
+export function getPlayerTeams(playerId: number, days?: number): Promise<{ since: string; teams: TeamRow[] }> {
+  const key = `${playerId}:${days ?? "season"}`;
+  if (!teamsCache.has(key)) {
+    const q = days ? `?days=${days}` : "";
+    const p = getJson<{ since: string; teams: TeamRow[] }>(`/api/players/${playerId}/teams${q}`);
+    p.catch(() => teamsCache.delete(key));
+    teamsCache.set(key, p);
+  }
+  return teamsCache.get(key)!;
+}
+
+export interface PitchRole {
+  code: string;
+  label: string;
+  x: number;
+  y: number;
+  starts: number;
+  season_starts: number;
+  main: boolean;
+}
+
+export interface PlayerFormation {
+  formation: string;
+  starts: number;
+  // ontbreken bij een oudere backend
+  season_starts?: number;
+  /** De 11 plekken in de formatie, met hoe vaak de speler er stond. */
+  dots?: { x: number; y: number; starts: number; season_starts: number }[];
+}
+
+export interface PlayerPositions {
+  main: string | null;
+  main_label: string | null;
+  fotmob_linked: boolean;
+  total_starts: number;
+  season_starts: number;
+  formations: PlayerFormation[];
+  roles: PitchRole[];
 }
 
 export interface PlayerSearchResult {
@@ -31,6 +163,13 @@ export interface Transfer {
   to_club_name: string;
   from_club_crest_url: string | null;
   to_club_crest_url: string | null;
+  from_club_id: number | null;
+  to_club_id: number | null;
+  transfer_type: "transfer" | "loan" | "loan_end";
+  from_club_country: string | null;
+  from_club_country_flag_url: string | null;
+  to_club_country: string | null;
+  to_club_country_flag_url: string | null;
   transfer_fee: string | null;
   market_value_at_transfer: string | null;
 }
@@ -42,6 +181,11 @@ export interface Injury {
   until_date: string;
   days: number | null;
   games_missed: number | null;
+  club_name?: string | null;
+  club_crest_url?: string | null;
+  on_loan?: boolean | null;
+  parent_club_name?: string | null;
+  parent_club_crest_url?: string | null;
 }
 
 export interface Appearance {
@@ -55,6 +199,49 @@ export interface Appearance {
   red_cards: number;
 }
 
+// Eén wedstrijd uit de samengevoegde lijst: FotMob waar mogelijk,
+// Transfermarkt voor wat FotMob niet heeft (bekers, andere competities).
+export interface MatchLogEntry {
+  key: string;
+  source: "fotmob" | "transfermarkt";
+  date: string;
+  competition_key: string;
+  competition_id?: string | null;
+  league_key?: string | null;
+  match_id?: number | null;
+  match_url?: string | null;
+  team_id?: number | null;
+  opponent_team_id?: number | null;
+  opponent_club_id?: number | null;
+  competition_name: string;
+  competition_logo: string | null;
+  competition_flag: string | null;
+  home: boolean | null;
+  opponent_name: string | null;
+  opponent_logo: string | null;
+  goals_for: number | null;
+  goals_against: number | null;
+  result: "W" | "D" | "L" | null;
+  minutes: number;
+  goals: number;
+  assists: number;
+  yellow_cards: number;
+  red_cards: number;
+  started: boolean | null;
+  rating: number | null;
+  xg: number | null;
+  xa: number | null;
+}
+
+export interface MatchLog {
+  fotmob_linked: boolean;
+  fotmob_count: number;
+  transfermarkt_count: number;
+  /** Begin van het lopende seizoen in zijn competitie (JJJJ-MM-DD); ontbreekt bij een oudere backend. */
+  season_start?: string | null;
+  matches: MatchLogEntry[];
+}
+
 export interface Valuation {
   date: string;
   market_value_in_eur: number;
@@ -62,28 +249,201 @@ export interface Valuation {
   club_crest_url: string | null;
 }
 
+export interface FotmobCareerEntry {
+  team: string | null;
+  team_id: number | null;
+  club_id: number | null;
+  logo_url: string | null;
+  start: string | null;
+  end: string | null;
+  active: boolean;
+  kind: "loan" | "loan_end" | "free" | "transfer" | null;
+  appearances: number | null;
+  goals: number | null;
+  assists: number | null;
+}
+
+/** Loopbaan volgens de FotMob-spelerspagina (enkel als Transfermarkt geen transfers heeft). */
+export interface FotmobHistory {
+  fetched_at: string | null;
+  career: FotmobCareerEntry[];
+  national: FotmobCareerEntry[];
+  transfers: {
+    date: string | null;
+    from_team: string | null;
+    from_club_id: number | null;
+    to_team: string | null;
+    to_club_id: number | null;
+    on_loan: boolean;
+    fee: number | null;
+    fee_kind: string | null;
+  }[];
+  values: { date: string; value: number; team: string | null; logo_url: string | null; source: string | null }[];
+  contract_end: string | null;
+  trophies?: {
+    team: string | null;
+    club_id: number | null;
+    logo_url: string | null;
+    competition: string | null;
+    won: string[];
+    runner_up: string[];
+  }[];
+  /** Percentielen (0-1) tegenover spelers op dezelfde positie. */
+  traits?: { group: string; items: { key: string; title: string; value: number }[] } | null;
+}
+
 export interface PlayerDetail {
+  fotmob_history?: FotmobHistory | null;
+  /** Profiel enkel uit FotMob: geen contract, transfers, waardeverloop, voet of lengte. */
+  fotmob_only?: boolean;
   player: Record<string, unknown> & PlayerSummary;
   transfers: Transfer[];
   valuations: Valuation[];
   injuries: Injury[];
   appearances: Appearance[];
+  match_log: MatchLog;
+  availability: Availability | null;
+  positions?: PlayerPositions;
+  debut?: DebutInfo | null;
 }
 
-export interface ClubSummary {
+export interface DebutInfo {
+  competition_id?: string | null;
+  club_crest_url: string | null;
+  competition_logo_url: string | null;
+  competition_flag_url: string | null;
+  competition_country: string | null;
+}
+
+export type FormResult = "W" | "D" | "L";
+
+/** Wedstrijd achter een vormbolletje (zelfde volgorde als form). */
+export interface FormMatch {
+  league_key: string;
+  match_id: number;
+  title: string | null;
+}
+
+/** Waar links naartoe gaan (backend/app/links.py). */
+export interface LinkIndex {
+  fotmob_offset: number;
+  clubs: number[];
+  competitions: string[];
+  aliases: Record<string, number>;
+  teams: Record<string, number>;
+  leagues: Record<string, string>;
+  split: Record<string, Record<string, string>>;
+  cups: Record<string, string>;
+  /** Nog onbekende ploegen in een loting ("Winner SF 1"): geen link. */
+  placeholders: number[];
+}
+
+export function getLinks(): Promise<LinkIndex> {
+  return getJson("/api/links");
+}
+
+// Sportieve stand van een club (FotMob): plaats, W/G/V, punten, vorm.
+export interface ClubStanding {
+  position?: number | null;
+  played?: number | null;
+  wins?: number | null;
+  draws?: number | null;
+  losses?: number | null;
+  goals_for?: number | null;
+  goals_against?: number | null;
+  goal_diff?: number | null;
+  points?: number | null;
+  league_size?: number | null;
+  league_label?: string | null;
+  form?: FormResult[] | null;
+  form_matches?: FormMatch[] | null;
+}
+
+export interface ClubSummary extends ClubStanding {
   club_id: number;
   name: string;
   domestic_competition_id: string;
   squad_size: number | null;
   average_age: number | null;
   total_market_value: string | null;
+  market_value?: number | null;
   crest_url: string | null;
   stadium_name: string | null;
+  stadium_seats?: number | null;
+  coach_name?: string | null;
+  foreigners_percentage?: number | null;
+  national_team_players?: number | null;
+  competition_name?: string | null;
+  competition_country?: string | null;
+  competition_tier?: string | null;
+  competition_logo_url?: string | null;
+  competition_flag_url?: string | null;
+}
+
+export interface ClubMatch {
+  league_key: string;
+  match_id: number;
+  date: string | null;
+  competition: string;
+  competition_logo_url: string | null;
+  competition_flag_url: string | null;
+  home: boolean;
+  opponent_id: number | null;
+  opponent_name: string;
+  opponent_club_id: number | null;
+  goals_for: number | null;
+  goals_against: number | null;
+  result: FormResult | null;
+  finished: boolean;
+}
+
+export interface ClubTableRow {
+  group: string | null;
+  fm_team_id: number;
+  name: string;
+  position: number;
+  played: number;
+  wins: number;
+  draws: number;
+  losses: number;
+  scores: string;
+  goal_diff: number;
+  points: number;
+  club_id: number | null;
+  is_current: boolean;
+  form: FormResult[];
+  form_matches?: FormMatch[];
+}
+
+export interface TeamStat {
+  key: string;
+  label: string;
+  value: number;
+  rank: number;
+  total: number;
+  higher_better: boolean;
+}
+
+export interface ClubSport extends ClubStanding {
+  league_key?: string;
+  league_logo_url?: string | null;
+  league_flag_url?: string | null;
+  fm_team_id: number;
+  recent: ClubMatch[];
+  upcoming: ClubMatch[];
+  table: ClubTableRow[];
+  team_stats: TeamStat[];
 }
 
 export interface ClubDetail {
+  /** Club enkel uit FotMob (competitie zonder Transfermarkt-data). */
+  fotmob_only?: boolean;
+  /** Ploeg zonder clubprofiel (bv. nationale ploeg): enkel uitslagen, programma en stand. */
+  fotmob_team?: boolean;
   club: ClubSummary & Record<string, unknown>;
   squad: PlayerSummary[];
+  loaned_out: PlayerSummary[];
+  sport: ClubSport | null;
 }
 
 export interface Competition {
@@ -91,9 +451,63 @@ export interface Competition {
   name: string;
   country: string;
   tier: string;
+  tier_label?: string | null;
   flag_url: string | null;
   logo_url: string | null;
   club_count: number;
+  total_value?: number | null;
+  avg_club_value?: number | null;
+  avg_age?: number | null;
+  top_club_name?: string | null;
+  top_club_id?: number | null;
+  top_club_crest_url?: string | null;
+  fotmob_league?: string | null;
+  fm_logo_url?: string | null;
+  leader_name?: string | null;
+  leader_team_id?: number | null;
+  leader_club_id?: number | null;
+  leader_points?: number | null;
+  leader_played?: number | null;
+}
+
+export interface CompetitionClub extends ClubStanding {
+  club_id: number;
+  name: string;
+  crest_url: string | null;
+  squad_size: number | null;
+  average_age: number | null;
+  total_market_value: string | null;
+  market_value: number | null;
+  foreigners_percentage: number | null;
+  stadium_name: string | null;
+  coach_name: string | null;
+  fm_team_id: number | null;
+}
+
+export interface CompetitionDetail {
+  competition: Omit<Competition, "country"> & { country: string | null; player_count: number | null };
+  clubs: CompetitionClub[];
+  fotmob: {
+    league_key: string;
+    label: string;
+    logo_url: string | null;
+    flag_url: string | null;
+    team_clubs: Record<string, number>;
+    /** FotMob-competitie bevat meerdere reeksen: enkel de ploegen uit team_clubs tonen. */
+    only_listed_teams?: boolean;
+  } | null;
+}
+
+export function getAllTeamStats(leagueKey: string): Promise<Record<string, FotmobLeaderboardRow[]>> {
+  return getJson(`/api/fotmob/leagues/${encodeURIComponent(leagueKey)}/team-stats-all`);
+}
+
+export function getAllPlayerStats(leagueKey: string, top = 15): Promise<Record<string, FotmobLeaderboardRow[]>> {
+  return getJson(`/api/fotmob/leagues/${encodeURIComponent(leagueKey)}/player-stats-all?top=${top}`);
+}
+
+export function getCompetition(competitionId: string): Promise<CompetitionDetail> {
+  return getJson(`/api/competitions/${encodeURIComponent(competitionId)}`);
 }
 
 export interface FotmobLeague {
@@ -117,6 +531,7 @@ export interface FotmobStanding {
 
 export interface FotmobLeaderboardRow {
   fotmob_id?: number;
+  player_id?: number | null;
   team_id: number;
   name: string;
   value: number;
@@ -131,6 +546,84 @@ export interface FotmobShot {
   minute: number;
   situation: string | null;
   shot_type: string | null;
+  is_on_target?: boolean | null;
+  on_goal_x?: number | null;
+  on_goal_y?: number | null;
+  expected_goals_on_target?: number | null;
+  is_own_goal?: boolean | null;
+  league_key?: string | null;
+  match_id?: number | null;
+  player_name?: string | null;
+  team_id?: number | null;
+  home_id?: number | null;
+  away_id?: number | null;
+  home_name?: string | null;
+  away_name?: string | null;
+  goal_home_score?: number | null;
+  goal_away_score?: number | null;
+  match_date?: string | null;
+  score?: string | null;
+  round?: string | null;
+  competition?: string | null;
+}
+
+export interface KeeperStatItem {
+  key: string;
+  label: string;
+  kind: "count" | "decimal" | "pct";
+  lower_is_better: boolean;
+  total: number | null;
+  per90: number | null;
+  percentile: number | null;
+  peers?: number;
+  median?: number;
+  basis?: "pct" | "per90";
+}
+
+export interface KeeperProfile {
+  sections: { title: string; items: KeeperStatItem[] }[];
+  radar: KeeperStatItem[];
+  headline: {
+    saves: number | null;
+    save_pct: number | null;
+    conceded: number | null;
+    clean_sheets: number | null;
+    prevented: number | null;
+    rating: number | null;
+  };
+  peers: number;
+}
+
+export interface StatPercentile {
+  percentile: number;
+  value: number;
+  median: number;
+  peers: number;
+  basis: "per90" | "mean" | "total";
+  lower_is_better: boolean;
+}
+
+export interface PercentileDetail {
+  value: number;
+  rank: number;
+  peers: number;
+  median: number;
+  best: number;
+  unit: "total" | "per90" | "pct";
+  lower_is_better: boolean;
+}
+
+export interface ShotSummary {
+  shots?: number;
+  on_target?: number;
+  goals?: number;
+  xg?: number;
+  on_target_pct?: number;
+  shots_faced?: number;
+  goals_conceded?: number;
+  saves?: number;
+  xgot?: number;
+  save_pct?: number;
 }
 
 export interface FotmobStatEntry {
@@ -140,13 +633,58 @@ export interface FotmobStatEntry {
 
 export interface FotmobPlayerMatch {
   matched: boolean;
+  reason?: "no_club" | "no_player";
+  club_name?: string | null;
+  competition?: string | null;
   league_key?: string;
   league_label?: string;
   fotmob_name?: string;
   matches_played?: number;
   totals?: Record<string, FotmobStatEntry>;
   percentiles?: Record<string, number>;
+  percentile_details?: Record<string, PercentileDetail>;
+  competitions?: {
+    key: string;
+    label: string;
+    /** Seizoen van die competitie, bv. "2025/2026" of "2026". */
+    season?: string;
+    matches: number;
+    logo_url?: string | null;
+    flag_url?: string | null;
+  }[];
+  /** Gekozen seizoen (leeg bij "alle competities" over alle seizoenen). */
+  season?: string | null;
+  position_label?: string | null;
+  stat_percentiles?: Record<string, StatPercentile>;
+  keeper_profile?: KeeperProfile | null;
+  radar_type?: "keeper" | "outfield";
+}
+
+export interface ShotmapCompetition {
+  key: string;
+  label: string;
+  shots: number;
+}
+
+export interface FotmobShotmap {
+  matched: boolean;
+  fotmob_name?: string;
+  league_key?: string;
+  competitions?: ShotmapCompetition[];
   shots?: FotmobShot[];
+  shot_summary?: ShotSummary;
+}
+
+export const ALL_LEAGUES = "all";
+
+export function getFotmobShotmap(
+  playerId: number,
+  role: "player" | "keeper",
+  league?: string,
+): Promise<FotmobShotmap> {
+  const params = new URLSearchParams({ role });
+  if (league) params.set("league", league);
+  return getJson(`/api/fotmob/shotmap/${playerId}?${params.toString()}`);
 }
 
 async function getJson<T>(path: string): Promise<T> {
@@ -161,14 +699,32 @@ export type SortOrder = "asc" | "desc";
 
 export interface PlayerFilters {
   q?: string;
-  position?: string;
-  nationality?: string;
-  foot?: string;
-  competitionId?: string;
+  positions?: string[];
+  nationalities?: string[];
+  feet?: string[];
+  competitionIds?: string[];
+  excludeCompetitionIds?: string[];
   minAge?: number;
   maxAge?: number;
   minValue?: number;
   maxValue?: number;
+}
+
+// Filters die Potentie en Signalen delen met Spelers zoeken.
+export type SharedPlayerFilters = Pick<
+  PlayerFilters,
+  "positions" | "competitionIds" | "excludeCompetitionIds" | "nationalities" | "feet"
+>;
+
+export function appendPlayerFilterParams(params: URLSearchParams, filters: SharedPlayerFilters | undefined) {
+  if (!filters) return params;
+  const list = (key: string, values?: string[]) => values?.length && params.set(key, values.join(","));
+  list("position", filters.positions);
+  list("nationality", filters.nationalities);
+  list("foot", filters.feet);
+  list("competition_id", filters.competitionIds);
+  list("exclude_competition_id", filters.excludeCompetitionIds);
+  return params;
 }
 
 export function searchPlayers(
@@ -176,13 +732,16 @@ export function searchPlayers(
   sort: string = "market_value",
   order: SortOrder = "desc",
   limit = 50,
+  offset = 0,
 ): Promise<PlayerSearchResult> {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
-  if (filters.position) params.set("position", filters.position);
-  if (filters.nationality) params.set("nationality", filters.nationality);
-  if (filters.foot) params.set("foot", filters.foot);
-  if (filters.competitionId) params.set("competition_id", filters.competitionId);
+  const list = (key: string, values?: string[]) => values?.length && params.set(key, values.join(","));
+  list("position", filters.positions);
+  list("nationality", filters.nationalities);
+  list("foot", filters.feet);
+  list("competition_id", filters.competitionIds);
+  list("exclude_competition_id", filters.excludeCompetitionIds);
   if (filters.minAge != null) params.set("min_age", String(filters.minAge));
   if (filters.maxAge != null) params.set("max_age", String(filters.maxAge));
   if (filters.minValue != null) params.set("min_value", String(filters.minValue * 1_000_000));
@@ -190,12 +749,14 @@ export function searchPlayers(
   params.set("sort", sort);
   params.set("order", order);
   params.set("limit", String(limit));
+  if (offset) params.set("offset", String(offset));
   return getJson(`/api/players?${params.toString()}`);
 }
 
 export interface NamedCount {
   name: string;
   count: number;
+  flag_url?: string | null;
 }
 
 export function listNationalities(): Promise<NamedCount[]> {
@@ -210,16 +771,14 @@ export function getPlayer(playerId: number): Promise<PlayerDetail> {
   return getJson(`/api/players/${playerId}`);
 }
 
-export function listClubs(
-  competitionId?: string,
-  sort: string = "market_value",
-  order: SortOrder = "desc",
-): Promise<ClubSummary[]> {
-  const params = new URLSearchParams();
-  params.set("sort", sort);
-  params.set("order", order);
-  if (competitionId) params.set("competition_id", competitionId);
-  return getJson(`/api/clubs?${params.toString()}`);
+// Alle clubs in 1 keer (de pagina filtert en sorteert zelf).
+let clubsPromise: Promise<ClubSummary[]> | null = null;
+export function listClubs(): Promise<ClubSummary[]> {
+  if (!clubsPromise) {
+    clubsPromise = getJson<ClubSummary[]>("/api/clubs");
+    clubsPromise.catch(() => (clubsPromise = null));
+  }
+  return clubsPromise;
 }
 
 export function getClub(clubId: number): Promise<ClubDetail> {
@@ -242,8 +801,9 @@ export function getFotmobPlayerStatKeys(leagueKey: string): Promise<string[]> {
   return getJson(`/api/fotmob/leagues/${encodeURIComponent(leagueKey)}/player-stat-keys`);
 }
 
-export function getFotmobPlayerMatch(playerId: number): Promise<FotmobPlayerMatch> {
-  return getJson(`/api/fotmob/player-match/${playerId}`);
+export function getFotmobPlayerMatch(playerId: number, league?: string): Promise<FotmobPlayerMatch> {
+  const query = league ? `?league=${encodeURIComponent(league)}` : "";
+  return getJson(`/api/fotmob/player-match/${playerId}${query}`);
 }
 
 export function getFotmobPlayerStats(
@@ -297,6 +857,7 @@ export interface FotmobMatchTopStat {
 export interface FotmobLineupPlayer {
   shirt_number: number | null;
   name: string;
+  player_id: number | null;
   rating: number | null;
 }
 
@@ -304,7 +865,7 @@ export interface FotmobLineupTeam {
   name: string;
   formation: string;
   starters: FotmobLineupPlayer[];
-  subs: string[];
+  subs: { name: string; player_id: number | null }[];
 }
 
 export interface FotmobMatchShot extends FotmobShot {
@@ -313,9 +874,31 @@ export interface FotmobMatchShot extends FotmobShot {
   team_id: number;
 }
 
+export interface MatchScorer {
+  name: string;
+  player_id: number | null;
+  minute: string | number | null;
+  own_goal: boolean;
+  penalty: boolean;
+}
+
 export interface FotmobMatchDetail {
-  home: FotmobMatchTeam;
-  away: FotmobMatchTeam;
+  info?: {
+    league_key: string;
+    competition: string;
+    competition_logo_url: string | null;
+    competition_flag_url: string | null;
+    date: string | null;
+    round: string | null;
+    stadium: string | null;
+    city: string | null;
+    referee: string | null;
+    attendance: number | null;
+    home_scorers: MatchScorer[];
+    away_scorers: MatchScorer[];
+  };
+  home: FotmobMatchTeam & { club_id?: number | null };
+  away: FotmobMatchTeam & { club_id?: number | null };
   score_str: string;
   status_reason: string;
   top_stats: FotmobMatchTopStat[];
@@ -328,20 +911,43 @@ export function getFotmobMatchDetail(leagueKey: string, matchId: number): Promis
   return getJson(`/api/fotmob/leagues/${encodeURIComponent(leagueKey)}/matches/${matchId}`);
 }
 
-export interface PotentialCandidate {
+export interface PotentialCandidate extends LoanInfo, PlayingClub {
+  current_club_id: number | null;
   player_id: number;
+  competition_id?: string | null;
   name: string;
   age: string | null;
   position: string | null;
+  sub_position?: string | null;
   current_club_name: string | null;
   current_club_crest_url: string | null;
   competition_display: string | null;
+  competition_name: string | null;
+  competition_tier: string | null;
+  competition_logo_url: string | null;
+  competition_flag_url: string | null;
+  competition_country?: string | null;
   country: string | null;
+  country_of_citizenship_flag_url: string | null;
+  image_url: string | null;
+  availability?: Availability | null;
   market_value_in_eur: number | null;
+  market_value_source?: MarketValueInfo["market_value_source"];
+  market_value_date?: string | null;
+  foot?: string | null;
+  contract_expiration_date?: string | null;
   recent_matches: number;
   recent_avg_minutes: number;
   recent_goals: number;
   recent_assists: number;
+  recent_other_matches?: number;
+  // eerste elftal van de huidige club (wat de rij toont)
+  first_matches: number;
+  first_avg_minutes: number;
+  first_goals: number;
+  first_assists: number;
+  first_other_matches: number;
+  alt_team?: AltTeam | null;
   minutes_trend: number;
   scoring_trend: number;
   just_broke_through: boolean;
@@ -351,12 +957,14 @@ export function getPotentialCandidates(
   maxAge = 23,
   recentDays = 30,
   minRecentMatches = 2,
+  filters?: SharedPlayerFilters,
 ): Promise<PotentialCandidate[]> {
   const params = new URLSearchParams({
     max_age: String(maxAge),
     recent_days: String(recentDays),
     min_recent_matches: String(minRecentMatches),
   });
+  appendPlayerFilterParams(params, filters);
   return getJson(`/api/potential?${params.toString()}`);
 }
 
@@ -380,43 +988,84 @@ export function comparePlayers(ids: number[]): Promise<CompareResult> {
   return getJson(`/api/compare?ids=${ids.join(",")}`);
 }
 
-export interface ContractSignal {
+// Gemeenschappelijke spelersinfo van de signalenlijsten (zoals de andere lijsten).
+export interface SignalPlayer extends LoanInfo, PlayingClub {
+  current_club_id: number | null;
   player_id: number;
   name: string;
+  competition_id?: string | null;
   age: string | null;
   position: string | null;
+  sub_position?: string | null;
+  foot?: string | null;
+  image_url?: string | null;
   current_club_name: string | null;
   current_club_crest_url: string | null;
-  country: string | null;
-  contract_expiration_date: string;
-  market_value_in_eur: number | null;
-  competition_display: string | null;
-}
-
-export function getExpiringContracts(months = 6): Promise<ContractSignal[]> {
-  return getJson(`/api/signals/contracts?months=${months}`);
-}
-
-export interface ValueChangeSignal {
-  player_id: number;
-  name: string;
-  age: string | null;
-  position: string | null;
-  current_club_name: string | null;
-  current_club_crest_url: string | null;
-  competition_display: string | null;
   country: string | null;
   country_of_citizenship_flag_url: string | null;
+  contract_expiration_date: string | null;
+  market_value_in_eur: number | null;
+  market_value_source?: MarketValueInfo["market_value_source"];
+  market_value_date?: string | null;
+  competition_name: string | null;
+  competition_tier: string | null;
+  competition_logo_url: string | null;
+  competition_flag_url: string | null;
+  competition_country: string | null;
+  competition_display: string | null;
+  availability?: Availability | null;
+}
+
+export interface ContractSignal extends SignalPlayer {
+  // zelfde cijfers als Spelers zoeken: eerste elftal, dit seizoen
+  season_matches: number;
+  season_minutes: number;
+  season_goals: number;
+  season_assists: number;
+  season_other_matches: number;
+  // "loan_end": enkel de huur loopt af (speler keert terug naar zijn moederclub)
+  contract_type: "contract" | "loan_end";
+  // club waar hij op huur speelt als Transfermarkt de moederclub als huidige club toont
+  loan_club_name?: string | null;
+  loan_club_id?: number | null;
+}
+
+export function getExpiringContracts(
+  months = 6,
+  filters?: SharedPlayerFilters,
+  includeLoans = false,
+): Promise<ContractSignal[]> {
+  const params = appendPlayerFilterParams(
+    new URLSearchParams({ months: String(months), include_loans: String(includeLoans) }),
+    filters,
+  );
+  return getJson(`/api/signals/contracts?${params.toString()}`);
+}
+
+export interface ValueChangeSignal extends SignalPlayer {
   market_value_in_eur_toen: number;
   market_value_in_eur_nu: number;
+  verandering_abs: number;
   verandering_pct: number;
+  date_toen: string;
+  date_nu: string;
 }
 
 export function getValueChanges(
   monthsBack = 6,
   direction: "up" | "down" = "up",
-  limit = 20,
+  sort: "abs" | "pct" = "abs",
+  minValue = 0,
+  filters?: SharedPlayerFilters,
+  limit = 25,
 ): Promise<ValueChangeSignal[]> {
-  const params = new URLSearchParams({ months_back: String(monthsBack), direction, limit: String(limit) });
+  const params = new URLSearchParams({
+    months_back: String(monthsBack),
+    direction,
+    sort,
+    min_value: String(minValue),
+    limit: String(limit),
+  });
+  appendPlayerFilterParams(params, filters);
   return getJson(`/api/signals/value-changes?${params.toString()}`);
 }

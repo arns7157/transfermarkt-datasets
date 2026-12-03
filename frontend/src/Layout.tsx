@@ -1,6 +1,7 @@
-import { Scale, Search, Shield, Siren, Sprout, Target, Trophy } from "lucide-react";
+import { Scale, Search, Shield, Siren, Sprout, Trophy } from "lucide-react";
 import type { ComponentType } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import Logo from "./components/Logo";
 
 const groups: { label: string; links: { to: string; label: string; icon: ComponentType<{ size?: number }>; end?: boolean }[] }[] = [
   {
@@ -17,7 +18,6 @@ const groups: { label: string; links: { to: string; label: string; icon: Compone
     links: [
       { to: "/clubs", label: "Clubs", icon: Shield },
       { to: "/competities", label: "Competities", icon: Trophy },
-      { to: "/fotmob", label: "FotMob", icon: Target },
     ],
   },
 ];
@@ -26,10 +26,15 @@ export default function Layout() {
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <div className="sidebar-brand">
-          <span className="dot" />
-          Transfermarkt Datasets
-        </div>
+        <NavLink to="/" className="sidebar-brand" aria-label="ScoutAI - naar Spelers zoeken">
+          <Logo size={36} />
+          <span className="sidebar-brand-text">
+            <span className="sidebar-brand-name">
+              Scout<span className="sidebar-brand-accent">AI</span>
+            </span>
+            <span className="sidebar-brand-tagline">Scouting &amp; spelersdata</span>
+          </span>
+        </NavLink>
         <nav className="sidebar-nav">
           {groups.map((group) => (
             <div key={group.label}>

@@ -1,7 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { comparePlayers, searchPlayers, type CompareResult, type PlayerSummary } from "../api";
-import { formatDate, formatValue } from "../format";
+import ClubLabel from "../components/ClubLabel";
+import { ClubLink, NationalityLink, PlayerLink } from "../components/EntityLinks";
+import MarketValue from "../components/MarketValue";
+import { formatDate, formatValue, sharpImage } from "../format";
 
 const LINE_COLORS = ["#22C55E", "#3B82F6", "#F59E0B", "#EF4444"];
 
@@ -44,11 +47,30 @@ export default function ComparePage() {
     setSelected((s) => s.filter((p) => p.player_id !== playerId));
   }
 
-  const rows: [string, (p: CompareResult["players"][number]) => string][] = [
-    ["Club", (p) => p.current_club_name ?? "-"],
+  const rows: [string, (p: CompareResult["players"][number]) => ReactNode][] = [
+    [
+      "Club",
+      (p) => (
+        <>
+          <ClubLink clubId={p.current_club_id} crestUrl={p.current_club_crest_url}>
+            {p.current_club_name ?? "-"}
+          </ClubLink>
+          {p.on_loan && p.parent_club_name && (
+            <>
+              {" "}
+              (huur van{" "}
+              <ClubLink clubId={p.parent_club_id} crestUrl={p.parent_club_crest_url}>
+                {p.parent_club_name}
+              </ClubLink>
+              )
+            </>
+          )}
+        </>
+      ),
+    ],
     ["Leeftijd", (p) => p.age ?? "-"],
     ["Positie", (p) => p.position ?? "-"],
-    ["Marktwaarde", (p) => formatValue(p.market_value_in_eur)],
+    ["Marktwaarde", (p) => <MarketValue player={p} />],
     ["Wedstrijden (seizoen)", (p) => String(p.season_totals.matches)],
     ["Goals (seizoen)", (p) => String(p.season_totals.goals)],
     ["Assists (seizoen)", (p) => String(p.season_totals.assists)],
@@ -81,7 +103,7 @@ export default function ComparePage() {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
         {selected.map((p) => (
           <span key={p.player_id} className="badge" style={{ background: "var(--surface-raised)", color: "var(--text)", border: "1px solid var(--border)", display: "flex", alignItems: "center", gap: 6 }}>
-            {p.name}
+            <PlayerLink playerId={p.player_id}>{p.name}</PlayerLink>
             <button
               onClick={() => removePlayer(p.player_id)}
               style={{ background: "none", border: "none", color: "var(--text-muted)", cursor: "pointer", padding: 0, fontSize: "0.9rem" }}
@@ -128,15 +150,18 @@ export default function ComparePage() {
           <div style={{ display: "grid", gridTemplateColumns: `repeat(${result.players.length}, 1fr)`, gap: 16, marginBottom: 20 }}>
             {result.players.map((p) => (
               <div key={p.player_id} className="card" style={{ textAlign: "center" }}>
-                {p.image_url && <img src={p.image_url} alt="" style={{ width: 88, height: 88, borderRadius: "50%", objectFit: "cover", marginBottom: 8 }} />}
-                <div style={{ fontWeight: 700 }}>{p.name}</div>
-                <div className="muted" style={{ fontSize: "0.82rem" }}>
-                  {p.current_club_crest_url && <img className="crest" src={p.current_club_crest_url} alt="" />}
-                  {p.current_club_name}
+                <PlayerLink playerId={p.player_id}>
+                  {p.image_url && <img src={p.image_url} alt="" style={{ width: 88, height: 88, borderRadius: "50%", objectFit: "cover", marginBottom: 8 }} />}
+                  <div style={{ fontWeight: 700 }}>{p.name}</div>
+                </PlayerLink>
+                <div className="muted" style={{ fontSize: "0.82rem", display: "flex", justifyContent: "center" }}>
+                  <ClubLabel name={p.current_club_name} crestUrl={p.current_club_crest_url} clubId={p.current_club_id} loan={p} />
                 </div>
                 <div className="muted" style={{ fontSize: "0.82rem" }}>
-                  {p.country_of_citizenship_flag_url && <img className="crest" src={p.country_of_citizenship_flag_url} alt="" />}
-                  {p.country_of_citizenship}
+                  <NationalityLink country={p.country_of_citizenship}>
+                    {p.country_of_citizenship_flag_url && <img className="crest" src={sharpImage(p.country_of_citizenship_flag_url) ?? ""} alt="" />}
+                    {p.country_of_citizenship}
+                  </NationalityLink>
                 </div>
               </div>
             ))}
@@ -170,7 +195,7 @@ export default function ComparePage() {
                   <XAxis dataKey="date" tick={{ fill: "var(--text-faint)", fontSize: 10 }} tickLine={false} axisLine={{ stroke: "var(--border)" }} />
                   <YAxis tickFormatter={(v) => formatValue(v)} tick={{ fill: "var(--text-faint)", fontSize: 10.5 }} axisLine={false} tickLine={false} width={56} />
                   <Tooltip
-                    formatter={(v: number) => formatValue(v)}
+                    formatter={(v) => formatValue(Number(v))}
                     contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border)", borderRadius: 8, fontSize: "0.8rem" }}
                   />
                   <Legend wrapperStyle={{ fontSize: "0.82rem" }} />

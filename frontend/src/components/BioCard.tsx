@@ -1,21 +1,9 @@
-import {
-  Calendar,
-  Coins,
-  Crosshair,
-  FileClock,
-  Flag,
-  Footprints,
-  LogIn,
-  MapPin,
-  RefreshCw,
-  Ruler,
-  Shirt,
-  Star,
-  TrendingUp,
-  UserRound,
-} from "lucide-react";
+import { Calendar, Coins, Flag, LogIn, MapPin, RefreshCw, Shirt, Star, UserRound } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
-import { formatDate, formatValue } from "../format";
+import type { DebutInfo } from "../api";
+import { formatDate, formatValue, sharpImage } from "../format";
+import CompetitionLabel from "./CompetitionLabel";
+import { ClubLink, NationalityLink } from "./EntityLinks";
 
 function Field({
   icon: Icon,
@@ -55,47 +43,118 @@ function Field({
   );
 }
 
-export default function BioCard({ player }: { player: Record<string, unknown> }) {
-  const str = (k: string) => (player[k] as string | null)?.trim() || undefined;
+function WithImage({ src, children }: { src: string | null | undefined; children: ReactNode }) {
+  return (
+    <span className="bio-with-image">
+      {src && <img className="crest" src={sharpImage(src) ?? src} alt="" />}
+      <span>{children}</span>
+    </span>
+  );
+}
+
+export default function BioCard({
+  player,
+  debut,
+  fotmobOnly = false,
+}: {
+  player: Record<string, unknown>;
+  debut?: DebutInfo | null;
+  /** Profiel enkel uit FotMob: marktwaarde is een FotMob-schatting, link naar FotMob. */
+  fotmobOnly?: boolean;
+}) {
+  // Transfermarkt plakt soms (harde) spaties achter de plaatsnaam ("Valencia  ").
+  const str = (k: string) => (player[k] as string | null)?.replace(/ /g, " ").trim() || undefined;
   const num = (k: string) => (player[k] as number | null) ?? undefined;
   const dateField = (k: string) => (str(k) ? formatDate(str(k)) : undefined);
   const valueField = (k: string) => (num(k) ? formatValue(num(k)) : undefined);
+  const birthPlace = [str("place_of_birth_city"), str("country_of_birth")].filter(Boolean).join(", ");
+  const debutClub = str("debut_highest_division_club");
+  const debutCompetition = str("debut_highest_division_competition");
 
   return (
-    <div className="card">
+    <div className="card bio-card">
       <h3 style={{ marginBottom: 16 }}>Biografie</h3>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", gap: "20px 16px" }}>
-        <Field icon={Calendar} label="Geboortedatum" value={str("date_of_birth")} />
+      {/* De velden verdelen zich over de volle hoogte (de kaart is even hoog als de positiekaart ernaast). */}
+      <div className="bio-grid">
+        <Field icon={Calendar} label="Geboortedatum" value={dateField("date_of_birth")} />
         <Field
           icon={MapPin}
           label="Geboorteplaats"
-          value={[str("place_of_birth_city"), str("country_of_birth")].filter(Boolean).join(", ") || undefined}
+          value={birthPlace && <WithImage src={str("country_of_birth_flag_url")}>{birthPlace}</WithImage>}
         />
-        <Field icon={Flag} label="Nationaliteit" value={str("country_of_citizenship")} />
-        <Field icon={Ruler} label="Lengte" value={num("height_in_cm") ? `${num("height_in_cm")} cm` : undefined} />
-        <Field icon={Footprints} label="Voet" value={str("foot")} />
-        <Field icon={Crosshair} label="Sub-positie" value={str("sub_position")} />
-        <Field icon={Coins} label="Huidige marktwaarde" value={valueField("market_value_in_eur")} />
-        <Field icon={TrendingUp} label="Hoogste marktwaarde ooit" value={valueField("highest_market_value_in_eur")} />
-        <Field icon={FileClock} label="Contract tot" value={dateField("contract_expiration_date")} />
+        <Field
+          icon={Flag}
+          label="Nationaliteit"
+          value={
+            str("country_of_citizenship") && (
+              <NationalityLink country={str("country_of_citizenship")}>
+                <WithImage src={str("country_of_citizenship_flag_url")}>{str("country_of_citizenship")}</WithImage>
+              </NationalityLink>
+            )
+          }
+        />
+        <Field
+          icon={Coins}
+          label={
+            fotmobOnly || str("market_value_source") === "fotmob"
+              ? "Marktwaarde (FotMob)"
+              : str("market_value_source") === "transfermarkt_history" && str("market_value_date")
+                ? `Marktwaarde op ${formatDate(str("market_value_date"))}`
+                : "Huidige marktwaarde"
+          }
+          value={valueField("market_value_in_eur")}
+        />
         <Field icon={LogIn} label="Bij club sinds" value={dateField("joined")} />
         <Field icon={RefreshCw} label="Laatste contractverlenging" value={dateField("day_of_last_contract_extension")} />
         <Field icon={UserRound} label="Zaakwaarnemer" value={str("player_agent_name")} />
         <Field icon={Shirt} label="Uitrusting" value={str("outfitter")} />
-        <Field
-          icon={Star}
-          label="Debuut hoogste klasse"
-          value={
-            str("debut_highest_division_date")
-              ? `${dateField("debut_highest_division_date")} - ${str("debut_highest_division_club") ?? ""}`
-              : undefined
-          }
-        />
+      {str("debut_highest_division_date") && (
+        <div className="bio-debut-field">
+          <Field
+            icon={Star}
+            label="Debuut hoogste klasse"
+            value={
+              <div className="bio-debut">
+                <span>{dateField("debut_highest_division_date")}</span>
+                {debutClub && (
+                  <ClubLink crestUrl={debut?.club_crest_url}>
+                    <WithImage src={debut?.club_crest_url}>{debutClub}</WithImage>
+                  </ClubLink>
+                )}
+                {(debutCompetition || debut?.competition_country) && (
+                  <CompetitionLabel
+                    name={debutCompetition ?? debut?.competition_country ?? ""}
+                    logoUrl={debut?.competition_logo_url}
+                    flagUrl={debut?.competition_flag_url}
+                    country={debut?.competition_country}
+                    link={{ competitionId: debut?.competition_id }}
+                    suffix={
+                      debutCompetition &&
+                      debut?.competition_country && <span className="muted"> · {debut.competition_country}</span>
+                    }
+                  />
+                )}
+              </div>
+            }
+          />
+        </div>
+      )}
+      {!str("debut_highest_division_date") && (
+        <div className="bio-debut-field">
+          <Field
+            icon={Star}
+            label="Debuut hoogste klasse"
+            value={<span className="muted" style={{ fontWeight: 500 }}>
+                {fotmobOnly ? "Volgt met de Transfermarkt-data" : "Nog niet opgehaald van Transfermarkt"}
+              </span>}
+          />
+        </div>
+      )}
       </div>
       {str("url") && (
-        <div style={{ paddingTop: 16, marginTop: 16, borderTop: "1px solid var(--border)" }}>
+        <div style={{ paddingTop: 14, marginTop: 16, borderTop: "1px solid var(--border)" }}>
           <a href={str("url")} target="_blank" rel="noreferrer" style={{ fontSize: "0.85rem", color: "var(--accent-text)" }}>
-            Volledig profiel op Transfermarkt &rarr;
+            Volledig profiel op {fotmobOnly ? "FotMob" : "Transfermarkt"} &rarr;
           </a>
         </div>
       )}
