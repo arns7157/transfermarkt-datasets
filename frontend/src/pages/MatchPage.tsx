@@ -33,7 +33,7 @@ export default function MatchPage() {
           <div className="skeleton" style={{ height: 420, borderRadius: 14 }} />
         </>
       ) : (
-        <MatchDetailView detail={detail} />
+        <MatchDetailView detail={detail} matchId={Number(matchId)} />
       )}
     </div>
   );

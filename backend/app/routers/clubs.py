@@ -137,10 +137,11 @@ def get_club(club_id: int):
                    coalesce(s.season_assists, 0) AS season_assists,
                    coalesce(s.season_other_matches, 0) AS season_other_matches
             FROM tm_players p LEFT JOIN season_stats s ON s.player_id = p.player_id
-            WHERE p.current_club_id = ?
+            WHERE list_contains(?::BIGINT[], p.current_club_id)
             ORDER BY p.market_value_in_eur DESC NULLS LAST
             """,
-            [club_id],
+            # ook spelers van naamloze Transfermarkt-clubrijen die naar deze club verwijzen
+            [[club_id] + [c for c, target in index["aliases"].items() if target == club_id]],
         ).fetchdf()
         squad = attach_loan_info(con, squad)
         squad = attach_status(con, squad)

@@ -13,10 +13,12 @@ import {
   type PercentileDetail,
   type StatPercentile,
 } from "../api";
-import { GROUP_ORDER, HEADLINE_STAT_NAMES, MATCH_STAT_GROUP_LABELS_NL, statLabel } from "../statLabels";
+import { MATCH_STAT_GROUP_LABELS_NL, DISTANCE_STATS, PCT_STAT_NAMES, STAT_SECTIONS, statLabel, statLabelWithUnit } from "../statLabels";
 import CompetitionSelect from "./CompetitionSelect";
 import { CompetitionLink } from "./EntityLinks";
 import ShotMap from "./ShotMap";
+import { usePageState } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 const RADAR_LABELS: Record<string, string> = {
   Goals: "Doelpunten",
@@ -48,9 +50,9 @@ const HEADLINE_STATS: [string, string, ComponentType<{ size?: number }>][] = [
 type RadarPoint = { stat: string; value: number; detail?: PercentileDetail; keeperItem?: KeeperStatItem };
 
 function formatStatValue(v: number, unit: PercentileDetail["unit"]): string {
-  if (unit === "pct") return `${(v * 100).toLocaleString("nl-BE", { maximumFractionDigits: 1 })}%`;
+  if (unit === "pct") return `${(v * 100).toLocaleString(LOCALE, { maximumFractionDigits: 1 })}%`;
   const digits = unit === "per90" ? 2 : Number.isInteger(v) ? 0 : 1;
-  const text = v.toLocaleString("nl-BE", { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const text = v.toLocaleString(LOCALE, { minimumFractionDigits: digits, maximumFractionDigits: digits });
   return unit === "per90" ? `${text} per 90 min.` : text;
 }
 
@@ -145,7 +147,7 @@ function ShotmapCard({
       stats={[
         ["Schoten verdedigd", summary.saves ?? 0],
         ["Tegendoelpunten", summary.goals_conceded ?? 0],
-        ["xGOT tegen", (summary.xgot ?? 0).toLocaleString("nl-BE")],
+        ["xGOT tegen", (summary.xgot ?? 0).toLocaleString(LOCALE)],
       ]}
     />
   ) : (
@@ -155,7 +157,7 @@ function ShotmapCard({
       stats={[
         ["Schoten op doel", summary.on_target ?? 0],
         ["Doelpunten", summary.goals ?? 0],
-        ["xG", (summary.xg ?? 0).toLocaleString("nl-BE")],
+        ["xG", (summary.xg ?? 0).toLocaleString(LOCALE)],
       ]}
     />
   );
@@ -170,7 +172,7 @@ function seasonSortKey(season: string): string {
 export default function FotmobSection({ playerId, position }: { playerId: number; position?: string | null }) {
   // Gekozen competitie hoort bij 1 speler: bij een andere speler opnieuw
   // starten bij de competitie van zijn huidige club.
-  const [choice, setChoice] = useState<{ playerId: number; league: string } | null>(null);
+  const [choice, setChoice] = usePageState<{ playerId: number; league: string } | null>("fotmob-league", null);
   const league = choice?.playerId === playerId ? choice.league : undefined;
   const requestKey = `${playerId}|${league ?? ""}`;
 
@@ -259,7 +261,8 @@ export default function FotmobSection({ playerId, position }: { playerId: number
 
   const byGroup = new Map<string, [string, number][]>();
   for (const [name, entry] of Object.entries(totals)) {
-    if (HEADLINE_STAT_NAMES.has(name)) continue;
+    // Minuten en rapportcijfer staan enkel als tegel; de rest ook in de lijst (zoals FotMob).
+    if (name === "Minutes played" || name === "FotMob rating") continue;
     const list = byGroup.get(entry.group) ?? [];
     list.push([name, entry.value]);
     byGroup.set(entry.group, list);
@@ -390,6 +393,7 @@ export default function FotmobSection({ playerId, position }: { playerId: number
       ) : (
         <SeasonStatBars
           byGroup={byGroup}
+          minutes={totals["Minutes played"]?.value ?? 0}
           percentiles={data.stat_percentiles ?? {}}
           positionLabel={data.position_label ?? null}
           leagueLabel={data.league_label ?? ""}
@@ -446,8 +450,8 @@ function RadarAxisTick(props: {
 
 function formatKeeperValue(v: number | null, kind: KeeperStatItem["kind"], per90: boolean): string {
   if (v == null) return "-";
-  if (kind === "pct") return `${v.toLocaleString("nl-BE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
-  if (per90 || kind === "decimal") return v.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  if (kind === "pct") return `${v.toLocaleString(LOCALE, { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
+  if (per90 || kind === "decimal") return v.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return formatNumber(v);
 }
 
@@ -503,7 +507,7 @@ function TotalPer90Toggle({ per90, onChange }: { per90: boolean; onChange: (v: b
 }
 
 function KeeperStatBars({ profile, leagueLabel, allLeagues }: { profile: KeeperProfile; leagueLabel: string; allLeagues: boolean }) {
-  const [per90, setPer90] = useState(false);
+  const [per90, setPer90] = usePageState("fotmob-per90", false);
   return (
     <>
       <div className="stat-bars-header">
@@ -583,41 +587,92 @@ function percentileColor(p: number): string {
   return `hsl(${Math.round(Math.max(0, Math.min(100, p)) * 1.2)}, 68%, 48%)`;
 }
 
+// Percentiel in het balkje; is het balkje te kort, dan net erachter.
+const VALUE_INSIDE_MIN = 22;
+
+// Leesbare tekst op het balkje: donker op geel/oranje, wit op rood en groen.
+function valueTextColor(p: number): string {
+  return p >= 28 && p <= 72 ? "#1f2937" : "#fff";
+}
+
 const BASIS_NL: Record<StatPercentile["basis"], string> = {
   per90: "per 90 minuten",
   mean: "gemiddeld per wedstrijd",
   total: "seizoenstotaal",
+  max: "hoogste waarde",
+  pct: "als percentage",
 };
 
 function formatNumber(v: number, digits = 2): string {
-  return v.toLocaleString("nl-BE", { maximumFractionDigits: Number.isInteger(v) ? 0 : digits });
+  return v.toLocaleString(LOCALE, { maximumFractionDigits: Number.isInteger(v) ? 0 : digits });
 }
+
+// Waarde met eenheid: afstanden (in meter in de data) vanaf 1 km in km met
+// 1 cijfer na de komma, kleiner in hele meters; topsnelheid in km/u.
+function formatStat(name: string, v: number): string {
+  if (PCT_STAT_NAMES.has(name)) return `${formatNumber(Math.round(v * 10) / 10, 1)}%`;
+  if (DISTANCE_STATS.has(name)) {
+    return v >= 1000 ? `${formatNumber(Math.round(v / 100) / 10, 1)} km` : `${Math.round(v).toLocaleString(LOCALE)} m`;
+  }
+  if (name === "Top speed") return `${formatNumber(Math.round(v * 10) / 10, 1)} km/u`;
+  return formatNumber(v);
+}
+
+// Zelf een tijdsmaat: niet getoond bij "Per 90".
+const NOT_PER90 = new Set(["Minutes played", "Started"]);
+// Geen telling (snelheid, cijfer, percentage): per 90 ongewijzigd, zoals op FotMob.
+const RATIO_STATS = new Set(["Top speed", "FotMob rating", ...PCT_STAT_NAMES]);
 
 function SeasonStatBars({
   byGroup,
+  minutes,
   percentiles,
   positionLabel,
   leagueLabel,
   allLeagues,
 }: {
   byGroup: Map<string, [string, number][]>;
+  minutes: number;
   percentiles: Record<string, StatPercentile>;
   positionLabel: string | null;
   leagueLabel: string;
   allLeagues: boolean;
 }) {
   const hasPercentiles = Object.keys(percentiles).length > 0;
+  const [per90State, setPer90] = usePageState("fotmob-per90-b", false);
+  const per90 = per90State && minutes > 0;
+  const shown = (name: string, v: number) => (per90 && !RATIO_STATS.has(name) ? (v / minutes) * 90 : v);
+  // Alle statistieken in FotMob's indeling; de rest onder "Overig".
+  const all = new Map([...byGroup.values()].flat());
+  // Geen kaart gekregen = geen rij in de data: toon 0, zoals FotMob.
+  if (all.size) for (const card of ["Yellow cards", "Red cards"]) if (!all.has(card)) all.set(card, 0);
+  const placed = new Set(STAT_SECTIONS.flatMap(([, names]) => names));
+  const sections: [string, string[]][] = [
+    ...STAT_SECTIONS,
+    ["Overig", [...all.keys()].filter((n) => !placed.has(n)).sort((a, b) => statLabel(a).localeCompare(statLabel(b)))],
+  ];
+  // Totaal: percentiel op het seizoenstotaal; per 90: op de waarde per 90 minuten.
+  const pick = (name: string): StatPercentile | undefined => {
+    const p = percentiles[name];
+    return p && !per90 && p.total ? { ...p, ...p.total, basis: "total" } : p;
+  };
   return (
     <>
-      <h3 style={{ marginTop: 28, marginBottom: 4 }}>Alle seizoensstatistieken</h3>
+      <div className="stat-bars-header">
+        <h3 style={{ margin: 0 }}>Alle seizoensstatistieken</h3>
+        {minutes > 0 && <TotalPer90Toggle per90={per90} onChange={setPer90} />}
+      </div>
       <p className="muted stat-bars-intro">
         {hasPercentiles ? (
           <>
             Het staafdiagram laat zien hoe de speler zich verhoudt tot de andere{" "}
             <strong>{positionLabel ?? "spelers op die positie"}</strong> in <strong>{leagueLabel}</strong>, per
             statistiek. <span style={{ color: percentileColor(95) }}>Groen</span> = bij de besten op die positie,{" "}
-            <span style={{ color: percentileColor(5) }}>rood</span> = bij de slechtsten. De lengte is het percentiel.
-            Enkel positiegenoten met minstens 3 wedstrijden in deze competitie tellen mee. Beweeg over een statistiek
+            <span style={{ color: percentileColor(5) }}>rood</span> = bij de slechtsten. De lengte en het getal in het balkje zijn het percentiel, het getal rechts is de waarde.{" "}
+            {per90
+              ? "Per 90: gecorrigeerd voor speeltijd, dus eerlijk tegenover spelers met minder minuten."
+              : "Totaal: vergeleken op het seizoenstotaal, dus wie meer speelt, scoort hoger."}{" "}
+            Percentages en topsnelheid zijn in beide gelijk. Enkel positiegenoten met minstens 3 wedstrijden in deze competitie tellen mee. Beweeg over een statistiek
             voor details.
           </>
         ) : allLeagues ? (
@@ -627,66 +682,94 @@ function SeasonStatBars({
         )}
       </p>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 24 }}>
-        {GROUP_ORDER.filter((g) => byGroup.has(g)).map((group) => {
-          const entries = [...byGroup.get(group)!].sort(
-            (a, b) => (percentiles[b[0]]?.percentile ?? -1) - (percentiles[a[0]]?.percentile ?? -1) || b[1] - a[1],
-          );
+        {sections.map(([group, names]) => {
+          const entries = names
+            .filter((name) => all.has(name) && !(per90 && NOT_PER90.has(name)))
+            .map((name): [string, number] => [name, all.get(name)!]);
+          if (!entries.length) return null;
           return (
             <div key={group} className="card">
               <h3 style={{ marginBottom: 10, fontSize: "0.85rem", color: "var(--text-muted)" }}>
                 {MATCH_STAT_GROUP_LABELS_NL[group] ?? group}
               </h3>
               {entries.map(([name, value]) => {
-                const p = percentiles[name];
+                const p = pick(name);
                 return (
                   <div key={name} className="stat-bar-row">
                     <div className="stat-bar-head">
-                      <span className="muted">{statLabel(name)}</span>
-                      <span>
-                        <span style={{ fontWeight: 600 }}>{formatNumber(value)}</span>
-                        {p && (
-                          <span className="stat-bar-pct" style={{ color: percentileColor(p.percentile) }}>
-                            {p.percentile}
-                          </span>
-                        )}
-                      </span>
+                      <span className="muted">{statLabelWithUnit(name)}</span>
+                      <span className="stat-bar-number">{formatStat(name, shown(name, value))}</span>
                     </div>
-                    <div className="stat-bar-track">
-                      {p ? (
+                    {p ? (
+                      <div className="stat-bar-track" title={`${p.percentile}e percentiel`}>
                         <div
                           className="stat-bar-fill"
                           style={{ width: `${Math.max(2, p.percentile)}%`, background: percentileColor(p.percentile) }}
-                        />
-                      ) : (
-                        <div className="stat-bar-fill stat-bar-none" />
-                      )}
-                    </div>
+                        >
+                          {p.percentile >= VALUE_INSIDE_MIN && (
+                            <span className="stat-bar-value" style={{ color: valueTextColor(p.percentile) }}>
+                              {p.percentile}e
+                            </span>
+                          )}
+                        </div>
+                        {p.percentile < VALUE_INSIDE_MIN && (
+                          <span className="stat-bar-value outside" style={{ left: `${Math.max(2, p.percentile)}%` }}>
+                            {p.percentile}e
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="stat-bar-track thin" />
+                    )}
                     {p && (
                       <div className="chart-tip stat-bar-tip">
                         <div className="shot-tip-head">
-                          <strong>{statLabel(name)}</strong>
+                          <strong>{statLabelWithUnit(name)}</strong>
                           <span style={{ color: percentileColor(p.percentile), fontWeight: 700 }}>
                             {p.percentile}e percentiel
                           </span>
                         </div>
                         <dl className="shot-tip-rows">
                           <div>
-                            <dt>Seizoen (totaal)</dt>
-                            <dd>{formatNumber(value)}</dd>
+                            <dt>{name === "Top speed" ? "Seizoen (hoogste)" : PCT_STAT_NAMES.has(name) ? "Seizoen" : "Seizoen (totaal)"}</dt>
+                            <dd>{formatStat(name, value)}</dd>
                           </div>
                           <div>
-                            <dt>Vergeleken {BASIS_NL[p.basis]}</dt>
-                            <dd>{formatNumber(p.value)}</dd>
+                            <dt>Per 90 minuten</dt>
+                            <dd>
+                              {NOT_PER90.has(name) || RATIO_STATS.has(name) || !minutes
+                                ? "-"
+                                : formatStat(name, (value / minutes) * 90)}
+                            </dd>
                           </div>
-                          <div>
-                            <dt>Mediaan {positionLabel ?? "positiegenoten"}</dt>
-                            <dd>{formatNumber(p.median)}</dd>
-                          </div>
+                          {p.source !== "fotmob" && (
+                            <>
+                              <div>
+                                <dt>Vergeleken {BASIS_NL[p.basis]}</dt>
+                                <dd>{formatStat(name, p.value)}</dd>
+                              </div>
+                              {p.median != null && (
+                                <div>
+                                  <dt>Mediaan {positionLabel ?? "positiegenoten"}</dt>
+                                  <dd>{formatStat(name, p.median)}</dd>
+                                </div>
+                              )}
+                            </>
+                          )}
                         </dl>
                         <div className="muted shot-tip-meta" style={{ marginTop: 8, marginBottom: 0 }}>
-                          T.o.v. {p.peers} {positionLabel ?? "positiegenoten"} met minstens 3 wedstrijden in{" "}
-                          {leagueLabel}
-                          {p.lower_is_better ? ". Lager is hier beter: weinig = groen." : "."}
+                          {p.source === "fotmob" ? (
+                            <>
+                              Cijfer en percentiel van de FotMob-spelerspagina ({leagueLabel}): FotMob vergelijkt zelf
+                              met de spelers op dezelfde positie.
+                            </>
+                          ) : (
+                            <>
+                              T.o.v. {p.peers} {positionLabel ?? "positiegenoten"} met minstens 3 wedstrijden in{" "}
+                              {leagueLabel}
+                              {p.lower_is_better ? ". Lager is hier beter: weinig = groen." : "."}
+                            </>
+                          )}
                         </div>
                       </div>
                     )}

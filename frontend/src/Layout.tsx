@@ -1,13 +1,22 @@
-import { Scale, Search, Shield, Siren, Sprout, Trophy } from "lucide-react";
+import { CalendarCheck, Flag, Scale, Search, Shield, Siren, Sprout, Trophy } from "lucide-react";
 import type { ComponentType } from "react";
 import { NavLink, Outlet } from "react-router-dom";
+import { useAppScrollRestoration } from "./pageMemory";
 import Logo from "./components/Logo";
+import { LANG, LANGS, setLang } from "./i18n";
 
 const groups: { label: string; links: { to: string; label: string; icon: ComponentType<{ size?: number }>; end?: boolean }[] }[] = [
   {
+    label: "Wedstrijden",
+    links: [
+      { to: "/", label: "Uitslagen", icon: CalendarCheck, end: true },
+      { to: "/amateur", label: "Amateur België", icon: Flag },
+    ],
+  },
+  {
     label: "Spelers",
     links: [
-      { to: "/", label: "Spelers zoeken", icon: Search, end: true },
+      { to: "/spelers", label: "Spelers zoeken", icon: Search, end: true },
       { to: "/potentie", label: "Potentie", icon: Sprout },
       { to: "/vergelijken", label: "Vergelijken", icon: Scale },
       { to: "/signalen", label: "Signalen", icon: Siren },
@@ -23,16 +32,17 @@ const groups: { label: string; links: { to: string; label: string; icon: Compone
 ];
 
 export default function Layout() {
+  useAppScrollRestoration();
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <NavLink to="/" className="sidebar-brand" aria-label="ScoutAI - naar Spelers zoeken">
+        <NavLink to="/" className="sidebar-brand" aria-label="MyScout - naar Uitslagen">
           <Logo size={36} />
           <span className="sidebar-brand-text">
             <span className="sidebar-brand-name">
-              Scout<span className="sidebar-brand-accent">AI</span>
+              <span className="sidebar-brand-accent">My</span>Scout
             </span>
-            <span className="sidebar-brand-tagline">Scouting &amp; spelersdata</span>
+            <span className="sidebar-brand-tagline">Scouting intelligence</span>
           </span>
         </NavLink>
         <nav className="sidebar-nav">
@@ -53,6 +63,21 @@ export default function Layout() {
             </div>
           ))}
         </nav>
+        <div className="sidebar-lang" role="group" aria-label="Taal">
+          {LANGS.map((l) => (
+            <button
+              key={l.key}
+              type="button"
+              translate="no"
+              className={l.key === LANG ? "active" : ""}
+              title={l.name}
+              aria-pressed={l.key === LANG}
+              onClick={() => l.key !== LANG && setLang(l.key)}
+            >
+              {l.label}
+            </button>
+          ))}
+        </div>
       </aside>
       <main className="main">
         <Outlet />

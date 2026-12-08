@@ -223,6 +223,78 @@ def _sync_americas_player_competitions(con) -> None:
     print(f"  tm_players: competitie gelijkgezet met die van de club bij {moved:,} Amerikaanse spelers")
 
 
+# Transfermarkt-profielen worden niet allemaal even vaak opnieuw opgehaald: bij
+# duizenden spelers staat nog een club die ze al verlaten hebben (bv. huur
+# afgelopen), terwijl hun transferlijst wel de nieuwe club kent. Corrigeren
+# enkel als (1) de laatste transfer al plaatsvond en naar een andere club ging,
+# (2) de profielclub eerder in de transferlijst staat (hij is er dus vertrokken)
+# en (3) hij na die transfer niet meer voor de profielclub speelde.
+_STALE_CLUB_SQL = r"""
+CREATE OR REPLACE TEMP TABLE _stale_club AS
+WITH t AS (
+    SELECT player_id, transfer_date,
+           TRY_CAST(coalesce(nullif(to_club_id, ''),
+               regexp_extract(coalesce(to_club_crest_url, '') || ' ' || to_club_name,
+                              '/(?:verein|wappen/[a-zA-Z0-9]+)/(\d+)', 1)) AS BIGINT) AS to_id,
+           CASE WHEN to_club_name LIKE '{''%'
+                THEN regexp_extract(to_club_name, '''clubName'': [''"]([^''"]*)[''"]', 1)
+                ELSE to_club_name END AS to_name,
+           coalesce(nullif(to_club_crest_url, ''), CASE WHEN to_club_name LIKE '{''%'
+                THEN nullif(regexp_extract(to_club_name, '''clubEmblem-1x'': ''([^'']*)''', 1), '') END) AS to_crest
+    FROM tm_transfers WHERE transfer_date <= current_date
+), last AS (
+    SELECT * FROM (
+        SELECT *, row_number() OVER (PARTITION BY player_id ORDER BY transfer_date DESC, (to_id IS NULL)) AS rn FROM t
+    ) WHERE rn = 1
+), cand AS (
+    SELECT p.player_id, l.transfer_date, l.to_id, l.to_name, l.to_crest
+    FROM tm_players p JOIN last l USING (player_id)
+    WHERE p.player_id < 1000000000 AND l.to_id IS NOT NULL AND l.to_id <> p.current_club_id
+      AND EXISTS (SELECT 1 FROM t t2 WHERE t2.player_id = p.player_id AND t2.to_id = p.current_club_id
+                  AND t2.transfer_date < l.transfer_date)
+      AND NOT EXISTS (SELECT 1 FROM tm_appearances a WHERE a.player_id = p.player_id
+                      AND a.player_club_id = p.current_club_id AND a.date > l.transfer_date)
+      -- geen 'overgang' naar een beloften-/B-ploeg of satellietclub (dat toont "Speelt bij")
+      AND NOT regexp_matches(l.to_name, '(?i)(\bU1[6-9]\b|\bU2[0-3]\b|\bII\b| B$|\bNXT\b|liefering|futures|primavera|\bjong\b|reserves?\b|castilla|madrile|next gen|promesas|\b2$|\bB\b)')
+)
+SELECT c.player_id, c.transfer_date, c.to_name,
+       regexp_matches(lower(c.to_name), '^(without club|retired|career break|unknown|vereinslos|ohne verein)') AS clubless,
+       -- de club in onze data: zelfde id, anders zelfde naam (ook FotMob-clubs)
+       coalesce(
+           (SELECT k.club_id FROM tm_clubs k WHERE k.club_id = c.to_id),
+           (SELECT min(k.club_id) FROM tm_clubs k WHERE lower(k.name) = lower(c.to_name)),
+           c.to_id) AS club_id,
+       replace(c.to_crest, '.net//images', '.net/images') AS crest
+FROM cand c
+"""
+
+
+def _fix_stale_current_clubs(con) -> None:
+    con.execute(_STALE_CLUB_SQL)
+    n, clubless = con.execute("SELECT count(*), count(*) FILTER (WHERE clubless) FROM _stale_club").fetchone()
+    known = con.execute(
+        "SELECT count(*) FROM _stale_club s JOIN tm_clubs k ON k.club_id = s.club_id AND k.domestic_competition_id IS NOT NULL"
+    ).fetchone()[0]
+    con.execute(
+        """
+        UPDATE tm_players SET
+            current_club_id = CASE WHEN s.clubless THEN NULL ELSE s.club_id END,
+            current_club_name = CASE WHEN s.clubless THEN NULL ELSE coalesce(s.club_name, s.to_name) END,
+            current_club_crest_url = CASE WHEN s.clubless THEN NULL ELSE coalesce(s.crest, tm_players.current_club_crest_url) END,
+            current_club_domestic_competition_id = CASE WHEN s.clubless THEN NULL ELSE s.comp END,
+            joined = strftime(s.transfer_date, '%d/%m/%Y')
+        FROM (
+            -- ook een Transfermarkt-clubrij zonder naam kent de competitie
+            SELECT sc.*, nullif(k.name, '') AS club_name, k.domestic_competition_id AS comp
+            FROM _stale_club sc LEFT JOIN tm_clubs k ON k.club_id = sc.club_id
+        ) s
+        WHERE tm_players.player_id = s.player_id
+        """
+    )
+    print(f"  Verouderde huidige club gecorrigeerd uit de transfers: {n:,} spelers "
+          f"({known:,} naar een club in onze data, {clubless:,} zonder club, de rest naar een club buiten onze competities)")
+
+
 def _name_words(name: str) -> set:
     plain = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode("ascii").lower()
     return set(re.findall(r"[a-z0-9]+", plain))
@@ -376,10 +448,14 @@ def main():
     # vlaggen, zodat ook die spelers een landvlag krijgen).
     import fotmob_fallback
     fotmob_fallback.apply(con)
+    # Na de terugval: zo kan een nieuwe club ook een FotMob-club zijn (bv. America-MG).
+    _fix_stale_current_clubs(con)
     # Ontbrekende wedstrijden van Transfermarkt-spelers aanvullen, dubbele weghalen.
     import fotmob_fill
     fotmob_fill.apply(con)
     fotmob_fill.fill_market_values(con)
+    fotmob_fill.fill_player_info(con)
+    fotmob_fill.fix_current_club_from_fotmob(con)
     _fill_missing_flags(con)
     con.close()
     size_mb = DB_PATH.stat().st_size / 1024 / 1024

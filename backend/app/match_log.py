@@ -167,6 +167,8 @@ def _fotmob_rows(con, fm_id):
             "home": bool(is_home),
             "opponent_name": r["away_name"] if is_home else r["home_name"],
             "opponent_logo": FOTMOB_TEAM_LOGO.format(int(opp_id)) if _num(opp_id) else None,
+            "team_name": r["home_name"] if is_home else r["away_name"],
+            "team_logo": FOTMOB_TEAM_LOGO.format(int(r["team_id"])) if _num(r["team_id"]) else None,
             "goals_for": own,
             "goals_against": other,
             "result": _result(own, other),
@@ -195,7 +197,12 @@ def _tm_rows(con, player_id):
         hg, ag = _num(r["home_club_goals"]), _num(r["away_club_goals"])
         own = other = None
         opponent_name = opponent_logo = opponent_id = None
+        team_name = team_logo = None
         if is_home is not None:
+            team_name = r["home_club_name"] if is_home else r["away_club_name"]
+            own_crest = r["home_crest"] if is_home else r["away_crest"]
+            team_name = team_name if isinstance(team_name, str) else None
+            team_logo = crest_for(con, team_name, own_crest if isinstance(own_crest, str) else None) if team_name else None
             own, other = (hg, ag) if is_home else (ag, hg)
             opponent_name = r["away_club_name"] if is_home else r["home_club_name"]
             opponent_id = away_id if is_home else home_id
@@ -220,6 +227,9 @@ def _tm_rows(con, player_id):
             "home": is_home,
             "opponent_name": opponent_name if isinstance(opponent_name, str) else None,
             "opponent_logo": opponent_logo,
+            "team_club_id": _int(club, None),
+            "team_name": team_name,
+            "team_logo": team_logo,
             "goals_for": None if own is None else int(own),
             "goals_against": None if other is None else int(other),
             "result": _result(own, other),

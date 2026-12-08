@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp, ArrowUpDown, X } from "lucide-react";
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef } from "react";
+import { usePageState } from "../pageMemory";
 import type { SortOrder } from "../api";
 
 export type SortValue = string | number | boolean | null | undefined;
@@ -43,8 +44,14 @@ export const sortParam = (specs: SortSpec[]) => specs.map((s) => `${s.field}:${s
 // `defaults` is de volgorde zolang er niets gekozen is. De pijl toont die ook,
 // en de eerste klik keert ze om (zelfde kolom) of vervangt ze (andere kolom):
 // zo heeft elke eerste klik meteen effect.
-export function useSortState(textFields: string[] = [], initial: SortSpec[] = [], defaults: SortSpec[] = []) {
-  const [specs, setSpecs] = useState<SortSpec[]>(initial);
+export function useSortState(
+  textFields: string[] = [],
+  initial: SortSpec[] = [],
+  defaults: SortSpec[] = [],
+  memoryKey: string | null = null,
+) {
+  // memoryKey: sortering onthouden voor "terug" (zie pageMemory.usePageState)
+  const [specs, setSpecs] = usePageState<SortSpec[]>(memoryKey, initial);
   const active = specs.length > 0 ? specs : defaults;
   const labels = useRef<Record<string, string>>({});
 
@@ -121,9 +128,10 @@ export function useSortable<T>(
     textFields = [],
     initial = [],
     defaults = [],
-  }: { textFields?: string[]; initial?: SortSpec[]; defaults?: SortSpec[] } = {},
+    memoryKey = null,
+  }: { textFields?: string[]; initial?: SortSpec[]; defaults?: SortSpec[]; memoryKey?: string | null } = {},
 ) {
-  const state = useSortState(textFields, initial, defaults);
+  const state = useSortState(textFields, initial, defaults, memoryKey);
   const sortKey = sortParam(state.active);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const sorted = useMemo(() => sortRows(rows, keys, state.active), [rows, sortKey]);

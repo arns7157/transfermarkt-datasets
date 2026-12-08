@@ -99,7 +99,16 @@ def _missing() -> set[int]:
         return set()
 
 
-def candidates(limit: int, seed: int, by_value: bool = False) -> list[tuple[int, int, str]]:
+# Velden die de FotMob-spelerspagina kan aanvullen (zie fotmob_fill.fill_player_info).
+GAPS_SQL = """
+    player_id >= ? OR player_id NOT IN (SELECT player_id FROM tm_transfers)
+    OR date_of_birth IS NULL OR foot IS NULL OR height_in_cm IS NULL
+    OR market_value_in_eur IS NULL OR contract_expiration_date IS NULL
+"""
+
+
+def candidates(limit: int, seed: int, by_value: bool = False, gaps: bool = False,
+               everyone: bool = False) -> list[tuple[int, int, str]]:
     """(FotMob-id, speler-id, competitie) van spelers zonder Transfermarkt-transfers,
     nog niet opgehaald: verdeeld over de competities (round robin), of met
     by_value de hoogste marktwaarde eerst."""
@@ -110,14 +119,17 @@ def candidates(limit: int, seed: int, by_value: bool = False) -> list[tuple[int,
     con = get_connection()
     try:
         fotmob_of = {int(p): int(f) for f, p in link_index(con)["players"].items() if int(f) > 0}
+        where = "current_club_id IS NOT NULL AND ? IS NOT NULL" if everyone else f"current_club_id IS NOT NULL AND ({GAPS_SQL})" if gaps else             "player_id < ? AND player_id NOT IN (SELECT player_id FROM tm_transfers)"
         rows = con.execute(
-            """
+            f"""
             SELECT player_id, coalesce(current_club_domestic_competition_id, '-') FROM tm_players
-            WHERE player_id < ? AND player_id NOT IN (SELECT player_id FROM tm_transfers)
+            WHERE {where}
             ORDER BY market_value_in_eur DESC NULLS LAST, player_id
             """,
             [FOTMOB_ID_OFFSET],
         ).fetchall()
+        # Spelers die enkel uit FotMob komen: id = offset + FotMob-id.
+        fotmob_of.update({int(p): int(p) - FOTMOB_ID_OFFSET for p, _ in rows if int(p) >= FOTMOB_ID_OFFSET})
     finally:
         con.close()
     per_comp: dict[str, list] = {}
@@ -151,6 +163,12 @@ def main() -> int:
     parser.add_argument("--by-value", action="store_true", help="hoogste marktwaarde eerst")
     parser.add_argument("--pause", type=float, default=PAUSE_SECONDS, help="seconden tussen 2 pagina's")
     parser.add_argument("--player-ids", help="enkel deze spelers (Transfermarkt-id's, kommagescheiden)")
+    parser.add_argument("--gaps", action="store_true",
+                        help="alle spelers met een leeg veld dat FotMob kan aanvullen (transfers, geboortedatum, "
+                             "voet, lengte, marktwaarde, contract), ook spelers die enkel uit FotMob komen")
+    parser.add_argument("--all", action="store_true",
+                        help="alle spelers met een huidige club (seizoensstatistieken van de spelerspagina), "
+                             "hoogste marktwaarde eerst")
     args = parser.parse_args()
 
     if args.player_ids:
@@ -164,7 +182,7 @@ def main() -> int:
             con.close()
         todo = [t for t in todo if t[0]]
     else:
-        todo = candidates(args.limit, args.seed, args.by_value)
+        todo = candidates(args.limit, args.seed, args.by_value or args.gaps or args.all, args.gaps, args.all)
     print(f"{len(todo)} spelers ophalen", flush=True)
     if args.dry_run:
         for t in todo[:20]:

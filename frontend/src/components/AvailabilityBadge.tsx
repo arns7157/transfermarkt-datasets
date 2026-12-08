@@ -27,11 +27,43 @@ const INJURY_NL: Record<string, string> = {
   "Torn muscle fibre": "Spiervezelscheur",
   Concussion: "Hersenschudding",
   Rest: "Rust",
+  "Groin problems": "Liesproblemen",
+  "Foot bruise": "Voetkneuzing",
+  "Hip flexor problems": "Problemen heupbuiger",
+  "minor knock": "Lichte tik",
+  "Stress reaction of the bone": "Stressreactie van het bot",
+  "Hamstring strain": "Verrekte hamstring",
+  "Thigh muscle strain": "Verrekte dijspier",
+  "Muscle fatigue": "Spiervermoeidheid",
+  "Ankle problems": "Enkelproblemen",
+  "Back trouble": "Rugproblemen",
+  "Calf problems": "Kuitproblemen",
+  "Hamstring problems": "Hamstringproblemen",
+  "Muscle strain": "Verrekte spier",
+  Cold: "Verkoudheid",
+  "Corona virus": "Coronavirus",
+  Flu: "Griep",
+  "Bruised knee": "Gekneusde knie",
+  "Torn ligament": "Gescheurde band",
+  "Ankle sprain": "Verstuikte enkel",
+  "Inflamed tendon": "Peesontsteking",
+  "Knee surgery": "Knieoperatie",
+  "Meniscus injury": "Meniscusblessure",
+  "Broken foot": "Gebroken voet",
+  "Broken leg": "Gebroken been",
+  "Broken nose": "Gebroken neus",
+  "Fractured toe": "Gebroken teen",
 };
+
+/** Blessurenaam van Transfermarkt in het Nederlands (de rest blijft Engels). */
+export function injuryNameNL(name: string | null | undefined): string {
+  if (!name) return "Blessure";
+  return INJURY_NL[name] ?? name.charAt(0).toUpperCase() + name.slice(1);
+}
 
 export function injuryLabel(a: Availability): string {
   if (a.status === "suspended") return "Geschorst";
-  if (a.injury) return INJURY_NL[a.injury] ?? a.injury;
+  if (a.injury) return injuryNameNL(a.injury);
   return "Geblesseerd";
 }
 

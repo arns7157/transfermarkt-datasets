@@ -3,6 +3,7 @@ import unicodedata
 
 from fastapi import APIRouter, HTTPException, Query
 
+from app.strength import attach_level, level, values_sql
 from app.club_info import (
     attach_loan_info,
     attach_playing_club,
@@ -173,6 +174,9 @@ _SORT_COLUMNS = {
     "minutes": "season_minutes",
     "goals": "season_goals",
     "assists": "season_assists",
+    # competitiesterkte (Opta, zie app/strength.py) en goals+assists gewogen naar die sterkte
+    "level": "level_rating",
+    "weighted_ga": "(coalesce(season_goals, 0) + coalesce(season_assists, 0)) * exp((coalesce(level_rating, 60) - 85) / 25)",
 }
 
 # Dit seizoen (per competitie een eigen begin, zie app/seasons.py): wedstrijden met speeltijd, minuten, goals en assists.
@@ -448,9 +452,11 @@ def search_players(
         order_sql = f"{order_by_sql(sort, order, _SORT_COLUMNS)}, player_id"
 
         total = con.execute(f"SELECT count(*) FROM tm_players {where_sql}", params).fetchone()[0]
+        strength_sql, strength_params = values_sql()
         rows = con.execute(
             f"""
-            WITH {first_team_season_sql()}
+            WITH {first_team_season_sql()},
+            strength AS ({strength_sql})
             SELECT {LIST_COLUMNS},
                    coalesce(season_matches, 0) AS season_matches,
                    coalesce(season_minutes, 0) AS season_minutes,
@@ -458,12 +464,14 @@ def search_players(
                    coalesce(season_assists, 0) AS season_assists,
                    coalesce(season_other_matches, 0) AS season_other_matches
             FROM tm_players LEFT JOIN season_stats USING (player_id)
+            LEFT JOIN strength st ON st.competition_id = tm_players.current_club_domestic_competition_id
             {where_sql}
             ORDER BY {order_sql}
             LIMIT ? OFFSET ?
             """,
-            params + [limit, offset],
+            strength_params + params + [limit, offset],
         ).fetchdf()
+        rows = attach_level(rows)
         rows = fill_missing_crests(con, rows)
         rows = attach_loan_info(con, rows)
         rows = attach_status(con, rows)
@@ -604,6 +612,8 @@ def get_player(player_id: int):
             # Profiel enkel uit FotMob (competitie zonder Transfermarkt-data).
             "fotmob_only": is_fotmob_only(player_id),
             "player": to_record(row),
+            # sterkte van zijn competitie (Opta Power Rankings)
+            "level": level(row["current_club_domestic_competition_id"].iloc[0]),
             "transfers": to_records(transfers),
             "valuations": to_records(valuations),
             "injuries": to_records(injuries),

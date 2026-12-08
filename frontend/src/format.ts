@@ -1,3 +1,5 @@
+import { LOCALE } from "./i18n";
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return "-";
   const trimmed = value.trim();
@@ -6,7 +8,7 @@ export function formatDate(value: string | null | undefined): string {
   const eu = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(trimmed);
   const d = eu ? new Date(Date.UTC(Number(eu[3]), Number(eu[2]) - 1, Number(eu[1]))) : new Date(trimmed);
   if (Number.isNaN(d.getTime())) return trimmed;
-  return d.toLocaleDateString("nl-BE", {
+  return d.toLocaleDateString(LOCALE, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",
@@ -50,7 +52,7 @@ export const footNL = (foot: string | null | undefined) => (foot ? (FOOT_NL[foot
 export function formatContract(value: string | null | undefined): string {
   const t = dateKey(value);
   if (t == null) return "-";
-  return new Date(t).toLocaleDateString("nl-BE", { month: "short", year: "numeric", timeZone: "UTC" });
+  return new Date(t).toLocaleDateString(LOCALE, { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 // Datum als getal om op te sorteren (ISO of DD/MM/YYYY); onbekend = null.
@@ -63,6 +65,32 @@ export function dateKey(value: string | null | undefined): number | null {
 }
 
 // Bedrag uit een opgemaakte tekst ("€12.5m", "€800k", "€77.03M"); geen bedrag = null.
+/** Bedrag in leesbare vorm: €60m, €8,5m, €500k. */
+export function formatMoney(value: number): string {
+  if (value >= 1_000_000) {
+    const m = value / 1_000_000;
+    return `€${m.toLocaleString(LOCALE, { maximumFractionDigits: m < 10 ? 2 : 1 })}m`;
+  }
+  if (value >= 1_000) return `€${Math.round(value / 1_000)}k`;
+  return `€${value}`;
+}
+
+/** Transferbedrag van Transfermarkt in het Nederlands ("free transfer",
+ * "Loan fee:<br /><i>€500k</i>", "€60.00M", "?", "-"). */
+export function transferFeeText(fee: string | null | undefined, type?: string | null): string {
+  const raw = (fee ?? "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (type === "loan_end" || /^end of loan$/i.test(raw)) return "Einde huur";
+  if (/^loan transfer$/i.test(raw)) return "Huur (zonder vergoeding)";
+  if (/^loan fee:/i.test(raw)) {
+    const n = moneyKey(raw.replace(/^loan fee:/i, ""));
+    return n ? `Huurvergoeding ${formatMoney(n)}` : "Huur";
+  }
+  if (/free transfer/i.test(raw)) return "Transfervrij";
+  if (/^draft$/i.test(raw)) return "Draft";
+  const n = /\d/.test(raw) ? moneyKey(raw) : null;
+  return n ? formatMoney(n) : "Onbekend";
+}
+
 export function moneyKey(value: string | number | null | undefined): number | null {
   if (value == null || value === "") return null;
   if (typeof value === "number") return value;

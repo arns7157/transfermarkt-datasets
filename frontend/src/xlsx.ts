@@ -140,17 +140,22 @@ export function buildXlsx(sheetName: string, headers: string[], rows: Cell[][]):
   return zip(Object.entries(files).map(([n, d]) => ({ name: n, data: enc.encode(d) })));
 }
 
-export function downloadXlsx<T>(filename: string, rows: T[], columns: Column<T>[], sheetName = "ScoutAI") {
+import { tr } from "./i18n";
+
+export function downloadXlsx<T>(filename: string, rows: T[], columns: Column<T>[], sheetName = "MyScout") {
   const blob = buildXlsx(
     sheetName,
-    columns.map((c) => c.header),
-    rows.map((r) => columns.map((c) => c.value(r))),
+    columns.map((c) => tr(c.header)),
+    rows.map((r) => columns.map((c) => {
+      const v = c.value(r);
+      return typeof v === "string" ? tr(v) : v;
+    })),
   );
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   const stamp = new Date().toISOString().slice(0, 10);
-  a.download = `${filename.replace(/[^\w\- ]+/g, "").trim() || "export"} ${stamp}.xlsx`;
+  a.download = `${tr(filename).replace(/[^\w\- ]+/g, "").trim() || "export"} ${stamp}.xlsx`;
   document.body.appendChild(a);
   a.click();
   a.remove();

@@ -16,6 +16,7 @@ import { useSortable, type SortKeys, type SortSpec } from "../components/SortHea
 import StickyTable from "../components/StickyTable";
 import { formatValue } from "../format";
 import { useRemember, useRemembered, useScrollMemory } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 const VALUE_STEPS = [0, 1e6, 5e6, 10e6, 25e6, 50e6, 100e6, 250e6, 500e6, 1e9];
 const PAGE = 80;
@@ -145,7 +146,7 @@ export default function ClubsPage() {
       <h1>Clubs</h1>
       <p className="subtitle">
         Alle clubs met hun stand, vorm, resultaten en marktwaarde
-        {clubs.length > 0 && ` - ${clubs.length.toLocaleString("nl-BE")} clubs`}.
+        {clubs.length > 0 && ` - ${clubs.length.toLocaleString(LOCALE)} clubs`}.
       </p>
 
       <div className="filter-toolbar">
@@ -346,8 +347,8 @@ export default function ClubsPage() {
           </StickyTable>
           <div ref={sentinel} className="load-more muted">
             {shown < sorted.length
-              ? `${Math.min(shown, sorted.length)} van ${sorted.length.toLocaleString("nl-BE")} clubs - scroll voor meer`
-              : `${sorted.length.toLocaleString("nl-BE")} clubs`}
+              ? `${Math.min(shown, sorted.length)} van ${sorted.length.toLocaleString(LOCALE)} clubs - scroll voor meer`
+              : `${sorted.length.toLocaleString(LOCALE)} clubs`}
           </div>
         </>
       )}

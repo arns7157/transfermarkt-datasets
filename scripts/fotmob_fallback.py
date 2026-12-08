@@ -105,6 +105,24 @@ def _country(name, known: set) -> str | None:
     return _COUNTRY_ALIASES.get(name, name)
 
 
+def drop_linked_stubs(con) -> int:
+    """FotMob-kopieën van spelers die Transfermarkt wel heeft (club zonder naam,
+    bv. Ierland, IJsland, Superettan) weghalen: de echte speler krijgt de
+    FotMob-gegevens via de koppeling (app/links.py) en fotmob_fill."""
+    from app.club_stats import _build as build_club_data
+    from app.links import _player_map
+
+    real = _player_map(con, build_club_data(con)["club_team"], include_stubs=False)
+    stubs = [FOTMOB_ID_OFFSET + f for f in real]
+    if not stubs:
+        return 0
+    con.execute("CREATE OR REPLACE TEMP TABLE _dup_stubs AS SELECT unnest(?::BIGINT[]) AS player_id", [stubs])
+    n = con.execute("SELECT count(*) FROM tm_players WHERE player_id IN (SELECT player_id FROM _dup_stubs)").fetchone()[0]
+    for table in ("tm_appearances", "tm_players"):
+        con.execute(f"DELETE FROM {table} WHERE player_id IN (SELECT player_id FROM _dup_stubs)")
+    return int(n)
+
+
 def _clear(con) -> None:
     for table, col in (("tm_appearances", "player_id"), ("tm_players", "player_id"), ("tm_clubs", "club_id")):
         con.execute(f"DELETE FROM {table} WHERE {col} >= ?", [FOTMOB_ID_OFFSET])
@@ -343,6 +361,8 @@ def apply(con) -> None:
         f"  FotMob-terugval: {len(clubs)} clubs, {len(player_rows):,} spelers, {appearances:,} optredens "
         f"in {len(per_comp)} competities ({', '.join(f'{c} {n}' for c, n in per_comp)})"
     )
+    dropped = drop_linked_stubs(con)
+    print(f"  FotMob-kopieën weggehaald (speler staat al bij Transfermarkt): {dropped:,}")
 
 
 def main():

@@ -119,7 +119,7 @@ export function NationalityLink({ country, children, ...rest }: Omit<Common, "ch
   if (!country) return null;
   return (
     <MaybeLink
-      to={`/?nationaliteit=${encodeURIComponent(country)}`}
+      to={`/spelers?nationaliteit=${encodeURIComponent(country)}`}
       title={`Alle spelers met nationaliteit ${country}`}
       {...rest}
     >

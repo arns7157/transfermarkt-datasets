@@ -11,6 +11,7 @@ import { useSortable, type SortKeys, type SortSpec } from "../components/SortHea
 import StickyTable from "../components/StickyTable";
 import { formatValue, fotmobTeamLogo, sharpImage } from "../format";
 import { useRemember, useRemembered, useScrollMemory } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 type Tier = "all" | "1" | "2" | "3";
 
@@ -32,7 +33,7 @@ interface CompetitionsMemory {
   specs: SortSpec[];
 }
 
-const TIER_COLORS: Record<string, string> = { "1e": "#16a34a", "2e": "#2563eb", "3e": "#d97706" };
+const TIER_COLORS: Record<string, string> = { "1e": "#b8892e", "2e": "#2f5fb3", "3e": "#64748b" };
 
 export default function CompetitionsPage() {
   const navigate = useNavigate();
@@ -115,7 +116,7 @@ export default function CompetitionsPage() {
           <div className="stat-label">
             <Trophy size={13} /> Clubs
           </div>
-          <div className="stat-value">{totals.clubs.toLocaleString("nl-BE")}</div>
+          <div className="stat-value">{totals.clubs.toLocaleString(LOCALE)}</div>
         </div>
         <div className="stat-tile">
           <div className="stat-label">

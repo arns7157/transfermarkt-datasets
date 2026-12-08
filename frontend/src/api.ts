@@ -58,6 +58,10 @@ export interface PlayerSummary extends LoanInfo, PlayingClub {
   // jeugd-/interlandwedstrijden dit seizoen (niet in de cijfers hierboven)
   season_other_matches?: number;
   alt_team?: AltTeam | null;
+  // sterkte van de competitie (Opta), zie components/LevelBadge.tsx
+  level_rating?: number | null;
+  level_rank?: number | null;
+  level_factor?: number | null;
 }
 
 // Enkel ingevuld als de speler de laatste maanden vooral bij een andere club
@@ -219,6 +223,10 @@ export interface MatchLogEntry {
   home: boolean | null;
   opponent_name: string | null;
   opponent_logo: string | null;
+  /** ploeg waarvoor de speler in deze wedstrijd speelde */
+  team_name?: string | null;
+  team_logo?: string | null;
+  team_club_id?: number | null;
   goals_for: number | null;
   goals_against: number | null;
   result: "W" | "D" | "L" | null;
@@ -297,6 +305,8 @@ export interface PlayerDetail {
   /** Profiel enkel uit FotMob: geen contract, transfers, waardeverloop, voet of lengte. */
   fotmob_only?: boolean;
   player: Record<string, unknown> & PlayerSummary;
+  /** Sterkte van zijn competitie (Opta Power Rankings). */
+  level?: { level_rating: number; level_rank: number; level_league: string; level_factor: number } | null;
   transfers: Transfer[];
   valuations: Valuation[];
   injuries: Injury[];
@@ -597,10 +607,14 @@ export interface KeeperProfile {
 export interface StatPercentile {
   percentile: number;
   value: number;
-  median: number;
-  peers: number;
-  basis: "per90" | "mean" | "total";
+  median: number | null;
+  peers: number | null;
+  basis: "per90" | "mean" | "total" | "max" | "pct";
   lower_is_better: boolean;
+  /** "fotmob": cijfer en percentiel rechtstreeks van de FotMob-spelerspagina. */
+  source?: "fotmob";
+  /** Bij basis per90: hetzelfde, maar op het seizoenstotaal (knop "Totaal"). */
+  total?: { percentile: number; value: number; median: number | null; peers: number | null };
 }
 
 export interface PercentileDetail {
@@ -852,6 +866,8 @@ export interface FotmobMatchTopStat {
   title: string;
   home: number | string;
   away: number | string;
+  /** Rubriek van FotMob ("Top stats", "Shots", "Passes", ...). */
+  group?: string;
 }
 
 export interface FotmobLineupPlayer {
@@ -859,6 +875,9 @@ export interface FotmobLineupPlayer {
   name: string;
   player_id: number | null;
   rating: number | null;
+  /** Plaats in de formatie (0-1): x = eigen doel -> middenlijn, y = breedte. */
+  x?: number | null;
+  y?: number | null;
 }
 
 export interface FotmobLineupTeam {
@@ -872,6 +891,27 @@ export interface FotmobMatchShot extends FotmobShot {
   player_id: number | null;
   player_name: string;
   team_id: number;
+}
+
+export interface MatchTimelineEvent {
+  type: "Goal" | "Card" | "Substitution" | "Half";
+  minute: number | null;
+  added: number | null;
+  is_home: boolean | null;
+  player?: string | null;
+  player_id?: number | null;
+  assist?: string | null;
+  assist_id?: number | null;
+  own_goal?: boolean;
+  penalty?: boolean;
+  score?: [number | null, number | null] | null;
+  card?: string | null;
+  player_in?: string | null;
+  player_in_id?: number | null;
+  player_out?: string | null;
+  player_out_id?: number | null;
+  injury?: boolean;
+  label?: string | null;
 }
 
 export interface MatchScorer {
@@ -902,6 +942,7 @@ export interface FotmobMatchDetail {
   score_str: string;
   status_reason: string;
   top_stats: FotmobMatchTopStat[];
+  timeline?: MatchTimelineEvent[];
   momentum: { minute: number; value: number }[];
   lineup: { home: FotmobLineupTeam; away: FotmobLineupTeam };
   shots: FotmobMatchShot[];
@@ -951,6 +992,11 @@ export interface PotentialCandidate extends LoanInfo, PlayingClub {
   minutes_trend: number;
   scoring_trend: number;
   just_broke_through: boolean;
+  /** Potentiescore, al gewogen naar het niveau van de competitie. */
+  potential_score?: number;
+  level_rating?: number | null;
+  level_rank?: number | null;
+  level_factor?: number | null;
 }
 
 export function getPotentialCandidates(
@@ -1068,4 +1114,411 @@ export function getValueChanges(
   });
   appendPlayerFilterParams(params, filters);
   return getJson(`/api/signals/value-changes?${params.toString()}`);
+}
+
+// --- Uitslagen: laatste speelronde per competitie (startpagina) ---
+export interface ResultTeam {
+  id: number | null;
+  name: string;
+  club_id: number | null;
+  logo: string | null;
+  /** huidige plaats in het klassement (enkel op de competitie-uitslagen) */
+  rank?: number | null;
+}
+
+export interface ResultMatch {
+  match_id: number;
+  date: string | null;
+  score: string | null;
+  finished?: boolean;
+  home: ResultTeam;
+  away: ResultTeam;
+}
+
+export interface ResultLeague {
+  league_key: string;
+  label: string;
+  season: string;
+  kind: "league" | "cup" | "international";
+  country: string | null;
+  competition_id: string | null;
+  level_rating: number | null;
+  level_rank: number | null;
+  logo_url: string | null;
+  flag_url: string | null;
+  round: string | null;
+  last_date: string | null;
+  matches: ResultMatch[];
+}
+
+export interface ResultRound {
+  key: string;
+  first: string | null;
+  last: string | null;
+  played: number;
+  total: number;
+}
+
+export interface LeagueResults extends Omit<ResultLeague, "last_date"> {
+  rounds: ResultRound[];
+  round: string;
+}
+
+export function getLeagueResults(leagueKey: string, round?: string | null): Promise<LeagueResults> {
+  const q = round ? `?round=${encodeURIComponent(round)}` : "";
+  return getJson(`/api/fotmob/league-results/${encodeURIComponent(leagueKey)}${q}`);
+}
+
+export function getLatestResults(days = 10): Promise<{ leagues: ResultLeague[]; match_count: number }> {
+  return getJson(`/api/fotmob/latest-results?days=${days}`);
+}
+
+// --- Alle cijfers van 1 speler in 1 wedstrijd ---
+export interface MatchPlayerStat {
+  name: string;
+  value: number | null;
+  total: number | null;
+}
+
+export interface MatchPlayerStats {
+  matched: boolean;
+  has_stats?: boolean;
+  match?: { date: string | null; home: string | null; away: string | null; score: string | null };
+  groups: { group: string; stats: MatchPlayerStat[] }[];
+  shots: FotmobShot[];
+}
+
+export async function getMatchPlayerStats(leagueKey: string, matchId: number, playerId: number): Promise<MatchPlayerStats> {
+  const d = await getJson<Partial<MatchPlayerStats>>(
+    `/api/fotmob/match-player/${encodeURIComponent(leagueKey)}/${matchId}/${playerId}`,
+  );
+  return { matched: !!d.matched, has_stats: d.has_stats, match: d.match, groups: d.groups ?? [], shots: d.shots ?? [] };
+}
+
+// --- Belgisch amateurvoetbal (RBFA-export) ---
+export interface RbfaReeks {
+  reeks_id: string;
+  reeks: string;
+  niveau: string;
+  rang: number | null;
+  regio: string;
+  ploegen?: number;
+  gespeeld?: number;
+  wedstrijden?: number;
+  laatste?: string | null;
+  leider?: string | null;
+  leider_logo?: string | null;
+  ploegen_lijst?: { team_id: number; naam: string; logo_url: string | null }[];
+  heeft_wedstrijden?: boolean;
+}
+
+export interface RbfaTeamCard {
+  team_id: number;
+  naam: string;
+  logo_url: string | null;
+  club_id: number | null;
+  stamnummer: string | null;
+  gemeente: string | null;
+  terrein: string | null;
+  terrein_gemeente: string | null;
+  jeugdlabel: string | null;
+  aantal_ploegen: number | null;
+  website: string | null;
+}
+
+export interface RbfaMatch {
+  reeks_id: string;
+  reeks?: string;
+  niveau?: string;
+  match_id: number;
+  aftrap: string | null;
+  status: string;
+  thuis_team_id: number;
+  thuisploeg: string;
+  uit_team_id: number;
+  uitploeg: string;
+  goals_thuis: number | null;
+  goals_uit: number | null;
+  thuis_logo?: string | null;
+  uit_logo?: string | null;
+}
+
+export interface RbfaStanding {
+  positie: number;
+  team_id: number;
+  naam: string;
+  logo_url: string | null;
+  punten: number;
+  gespeeld: number;
+  gewonnen: number;
+  gelijk: number;
+  verloren: number;
+  voor: number;
+  tegen: number;
+  saldo: number;
+  vorm: ("W" | "D" | "L")[];
+}
+
+export interface RbfaPlayerSeason {
+  reeks_id: string;
+  team_id: number;
+  speler: string;
+  speler_key: string;
+  ploeg?: string;
+  logo_url?: string | null;
+  op_wedstrijdblad: number | null;
+  gespeeld: number | null;
+  basis: number | null;
+  ingevallen: number | null;
+  minuten: number | null;
+  doelpunten: number | null;
+  penalties: number | null;
+  eigen_goals: number | null;
+  geel: number | null;
+  rood: number | null;
+  keeper: number | null;
+  kapitein: number | null;
+  /** Uit de Transfermarkt-koppeling (scripts/rbfa_tm_link.py); null als niet gekoppeld. */
+  geboortedatum?: string | null;
+  leeftijd?: number | null;
+  tm_url?: string | null;
+  /** false = enkel op naam gekoppeld (minder zeker) */
+  tm_zeker?: boolean | null;
+}
+
+export interface RbfaClub {
+  club_id: number;
+  club: string | null;
+  stamnummer: string | null;
+  reeks_eerste_ploeg: string | null;
+  niveau: string | null;
+  regio: string | null;
+  niveaus_club: string | null;
+  disciplines: string | null;
+  jeugdlabel: string | null;
+  jeugdlabel_sterren: number | null;
+  straat: string | null;
+  postcode: string | null;
+  gemeente: string | null;
+  terrein: string | null;
+  terrein_adres: string | null;
+  terrein_postcode: string | null;
+  terrein_gemeente: string | null;
+  website: string | null;
+  taal: string | null;
+  kleuren_thuis: string | null;
+  kleuren_uit: string | null;
+  aantal_ploegen: number | null;
+  jeugdploegen: number | null;
+  vrouwenploegen: number | null;
+  g_voetbal_ploegen: number | null;
+  logo_url: string | null;
+}
+
+export interface RbfaEvent {
+  minuut: number | null;
+  team_id: number;
+  type: "goal" | "penalty" | "owngoal" | "yellow" | "yellowred" | "red" | "in" | "out";
+  speler: string;
+  speler_key: string;
+}
+
+export interface RbfaLineupPlayer {
+  team_id: number;
+  thuis: boolean;
+  rugnummer: number | null;
+  speler: string;
+  speler_key: string;
+  basis: boolean;
+  keeper: boolean;
+  kapitein: boolean;
+  in_minuut: number | null;
+  uit_minuut: number | null;
+  minuten: number | null;
+  goals: number | null;
+  penalties: number | null;
+  eigen_goals: number | null;
+  geel: number | null;
+  rood: number | null;
+}
+
+export interface RbfaMatchDetail {
+  wedstrijd: RbfaMatch & {
+    regio: string;
+    scheidsrechter: string | null;
+    assistent_1: string | null;
+    assistent_2: string | null;
+    terrein: string | null;
+    gemeente: string | null;
+    kunstgras: boolean;
+    opstelling_beschikbaar: boolean;
+  };
+  events: RbfaEvent[];
+  opstellingen: RbfaLineupPlayer[];
+}
+
+export function getRbfaReeksen(): Promise<{ reeksen: RbfaReeks[]; geladen_op: string | null; laatste_wedstrijd: string | null }> {
+  return getJson("/api/rbfa/reeksen");
+}
+
+export function getRbfaLatest(): Promise<{ reeksen: (RbfaReeks & { matches: RbfaMatch[] })[] }> {
+  return getJson("/api/rbfa/laatste-uitslagen");
+}
+
+export function getRbfaReeks(id: string): Promise<{
+  reeks: RbfaReeks;
+  ploegen: RbfaTeamCard[];
+  klassement: RbfaStanding[];
+  wedstrijden: RbfaMatch[];
+  spelers: RbfaPlayerSeason[];
+}> {
+  return getJson(`/api/rbfa/reeksen/${encodeURIComponent(id)}`);
+}
+
+export function getRbfaTeam(id: number | string): Promise<{
+  ploeg: RbfaReeks & Partial<RbfaStanding> & { team_id: number; naam: string; logo_url: string | null; club_id: number | null };
+  club: RbfaClub | null;
+  andere_ploegen: { team_id: number; naam: string; logo_url: string | null; reeks_id: string; reeks: string; niveau: string }[];
+  wedstrijden: RbfaMatch[];
+  spelers: RbfaPlayerSeason[];
+}> {
+  return getJson(`/api/rbfa/ploegen/${id}`);
+}
+
+export function getRbfaMatch(id: number | string): Promise<RbfaMatchDetail> {
+  return getJson(`/api/rbfa/wedstrijden/${id}`);
+}
+
+export type RbfaPlayerMatch = RbfaMatch & Omit<RbfaLineupPlayer, "team_id" | "speler" | "speler_key">;
+
+/** Eén seizoen bij één club, uit de Transfermarkt-kernen (nationale amateurreeksen, vanaf 2012). */
+export interface RbfaCareerRow {
+  seizoen: number;
+  club: string;
+  tm_club_id: number;
+  competitie: string | null;
+  /** huidige RBFA-benaming, bv. "2e Afdeling VV B"; null = club speelde toen buiten de nationale amateurreeksen */
+  reeks: string | null;
+  rang: number | null;
+  rugnummer: number | null;
+  vorige_club: string | null;
+  /** RBFA-ploeg van die club op de site (huidig seizoen), als gekoppeld */
+  rbfa_team_id: number | null;
+  logo_url: string | null;
+  /** "rbfa" = lopend seizoen uit de wedstrijdbladen, anders uit Transfermarkt */
+  bron?: "rbfa" | "transfermarkt";
+  reeks_id?: string;
+  regio?: string;
+}
+
+export function getRbfaPlayer(key: string): Promise<{
+  speler: RbfaPlayerSeason & {
+    ploeg: string; reeks: string; niveau: string; regio: string;
+    tm_id?: number | null; tm_naam?: string | null; nationaliteit?: string | null; tm_positie?: string | null;
+    lengte_cm?: number | null; voet?: string | null; tm_methode?: string | null;
+  };
+  wedstrijden: RbfaPlayerMatch[];
+  historiek: RbfaCareerRow[];
+  /** club(s) waar Transfermarkt de speler dit seizoen nog bij zet, terwijl hij volgens de RBFA elders speelt */
+  tm_afwijkend?: string | null;
+}> {
+  return getJson(`/api/rbfa/spelers/${encodeURIComponent(key)}`);
+}
+
+export function searchRbfa(q: string): Promise<{
+  spelers: { speler_key: string; speler: string; ploeg: string; logo_url: string | null; team_id: number; reeks: string; gespeeld: number; doelpunten: number }[];
+  ploegen: { team_id: number; naam: string; logo_url: string | null; reeks: string }[];
+}> {
+  return getJson(`/api/rbfa/zoek?q=${encodeURIComponent(q)}`);
+}
+
+export interface RbfaTeamRow {
+  team_id: number;
+  naam: string;
+  logo_url: string | null;
+  club_id: number | null;
+  reeks_id: string;
+  reeks: string;
+  niveau: string;
+  rang: number | null;
+  regio: string;
+  heeft_wedstrijden: boolean;
+  positie: number | null;
+  punten: number | null;
+  gespeeld: number | null;
+  ploegen_in_reeks: number;
+  stamnummer: string | null;
+  gemeente: string | null;
+  postcode: string | null;
+  terrein: string | null;
+  terrein_gemeente: string | null;
+  terrein_postcode: string | null;
+  jeugdlabel: string | null;
+  jeugdlabel_sterren: number | null;
+  aantal_ploegen: number | null;
+  jeugdploegen: number | null;
+  vrouwenploegen: number | null;
+  g_voetbal_ploegen: number | null;
+  taal: string | null;
+  website: string | null;
+  provincie: string | null;
+}
+
+export function getRbfaTeams(): Promise<{ ploegen: RbfaTeamRow[] }> {
+  return getJson("/api/rbfa/ploegen");
+}
+
+export interface RbfaPlayerRow {
+  speler_key: string;
+  speler: string;
+  team_id: number;
+  ploeg: string;
+  logo_url: string | null;
+  reeks_id: string;
+  reeks: string;
+  niveau: string;
+  rang: number | null;
+  regio: string;
+  provincie: string | null;
+  positie: number | null;
+  gespeeld: number;
+  basis: number;
+  ingevallen: number;
+  minuten: number;
+  doelpunten: number;
+  penalties: number;
+  geel: number;
+  rood: number;
+  keeper: number;
+  kapitein: number;
+  goals_per90: number | null;
+  min_per_goal: number | null;
+  speeltijd_pct: number | null;
+  geboortedatum: string | null;
+  leeftijd: number | null;
+  tm_url: string | null;
+  tm_zeker: boolean | null;
+}
+
+export interface RbfaPlayerFilters {
+  q?: string;
+  niveau?: string;
+  regio?: string;
+  provincie?: string;
+  reeks_id?: string;
+  rol?: string;
+  min_minuten?: number;
+  min_leeftijd?: number;
+  max_leeftijd?: number;
+}
+
+export function searchRbfaPlayers(
+  filters: RbfaPlayerFilters,
+  sort: string,
+  limit = 60,
+  offset = 0,
+): Promise<{ total: number; spelers: RbfaPlayerRow[] }> {
+  const params = new URLSearchParams({ sort, limit: String(limit), offset: String(offset) });
+  for (const [k, v] of Object.entries(filters)) if (v !== undefined && v !== "" && v !== 0) params.set(k, String(v));
+  return getJson(`/api/rbfa/spelerslijst?${params.toString()}`);
 }

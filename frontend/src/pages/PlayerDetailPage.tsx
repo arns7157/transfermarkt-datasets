@@ -1,4 +1,5 @@
 import { Cake, FileClock, Globe2, Ruler, TrendingUp } from "lucide-react";
+import LevelBadge, { levelTitle } from "../components/LevelBadge";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "react-router-dom";
 import { getPlayer, listCompetitions, type Competition, type Injury, type PlayerDetail, type Transfer } from "../api";
@@ -6,6 +7,7 @@ import BackLink from "../components/BackLink";
 import BioCard from "../components/BioCard";
 import ClubLabel from "../components/ClubLabel";
 import { ClubLink, CompetitionLink, NationalityLink } from "../components/EntityLinks";
+import FmMark from "../components/FmMark";
 import FootPair from "../components/FootPair";
 import FormCurve from "../components/FormCurve";
 import FotmobOnlyNote from "../components/FotmobOnlyNote";
@@ -14,20 +16,21 @@ import GoalkeeperHeightCard from "../components/GoalkeeperHeightCard";
 import MarketValueChart from "../components/MarketValueChart";
 import FotmobCareer from "../components/FotmobCareer";
 import FotmobExtras from "../components/FotmobExtras";
-import AvailabilityBanner from "../components/AvailabilityBadge";
+import AvailabilityBanner, { injuryNameNL } from "../components/AvailabilityBadge";
+import InjuryChart from "../components/InjuryChart";
 import PositionBadge from "../components/PositionBadge";
 import MarketValue from "../components/MarketValue";
 import PositionPitch from "../components/PositionPitch";
 import { useSortable, type SortKeys } from "../components/SortHeader";
-import { dateKey, footNL, formatDate, formatValue, moneyKey, sharpImage } from "../format";
-import { useScrollMemory, useScrollTopOnPush } from "../pageMemory";
+import { dateKey, footNL, formatDate, formatValue, moneyKey, sharpImage, transferFeeText } from "../format";
+import { useScrollMemory, useScrollTopOnPush, usePageState } from "../pageMemory";
 
 type Tab = "overview" | "form" | "fotmob" | "history";
 
 const TABS: { key: Tab; label: string }[] = [
   { key: "overview", label: "Overzicht" },
   { key: "form", label: "Vormcurve" },
-  { key: "fotmob", label: "FotMob" },
+  { key: "fotmob", label: "Statistieken" },
   { key: "history", label: "Transfers & Blessures" },
 ];
 
@@ -43,8 +46,8 @@ function TransferTypeBadge({ type, planned }: { type: Transfer["transfer_type"];
 
 // "loan transfer" / "End of loan" zeggen niets extra naast de type-badge.
 function feeLabel(fee: string | null): string {
-  if (!fee || /^(loan transfer|end of loan)$/i.test(fee)) return "-";
-  return fee.replace(/^loan fee:\s*/i, "Huurvergoeding ");
+  if (!fee || /^(loan transfer|end of loan|-|\?)$/i.test(fee.trim())) return "-";
+  return transferFeeText(fee);
 }
 
 // Geen echte club in de transferhistoriek.
@@ -165,6 +168,8 @@ export default function PlayerDetailPage() {
     defaults: [{ field: "from", order: "desc" }],
   });
 
+  const [injuryView, setInjuryView] = usePageState<"chart" | "table">("injury-view", "table");
+
   if (error) return <p className="error">{error}</p>;
   if (!data)
     return (
@@ -191,7 +196,7 @@ export default function PlayerDetailPage() {
 
   return (
     <div className="page-wide">
-      <BackLink fallback="/">Terug</BackLink>
+      <BackLink fallback="/spelers">Terug</BackLink>
 
       <div className="profile-hero">
         {player.image_url && <img className="avatar-lg" src={String(player.image_url)} alt="" />}
@@ -238,6 +243,11 @@ export default function PlayerDetailPage() {
                 {competition.name}
               </CompetitionLink>
             )}
+            {data.level && (
+              <span className="meta-chip level-chip" title={levelTitle(data.level)}>
+                Niveau <LevelBadge level={data.level} showRank />
+              </span>
+            )}
             {player.country_of_citizenship_flag_url && (
               <NationalityLink className="meta-chip" country={player.country_of_citizenship}>
                 <img className="crest" src={sharpImage(player.country_of_citizenship_flag_url) ?? ""} alt="" />
@@ -279,11 +289,15 @@ export default function PlayerDetailPage() {
           <div className="stat-label">
             <Cake size={13} />
             Leeftijd
+            <FmMark player={player} field="date_of_birth" />
           </div>
           <div className="stat-value">{String(player.age ?? "-")}</div>
         </div>
         <div className="stat-tile">
-          <div className="stat-label">Voet</div>
+          <div className="stat-label">
+            Voet
+            <FmMark player={player} field="foot" />
+          </div>
           <div style={{ display: "flex", alignItems: "center", gap: 8, marginTop: 2 }}>
             <FootPair foot={player.foot} />
             <div className="stat-value">{footNL(player.foot)}</div>
@@ -293,6 +307,7 @@ export default function PlayerDetailPage() {
           <div className="stat-label">
             <Ruler size={13} />
             Lengte
+            <FmMark player={player} field="height_in_cm" />
           </div>
           <div className="stat-value">{player.height_in_cm ? `${player.height_in_cm} cm` : "-"}</div>
         </div>
@@ -300,6 +315,7 @@ export default function PlayerDetailPage() {
           <div className="stat-label">
             <FileClock size={13} />
             Contract tot
+            <FmMark player={player} field="contract_expiration_date" />
           </div>
           <div className="stat-value" style={{ fontSize: "1.05rem" }}>
             {formatDate(player.contract_expiration_date ?? null)}
@@ -371,11 +387,11 @@ export default function PlayerDetailPage() {
                 </div>
               </div>
             </div>
-            <MarketValueChart valuations={valuations} source={fotmobValues ? "fotmob" : undefined} />
+            <MarketValueChart valuations={valuations} transfers={data.transfers} source={fotmobValues ? "fotmob" : undefined} />
           </div>
         )}
 
-        {tab === "form" && <FormCurve log={data.match_log} />}
+        {tab === "form" && <FormCurve log={data.match_log} position={player.position} playerId={Number(playerId)} />}
 
         {tab === "fotmob" && <FotmobSection playerId={Number(playerId)} position={player.position} />}
 
@@ -429,8 +445,20 @@ export default function PlayerDetailPage() {
 
             {injuries.length > 0 && (
               <>
-                <h2>Blessures</h2>
-                {injurySort.chips()}
+                <div className="section-head-toggle">
+                  <h2>Blessures</h2>
+                  <div className="seg-toggle" role="group" aria-label="Blessures als grafiek of tabel">
+                    <button className={injuryView === "chart" ? "active" : ""} onClick={() => setInjuryView("chart")}>
+                      Grafiek
+                    </button>
+                    <button className={injuryView === "table" ? "active" : ""} onClick={() => setInjuryView("table")}>
+                      Tabel
+                    </button>
+                  </div>
+                </div>
+                {injuryView === "chart" && <InjuryChart injuries={injuries} />}
+                {injuryView === "table" && injurySort.chips()}
+                {injuryView === "table" && (
                 <div className="table-wrap">
                   <table className="data">
                     <thead>
@@ -459,9 +487,9 @@ export default function PlayerDetailPage() {
                               }}
                             />
                           </td>
-                          <td>{inj.injury}</td>
+                          <td>{injuryNameNL(inj.injury)}</td>
                           <td>{formatDate(inj.from_date)}</td>
-                          <td>{formatDate(inj.until_date)}</td>
+                          <td>{inj.until_date ? formatDate(inj.until_date) : <span className="muted">nog geblesseerd</span>}</td>
                           <td className="num">{inj.days}</td>
                           <td className="num">{inj.games_missed ?? "-"}</td>
                         </tr>
@@ -469,6 +497,7 @@ export default function PlayerDetailPage() {
                     </tbody>
                   </table>
                 </div>
+                )}
               </>
             )}
           </>

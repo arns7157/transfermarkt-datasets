@@ -4,6 +4,7 @@ import type { DebutInfo } from "../api";
 import { formatDate, formatValue, sharpImage } from "../format";
 import CompetitionLabel from "./CompetitionLabel";
 import { ClubLink, NationalityLink } from "./EntityLinks";
+import FmMark from "./FmMark";
 
 function Field({
   icon: Icon,
@@ -11,7 +12,7 @@ function Field({
   value,
 }: {
   icon: ComponentType<{ size?: number }>;
-  label: string;
+  label: ReactNode;
   value: ReactNode;
 }) {
   if (value === null || value === undefined || value === "") return null;
@@ -76,7 +77,11 @@ export default function BioCard({
       <h3 style={{ marginBottom: 16 }}>Biografie</h3>
       {/* De velden verdelen zich over de volle hoogte (de kaart is even hoog als de positiekaart ernaast). */}
       <div className="bio-grid">
-        <Field icon={Calendar} label="Geboortedatum" value={dateField("date_of_birth")} />
+        <Field
+          icon={Calendar}
+          label={<>Geboortedatum<FmMark player={player} field="date_of_birth" /></>}
+          value={dateField("date_of_birth")}
+        />
         <Field
           icon={MapPin}
           label="Geboorteplaats"
@@ -84,7 +89,7 @@ export default function BioCard({
         />
         <Field
           icon={Flag}
-          label="Nationaliteit"
+          label={<>Nationaliteit<FmMark player={player} field="country_of_citizenship" /></>}
           value={
             str("country_of_citizenship") && (
               <NationalityLink country={str("country_of_citizenship")}>

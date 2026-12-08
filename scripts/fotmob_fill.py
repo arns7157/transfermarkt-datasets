@@ -245,6 +245,188 @@ def fill_market_values(con) -> None:
     print(f"  Marktwaarden aangevuld: {history:,} uit het Transfermarkt-verloop, {fotmob:,} schattingen van FotMob")
 
 
+# Velden van de FotMob-spelerspagina (scripts/fotmob_fetch_players.py) die een
+# leeg Transfermarkt-veld aanvullen. Welke velden uit FotMob komen staat per
+# speler in tm_players.fotmob_fields (kommagescheiden).
+PLAYER_FIELDS = ("date_of_birth", "age", "foot", "height_in_cm", "country_of_citizenship",
+                 "contract_expiration_date", "market_value_in_eur")
+_FOOT = {"right": "right", "left": "left", "both": "both"}
+
+
+def _player_info_rows(index) -> list[tuple]:
+    """(speler-id, geboortedatum, voet, lengte, land, contracteinde, marktwaarde, datum) per FotMob-pagina."""
+    import json
+
+    from app.db import FOTMOB_DIR
+
+    players_dir = FOTMOB_DIR / "players"
+    tm_of = {int(f): int(p) for f, p in index["players"].items() if int(f) > 0}
+    rows = []
+    for path in players_dir.glob("*.json"):
+        try:
+            d = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        fm_id = int(d.get("id") or 0)
+        if not fm_id:
+            continue
+        info = {x.get("title"): x.get("value") or {} for x in d.get("playerInformation") or [] if isinstance(x, dict)}
+
+        def day(v):
+            s = str((v or {}).get("utcTime") or "")[:10]
+            return f"{s[8:10]}/{s[5:7]}/{s[:4]}" if len(s) == 10 else None
+
+        height = (info.get("Height") or {}).get("numberValue")
+        value = (info.get("Market value") or {}).get("numberValue")
+        rows.append((
+            tm_of.get(fm_id), FOTMOB_ID_OFFSET + fm_id, int(d.get("player_id") or 0) or None,
+            day(d.get("birthDate")),
+            _FOOT.get(str((info.get("Preferred foot") or {}).get("key") or "").lower()),
+            int(height) if isinstance(height, (int, float)) and 140 <= height <= 215 else None,
+            (info.get("Country") or {}).get("fallback") or None,
+            day(d.get("contractEnd")),
+            int(value) if isinstance(value, (int, float)) and value > 0 else None,
+            str(d.get("fetched_at") or "")[:10] or None,
+        ))
+    return rows
+
+
+# Beloften, B-ploegen en satellietclubs (FotMob zet spelers daar als ze er hun minuten maken).
+_RESERVE = __import__("re").compile(r"(\bU1[6-9]\b|\bU2[0-3]\b|\bII\b| B$|\bNXT\b|liefering|futures|primavera|\bjong\b|reserves?\b|castilla|madrile|next gen|promesas|\b2$|\bB\b)", __import__("re").I)
+
+
+def fix_current_club_from_fotmob(con) -> int:
+    """FotMob kent soms een recentere overgang dan Transfermarkt (profiel en
+    transfers): de actieve club op de FotMob-spelerspagina, sinds een datum na
+    de laatste Transfermarkt-transfer, wordt dan de huidige club. Enkel als
+    die FotMob-ploeg bij een club in onze data hoort (of een FotMob-club is)."""
+    import json
+    from datetime import date
+
+    from app.db import FOTMOB_DIR
+    from app.links import link_index
+
+    index = link_index(con)
+    tm_of = {int(f): int(p) for f, p in index["players"].items() if int(f) > 0 and int(p) < FOTMOB_ID_OFFSET}
+    team_club = {int(t): int(c) for t, c in index["teams"].items()}
+    clubs = {int(c): (n, crest, comp) for c, n, crest, comp in con.execute(
+        "SELECT club_id, name, crest_url, domestic_competition_id FROM tm_clubs WHERE coalesce(name, '') <> ''"
+    ).fetchall()} if "crest_url" in {r[0] for r in con.execute("DESCRIBE tm_clubs").fetchall()} else {
+        int(c): (n, None, comp) for c, n, comp in con.execute(
+            "SELECT club_id, name, domestic_competition_id FROM tm_clubs WHERE coalesce(name, '') <> ''"
+        ).fetchall()}
+    last_tm = dict(con.execute(
+        "SELECT player_id, max(transfer_date) FROM tm_transfers WHERE transfer_date <= current_date GROUP BY 1"
+    ).fetchall())
+    current = dict(con.execute("SELECT player_id, current_club_id FROM tm_players").fetchall())
+    today = date.today().isoformat()
+    updates = []
+    for path in (FOTMOB_DIR / "players").glob("*.json"):
+        try:
+            d = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        pid = tm_of.get(int(d.get("id") or 0))
+        team = (d.get("primaryTeam") or {}).get("teamId")
+        if not pid or not team:
+            continue
+        entries = ((d.get("careerHistory") or {}).get("careerItems") or {}).get("senior", {}).get("teamEntries") or []
+        entry = next((e for e in entries if e.get("teamId") == team and e.get("active")), None)
+        start = str((entry or {}).get("startDate") or "")[:10]
+        if not start or start > today:
+            continue
+        tm_last = last_tm.get(pid)
+        if tm_last is not None and start <= str(tm_last)[:10]:
+            continue  # Transfermarkt is even recent of recenter
+        club = team_club.get(int(team))
+        if club is None and (FOTMOB_ID_OFFSET + int(team)) in clubs:
+            club = FOTMOB_ID_OFFSET + int(team)
+        if club is None or club not in clubs or club == current.get(pid):
+            continue
+        name, crest, comp = clubs[club]
+        if _RESERVE.search(name or ""):
+            continue  # beloften/B-ploeg/satellietclub: dat toont "Speelt bij", hij blijft bij zijn club
+        updates.append((club, name, crest, comp, f"{start[8:10]}/{start[5:7]}/{start[:4]}", pid))
+    if updates:
+        con.execute("CREATE OR REPLACE TEMP TABLE _fm_club(club BIGINT, name VARCHAR, crest VARCHAR, comp VARCHAR, joined VARCHAR, pid BIGINT)")
+        con.executemany("INSERT INTO _fm_club VALUES (?, ?, ?, ?, ?, ?)", updates)
+        con.execute(
+            """
+            UPDATE tm_players SET current_club_id = f.club, current_club_name = f.name,
+                   current_club_crest_url = coalesce(f.crest, tm_players.current_club_crest_url),
+                   current_club_domestic_competition_id = f.comp, joined = f.joined
+            FROM _fm_club f WHERE tm_players.player_id = f.pid
+            """
+        )
+    print(f"  Huidige club volgens FotMob (recentere overgang dan Transfermarkt): {len(updates):,} spelers")
+    return len(updates)
+
+
+def fill_player_info(con) -> None:
+    """Lege spelersvelden aanvullen met de FotMob-spelerspagina: geboortedatum
+    (en leeftijd), voorkeursvoet, lengte, nationaliteit, contracteinde en - als
+    er nog geen is - de marktwaarde. Transfermarkt blijft voorrang hebben."""
+    from app.links import link_index
+
+    rows = _player_info_rows(link_index(con))
+    con.execute("ALTER TABLE tm_players ADD COLUMN IF NOT EXISTS fotmob_fields VARCHAR")
+    if not rows:
+        print("  Spelersinfo FotMob: geen spelerspagina's gevonden")
+        return
+    con.register("_fm_info_raw", pd.DataFrame(rows, columns=[
+        "linked_id", "fotmob_only_id", "json_id", "dob", "foot", "height", "country", "contract", "value", "day",
+    ]))
+    # Koppeling: eerst de huidige link, dan de FotMob-only-id, dan het id van bij het ophalen.
+    con.execute(
+        """
+        CREATE OR REPLACE TEMP TABLE _fm_info AS
+        SELECT p.player_id, r.* EXCLUDE (linked_id, fotmob_only_id, json_id)
+        FROM _fm_info_raw r
+        JOIN tm_players p ON p.player_id = coalesce(
+            r.linked_id,
+            CASE WHEN r.fotmob_only_id IN (SELECT player_id FROM tm_players) THEN r.fotmob_only_id END,
+            r.json_id)
+        QUALIFY row_number() OVER (PARTITION BY p.player_id ORDER BY r.linked_id IS NULL) = 1
+        """
+    )
+    empty = {
+        "date_of_birth": "nullif(trim(t.date_of_birth), '') IS NULL",
+        "foot": "nullif(trim(t.foot), '') IS NULL",
+        "height_in_cm": "t.height_in_cm IS NULL OR t.height_in_cm = 0",
+        "country_of_citizenship": "nullif(trim(t.country_of_citizenship), '') IS NULL",
+        "contract_expiration_date": "coalesce(nullif(trim(t.contract_expiration_date), ''), '-') = '-'",
+        "market_value_in_eur": "t.market_value_in_eur IS NULL",
+    }
+    source = {"date_of_birth": "dob", "foot": "foot", "height_in_cm": "height",
+              "country_of_citizenship": "country", "contract_expiration_date": "contract", "market_value_in_eur": "value"}
+    counts = {}
+    for field, col in source.items():
+        extra = ""
+        if field == "market_value_in_eur":
+            extra = ", market_value_source = 'fotmob', market_value_date = f.day"
+        counts[field] = con.execute(
+            f"""
+            UPDATE tm_players t SET {field} = f.{col}{extra},
+                fotmob_fields = concat_ws(',', nullif(t.fotmob_fields, ''), '{field}')
+            FROM _fm_info f
+            WHERE f.player_id = t.player_id AND f.{col} IS NOT NULL AND ({empty[field]})
+            """
+        ).fetchone()[0]
+    # Leeftijd bij een aangevulde geboortedatum.
+    con.execute(
+        """
+        UPDATE tm_players SET age = date_diff('year', strptime(date_of_birth, '%d/%m/%Y'), current_date)
+            - CASE WHEN strftime(strptime(date_of_birth, '%d/%m/%Y'), '%m%d') > strftime(current_date, '%m%d') THEN 1 ELSE 0 END
+        WHERE contains(coalesce(fotmob_fields, ''), 'date_of_birth') AND try_strptime(date_of_birth, '%d/%m/%Y') IS NOT NULL
+        """
+    )
+    labels = {"date_of_birth": "geboortedatum", "foot": "voet", "height_in_cm": "lengte",
+              "country_of_citizenship": "nationaliteit", "contract_expiration_date": "contract",
+              "market_value_in_eur": "marktwaarde"}
+    print(f"  Spelersinfo FotMob ({len(rows):,} pagina's): "
+          + ", ".join(f"{labels[k]} {v:,}" for k, v in counts.items()))
+
+
 def main():
     from app.db import DB_PATH
 
@@ -256,6 +438,7 @@ def main():
             con.execute(f"DELETE FROM {table} WHERE player_id = ?", [FOTMOB_ID_OFFSET])
         apply(con)
         fill_market_values(con)
+        fill_player_info(con)
         con.execute("COMMIT")
     finally:
         con.close()

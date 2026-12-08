@@ -1,24 +1,24 @@
-// ScoutAI-logo: vergrootglas (scouten) met een voetbal in de lens.
+// MyScout-logo: zwart vergrootglas met een gouden voetballer (pictogram) die de bal trapt.
 // Zelfde tekening als public/favicon.svg.
+const GOLD = "#d4a23a";
+
 export default function Logo({ size = 34 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" role="img" aria-label="ScoutAI-logo">
-      <defs>
-        <linearGradient id="scoutai-bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#22c55e" />
-          <stop offset="1" stopColor="#15803d" />
-        </linearGradient>
-      </defs>
-      <rect width="32" height="32" rx="8" fill="url(#scoutai-bg)" />
-      <circle cx="14" cy="14" r="7.6" fill="#ffffff" fillOpacity="0.14" stroke="#fff" strokeWidth="2.4" />
-      <line x1="19.6" y1="19.6" x2="25" y2="25" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
-      <polygon points="14,11.2 16.66,13.13 15.65,16.27 12.35,16.27 11.34,13.13" fill="#fff" />
-      <g stroke="#fff" strokeWidth="1.3" strokeLinecap="round">
-        <line x1="14" y1="11.2" x2="14" y2="8.2" />
-        <line x1="16.66" y1="13.13" x2="19.5" y2="12.2" />
-        <line x1="15.65" y1="16.27" x2="17.4" y2="18.7" />
-        <line x1="12.35" y1="16.27" x2="10.6" y2="18.7" />
-        <line x1="11.34" y1="13.13" x2="8.5" y2="12.2" />
+    <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label="MyScout-logo">
+      {/* handvat en rand van het vergrootglas */}
+      <line x1="42" y1="42" x2="57" y2="57" stroke="#0b0d12" strokeWidth="8.5" strokeLinecap="round" />
+      <circle cx="27" cy="27" r="20" fill="#fff" stroke="#0b0d12" strokeWidth="6" />
+      {/* speler die de bal trapt */}
+      <g transform="translate(26.5 27.5) scale(0.84) translate(-27 -25.5)">
+        <g fill="none" stroke={GOLD} strokeLinecap="round" strokeLinejoin="round">
+          <path d="M28.6 19.6 24.6 28" strokeWidth="7.4" />
+          <path d="M27.4 20.4 20.6 23.2 17.6 27.6" strokeWidth="4.2" />
+          <path d="M29.4 20.8 34.6 24.8" strokeWidth="4.2" />
+          <path d="M24.6 28 20.6 33.6 15.4 35.6" strokeWidth="4.8" />
+          <path d="M24.6 28 30.6 31.4 32.4 37.2" strokeWidth="4.8" />
+        </g>
+        <circle cx="31.2" cy="13.2" r="4.3" fill={GOLD} />
+        <circle cx="38.2" cy="36.4" r="3.4" fill={GOLD} />
       </g>
     </svg>
   );

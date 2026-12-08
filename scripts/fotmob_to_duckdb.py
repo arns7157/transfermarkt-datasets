@@ -246,6 +246,23 @@ def _insert_market_values(con, league_key: str, rows: list) -> None:
     )
 
 
+def dedupe_stats(df: pd.DataFrame) -> pd.DataFrame:
+    """FotMob zet sommige statistieken in 2 rubrieken van dezelfde wedstrijd
+    (bv. "Defensive actions" in Top stats en Defense, "Distance covered" en
+    "Top speed" in Top stats en Physical metrics). Optellen telde ze dubbel.
+    Exact dezelfde waarde in dezelfde wedstrijd = 1 rij, die van Top stats."""
+    if df.empty:
+        return df
+    first = (df["stat_group"] != "Top stats").astype(int)
+    return (
+        df.assign(_o=first)
+        .sort_values("_o", kind="stable")
+        .drop_duplicates(subset=["league_key", "match_id", "player_id", "stat_name", "value"])
+        .drop(columns="_o")
+        .sort_index()
+    )
+
+
 def _shot_and_stat_rows(league_key: str, league_dir: Path) -> tuple:
     """1 keer over alle matches/*.json lopen, shots, player-match-stats en
     doelpunten (met stand) samen opbouwen (vermijdt het bestand 3x te parsen)."""
@@ -460,7 +477,7 @@ def _load_league(con, league_dir: Path) -> None:
             df = pd.DataFrame(positions)
             con.execute("INSERT INTO player_positions SELECT * FROM df")
         if stats:
-            df = pd.DataFrame(stats)
+            df = dedupe_stats(pd.DataFrame(stats))
             con.execute("INSERT INTO player_match_stats SELECT * FROM df")
     except Exception as e:
         print(f"  WAARSCHUWING shots/stats: {e}")

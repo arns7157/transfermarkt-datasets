@@ -12,9 +12,16 @@
   --text-muted: #5b6474;
   --text-faint: #8a93a3;
 
-  --accent: #16a34a;
-  --accent-dim: rgba(22, 163, 74, 0.12);
-  --accent-text: #15803d;
+  /* Huisstijl MyScout: goud als accent, marineblauw voor gevulde knoppen.
+     Groen/rood blijven enkel voor betekenis (winst/verlies, percentielen). */
+  --accent: #b8892e;
+  --accent-dim: rgba(184, 137, 46, 0.14);
+  --accent-text: #86621a;
+  --brand-ink: #0f1a2e;
+  /* Grafieken: marineblauw voor hoeveelheden (balken), goud voor de lijn erboven. */
+  --chart-navy: #2a3e63;
+  --chart-blue: #2f5fb3;
+  --brand-gold-light: #f3d68a;
 
   --danger: #dc2626;
 
@@ -52,7 +59,7 @@ body {
 }
 
 body {
-  background-image: radial-gradient(ellipse 900px 500px at 15% -10%, rgba(22, 163, 74, 0.07), transparent 60%);
+  background-image: radial-gradient(ellipse 900px 500px at 15% -10%, rgba(184, 137, 46, 0.08), transparent 60%);
   background-repeat: no-repeat;
   background-attachment: fixed;
 }
@@ -252,8 +259,7 @@ a.meta-chip:hover {
 
 .sidebar-brand svg {
   flex: none;
-  border-radius: 9px;
-  box-shadow: 0 4px 12px -4px rgba(22, 163, 74, 0.55);
+  filter: drop-shadow(0 3px 6px rgba(8, 11, 18, 0.25));
 }
 
 .sidebar-brand-text {
@@ -264,9 +270,10 @@ a.meta-chip:hover {
 
 .sidebar-brand-name {
   font-family: "Inter Tight", sans-serif;
-  font-weight: 800;
-  font-size: 1.3rem;
-  letter-spacing: -0.02em;
+  font-weight: 700;
+  font-size: 1.12rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
 }
 
 .sidebar-brand-accent {
@@ -274,10 +281,40 @@ a.meta-chip:hover {
 }
 
 .sidebar-brand-tagline {
-  margin-top: 2px;
-  font-size: 0.7rem;
-  font-weight: 500;
-  color: var(--text-faint);
+  margin-top: 3px;
+  font-size: 0.56rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: #b08a32;
+}
+
+.sidebar-lang {
+  display: flex;
+  gap: 4px;
+  margin-top: 18px;
+  padding: 3px;
+  border-radius: 9px;
+  background: var(--surface-sunken);
+  width: fit-content;
+}
+
+.sidebar-lang button {
+  border: none;
+  background: transparent;
+  padding: 4px 10px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.sidebar-lang button.active {
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
 }
 
 .sidebar-nav {
@@ -892,6 +929,124 @@ tr.is-current > td {
   padding: 7px 0;
   border-bottom: 1px solid var(--border);
   font-size: 0.85rem;
+}
+
+.ts-card {
+  margin-top: 20px;
+}
+
+.ts-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-bottom: 12px;
+}
+
+.ts-head h3 {
+  margin: 0;
+}
+
+.ts-head .muted {
+  font-size: 0.8rem;
+}
+
+.ts-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 28px;
+  padding: 10px 12px;
+  margin-bottom: 16px;
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.ts-summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.ts-summary-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.ts-chip {
+  padding: 2px 8px;
+  border: 1px solid;
+  border-left-width: 4px;
+  border-radius: 6px;
+  background: var(--surface, #fff);
+  font-size: 0.78rem;
+  white-space: nowrap;
+}
+
+.ts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+  gap: 14px 28px;
+  align-items: start;
+}
+
+.ts-group h4 {
+  margin: 0 0 4px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--accent-dim);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.ts-row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 6px 0 7px;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.84rem;
+}
+
+.ts-row:last-child {
+  border-bottom: none;
+}
+
+.ts-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ts-value {
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-rank {
+  min-width: 42px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.ts-rank small {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.ts-row .team-stat-bar {
+  height: 4px;
 }
 
 .team-stat-bar {
@@ -1750,13 +1905,13 @@ table.team-breakdown .num {
 }
 
 .filter-pill.toggle.has-value {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+  color: var(--brand-gold-light);
 }
 
 .filter-pill.toggle.has-value > svg {
-  color: #fff;
+  color: var(--brand-gold-light);
 }
 
 .filter-pill-value {
@@ -2073,9 +2228,9 @@ table.data.compact .match-comp > img,
 }
 
 .toggle-chip.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+  color: var(--brand-gold-light);
 }
 
 /* Actieve filters als chips met kruisje */
@@ -3363,8 +3518,8 @@ img.crest-sm[src*="/flagge/"] {
 }
 
 .seg-toggle button.active {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
 }
 
 /* Keeper "Seizoensprestaties": label | waarde | balk op 1 rij, zoals FotMob. */
@@ -3397,6 +3552,12 @@ img.crest-sm[src*="/flagge/"] {
   border-right: 1px solid var(--border);
 }
 
+.keeper-bar-row .stat-bar-track,
+.keeper-bar-row .stat-bar-fill {
+  height: 6px;
+  border-radius: 3px;
+}
+
 .keeper-bar-row:hover .keeper-bar-label {
   color: var(--text);
 }
@@ -3425,29 +3586,47 @@ img.crest-sm[src*="/flagge/"] {
   margin-bottom: 4px;
 }
 
-.stat-bar-pct {
-  display: inline-block;
-  min-width: 30px;
-  margin-left: 10px;
-  text-align: right;
+.stat-bar-number {
   font-weight: 700;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .stat-bar-track {
-  height: 6px;
+  position: relative;
+  height: 18px;
   background: var(--border);
-  border-radius: 3px;
+  border-radius: 5px;
   overflow: hidden;
+}
+
+.stat-bar-track.thin {
+  height: 6px;
+  border-radius: 3px;
 }
 
 .stat-bar-fill {
   height: 100%;
-  border-radius: 3px;
+  border-radius: 5px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.stat-bar-none {
-  width: 0;
+.stat-bar-value {
+  padding: 0 7px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-bar-value.outside {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text);
 }
 
 .stat-bar-tip {
@@ -3518,4 +3697,1812 @@ img.crest-sm[src*="/flagge/"] {
   flex-shrink: 0;
   margin-top: 2px;
   color: var(--accent-text);
+}
+
+/* Blessures als grafiek (InjuryChart) */
+.injury-chart {
+  margin-bottom: 16px;
+}
+
+.injury-summary {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.injury-summary > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.injury-summary .muted {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.injury-summary strong {
+  font-size: 1.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.injury-summary .injury-longest {
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.injury-chart-title {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 6px 0 8px;
+}
+
+.injury-cal {
+  position: relative;
+  margin-bottom: 8px;
+}
+
+.injury-cal-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.injury-cal-head {
+  margin-bottom: 2px;
+}
+
+.injury-cal-months {
+  display: grid;
+  grid-template-columns: repeat(12, 1fr);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+}
+
+.injury-cal-months span {
+  padding-left: 4px;
+}
+
+.injury-cal-season {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.injury-cal-days {
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.injury-cal-head .injury-cal-days {
+  font-size: 0.68rem;
+  font-weight: 500;
+  color: var(--text-faint);
+}
+
+.injury-cal-track {
+  position: relative;
+  background: var(--surface-sunken, rgba(127, 127, 127, 0.07));
+  border-radius: 6px;
+}
+
+.injury-cal-month {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--border);
+  opacity: 0.7;
+}
+
+.injury-today {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--text-muted);
+  border-radius: 1px;
+  z-index: 1;
+}
+
+.injury-seg {
+  position: absolute;
+  min-width: 6px;
+  border-radius: 5px;
+  box-shadow: 0 0 0 2px var(--surface);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.injury-seg span {
+  padding: 0 7px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.injury-seg.active {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+  z-index: 3;
+}
+
+.injury-tip {
+  position: absolute;
+  z-index: 5;
+  transform: translateX(-50%);
+  min-width: 230px;
+  pointer-events: none;
+}
+
+.injury-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  font-size: 0.75rem;
+  margin: 4px 0 16px;
+}
+
+.injury-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  margin-right: 4px;
+  vertical-align: -1px;
+}
+
+.section-head-toggle {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+@media (max-width: 700px) {
+  .injury-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.chart-legend-icon svg {
+  vertical-align: -2px;
+}
+
+/* Niveau van de competitie (Opta Power Rankings), zie LevelBadge */
+.level-badge {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 30px;
+  justify-content: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: help;
+  border: 1px solid transparent;
+}
+
+.level-badge small {
+  font-size: 0.64rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.level-badge.lvl-top {
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
+}
+
+.level-badge.lvl-high {
+  background: var(--accent);
+  color: #fff;
+}
+
+.level-badge.lvl-mid {
+  background: var(--accent-dim);
+  color: var(--accent-text);
+  border-color: color-mix(in srgb, var(--accent) 35%, transparent);
+}
+
+.level-badge.lvl-low {
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  border-color: var(--border);
+}
+
+.level-chip {
+  gap: 6px;
+  cursor: help;
+}
+
+/* Clubcel in de spelerslijsten (PlayerClubCell): club, competitie, speelt bij */
+.player-club {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.player-club-comp {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  text-decoration: none;
+  max-width: 100%;
+}
+
+.player-club-comp:hover .player-club-comp-name {
+  color: var(--accent-text);
+  text-decoration: underline;
+}
+
+.player-club-comp .comp-flag {
+  width: 13px;
+  height: 13px;
+  flex: none;
+  border-radius: 50%;
+}
+
+.player-club-comp-name {
+  color: var(--text-muted);
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-club-tier {
+  flex: none;
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+.player-club-playing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.74rem;
+  color: var(--text-muted);
+  padding-top: 3px;
+  border-top: 1px dashed var(--border);
+}
+
+.player-club-playing a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.player-club-playing-comp {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.player-club-playing-comp .comp-flag {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+/* Uitslagen (startpagina) */
+.result-country {
+  font: inherit;
+  font-size: 0.85rem;
+  padding: 7px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.result-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.result-card {
+  padding: 14px 16px 10px;
+}
+
+.result-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.result-comp {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 0.98rem;
+}
+
+.result-comp:hover .result-comp-name {
+  color: var(--accent-text);
+}
+
+.result-comp-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-flag {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: none;
+}
+
+.result-comp-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: none;
+}
+
+.result-card-sub {
+  font-size: 0.76rem;
+  margin: 2px 0 8px 46px;
+}
+
+.result-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.result-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.result-row {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr) 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+  padding: 7px 4px;
+  color: var(--text);
+  text-decoration: none;
+  border-radius: 6px;
+}
+
+.result-row:hover {
+  background: var(--accent-dim);
+}
+
+.result-date {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.result-date small {
+  font-size: 0.66rem;
+  color: var(--text-faint);
+}
+
+.result-side {
+  min-width: 0;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.result-side.won {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.result-team {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.result-team.right {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.result-team-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-logo {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  flex: none;
+}
+
+.result-score {
+  justify-self: center;
+  min-width: 46px;
+  text-align: center;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
+  font-weight: 700;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 700px) {
+  .result-grid {
+    grid-template-columns: 1fr;
+  }
+  .result-row {
+    grid-template-columns: 56px minmax(0, 1fr) 46px minmax(0, 1fr);
+  }
+}
+
+/* Wedstrijdverslag: statistieken over de volle breedte, rubrieken in 2 kolommen */
+.match-detail-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.match-stat-groups {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.match-stat-group {
+  break-inside: avoid;
+  margin-bottom: 16px;
+}
+
+.match-stat-group h4 {
+  margin: 0 0 8px;
+  padding-bottom: 4px;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-text);
+  border-bottom: 1px solid var(--border);
+}
+
+/* Shotmap-tab: niet breder dan nodig */
+.match-shotmap-card svg {
+  display: block;
+  max-width: 860px;
+  margin: 0 auto;
+}
+
+.match-tabs {
+  margin: 18px 0 12px;
+}
+
+.team-shotmap-pitch {
+  position: relative;
+}
+
+.team-shot-tip {
+  position: absolute;
+  z-index: 5;
+  transform: translateX(-50%);
+  min-width: 220px;
+  pointer-events: none;
+}
+
+/* Opstelling op een veld (LineupPitch) */
+.lineup-pitch {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.lineup-pitch svg {
+  max-width: 980px;
+  margin: 0 auto;
+}
+
+.lineup-pitch-head {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 8px;
+}
+
+.lineup-pitch-head span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.lineup-pitch-head i {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+}
+
+/* Wedstrijdstatistieken (MatchStatRow): volle breedte, grote cijfers naast de balken */
+.match-stats-card {
+  padding: 18px 22px 10px;
+}
+
+.mstat-teams {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 12px;
+  margin-bottom: 4px;
+  border-bottom: 1px solid var(--border);
+  font-size: 1rem;
+}
+
+.mstat-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.mstat-team img {
+  width: 28px;
+  height: 28px;
+  object-fit: contain;
+}
+
+.mstat-group {
+  margin-top: 14px;
+}
+
+.mstat-group h4 {
+  margin: 0 0 6px;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent-text);
+  text-align: center;
+}
+
+.mstat-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) minmax(170px, 240px) minmax(0, 1fr) 96px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.mstat-row:last-child {
+  border-bottom: none;
+}
+
+.mstat-row:hover {
+  background: var(--surface-sunken);
+}
+
+.mstat-val {
+  justify-self: start;
+  min-width: 44px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 1.02rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+  color: var(--text);
+}
+
+.mstat-val.away {
+  justify-self: end;
+}
+
+.mstat-val.lead {
+  color: #fff;
+}
+
+.mstat-bar {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  display: flex;
+  overflow: hidden;
+}
+
+.mstat-bar.home {
+  justify-content: flex-end;
+}
+
+.mstat-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+
+.mstat-label {
+  text-align: center;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+@media (max-width: 760px) {
+  .mstat-row {
+    grid-template-columns: 70px minmax(0, 1fr) 120px minmax(0, 1fr) 70px;
+    gap: 6px;
+  }
+  .mstat-val {
+    font-size: 0.88rem;
+    padding: 2px 6px;
+  }
+}
+
+/* Cijfers van 1 speler in 1 wedstrijd (PlayerMatchPanel) */
+.pm-panel {
+  padding: 14px 16px;
+  background: var(--surface-sunken);
+  border-radius: 10px;
+  margin: 4px 0 8px;
+  text-align: left;
+}
+
+.pm-tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.pm-tile {
+  display: flex;
+  flex-direction: column;
+  min-width: 86px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.pm-tile span {
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+
+.pm-tile strong {
+  font-size: 1.1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.pm-rating {
+  align-self: flex-start;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.pm-rating.r-top { background: #2563eb; }
+.pm-rating.r-good { background: #16a34a; }
+.pm-rating.r-mid { background: #f59e0b; }
+.pm-rating.r-low { background: #dc2626; }
+
+.pm-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 14px 22px;
+}
+
+.pm-group h5 {
+  margin: 0 0 6px;
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent-text);
+}
+
+.pm-group dl {
+  margin: 0;
+}
+
+.pm-group dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 3px 0;
+  border-bottom: 1px dashed var(--border);
+  font-size: 0.82rem;
+}
+
+.pm-group dt {
+  color: var(--text-muted);
+}
+
+.pm-group dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pm-shots {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.8rem;
+}
+
+.pm-shots li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 3px 0;
+}
+
+.pm-shot {
+  min-width: 46px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-weight: 600;
+  font-size: 0.72rem;
+}
+
+.pm-shot.goal {
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
+  border-color: var(--brand-ink);
+}
+
+.pm-toggle {
+  border: none;
+  background: none;
+  color: var(--text-faint);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.pm-toggle:hover,
+.pm-toggle.open {
+  color: var(--accent-text);
+  background: var(--accent-dim);
+}
+
+tr.pm-row {
+  cursor: pointer;
+}
+
+tr.pm-row.open > td {
+  background: var(--accent-dim);
+}
+
+tr.pm-detail-row > td {
+  padding: 0 8px 8px;
+  background: var(--surface);
+}
+
+/* Tijdlijn van een wedstrijd */
+.match-timeline {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  position: relative;
+}
+
+.match-timeline::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  transform: translateX(-1px);
+  background: var(--border);
+}
+
+.tl-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 64px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+  position: relative;
+}
+
+.tl-minute {
+  justify-self: center;
+  z-index: 1;
+  min-width: 46px;
+  text-align: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  font-size: 0.8rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.tl-goal .tl-minute {
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
+  border-color: var(--brand-ink);
+}
+
+.tl-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 0.88rem;
+}
+
+.tl-side.home {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+
+.tl-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tl-text small {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.tl-in {
+  font-weight: 600;
+}
+
+.tl-out {
+  color: var(--text-faint) !important;
+}
+
+.tl-score {
+  padding: 1px 8px;
+  border-radius: 6px;
+  background: var(--accent-dim);
+  color: var(--accent-text);
+  font-weight: 700;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.tl-icon {
+  display: inline-flex;
+  flex: none;
+}
+
+.tl-card-icon {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tl-card-icon i {
+  display: inline-block;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.tl-card-icon i.yellow { background: #facc15; }
+.tl-card-icon i.red { background: #dc2626; }
+
+.tl-half {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0;
+  position: relative;
+}
+
+.tl-half span {
+  z-index: 1;
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+/* schotenkaart in het spelerspaneel: over de volle breedte van het paneel */
+.pm-shotmap {
+  grid-column: 1 / -1;
+  max-width: 560px;
+}
+
+/* ---------- Amateurvoetbal (RBFA) ---------- */
+.amateur-crest {
+  display: inline-block;
+  flex: none;
+  object-fit: contain;
+  border-radius: 4px;
+  background: #fff;
+}
+
+span.amateur-crest {
+  background: var(--border);
+  opacity: 0.5;
+}
+
+.amateur-crest-lg {
+  object-fit: contain;
+  background: #fff;
+  border-radius: 12px;
+}
+
+.amateur-team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.amateur-level {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--accent-dim);
+  color: var(--accent-text);
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.amateur-level-title {
+  font-size: 1.05rem;
+  margin: 22px 0 10px;
+}
+
+.amateur-reeks-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 14px;
+}
+
+.amateur-reeks-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.amateur-reeks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 1rem;
+}
+
+.amateur-reeks-leader {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--accent-text);
+}
+
+.amateur-search {
+  position: relative;
+  max-width: 520px;
+  margin-bottom: 8px;
+}
+
+.amateur-search .filter-search {
+  width: 100%;
+}
+
+.amateur-search-results {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  max-height: 420px;
+  overflow: auto;
+  padding: 6px;
+  box-shadow: 0 12px 32px rgba(15, 26, 46, 0.16);
+}
+
+.amateur-search-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.88rem;
+}
+
+.amateur-search-row:hover {
+  background: var(--accent-dim);
+}
+
+.amateur-search-row .muted {
+  margin-left: auto;
+  font-size: 0.78rem;
+  text-align: right;
+}
+
+.amateur-weekends {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 14px;
+}
+
+.result-score.upcoming {
+  background: var(--border);
+  color: var(--text-muted, #64748b);
+  font-weight: 600;
+}
+
+table.data tr.amateur-highlight td {
+  background: var(--accent-dim);
+  font-weight: 600;
+}
+
+.amateur-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: var(--text-muted, #64748b);
+  vertical-align: 1px;
+}
+
+.amateur-tile-value {
+  font-size: 1.05rem;
+}
+
+.amateur-club-card {
+  margin-bottom: 22px;
+}
+
+.amateur-club-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 10px 24px;
+  margin: 0;
+}
+
+.amateur-club-facts dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted, #64748b);
+}
+
+.amateur-club-facts dd {
+  margin: 2px 0 0;
+  font-size: 0.88rem;
+}
+
+.amateur-lineup-icons {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.amateur-sub {
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.amateur-sub.in {
+  color: #16a34a;
+}
+
+.amateur-sub.out {
+  color: #dc2626;
+}
+
+.amateur-bench-title {
+  margin: 12px 0 4px;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.amateur-cards {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.amateur-own {
+  font-weight: 700;
+}
+
+@media (max-width: 700px) {
+  .amateur-weekends {
+    grid-template-columns: 1fr;
+  }
+}
+
+.amateur-chips .meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.8rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.stat-tile .amateur-tile-value {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.stat-tile .amateur-tile-value a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.stat-tile .amateur-tile-value a:hover {
+  color: var(--accent-text);
+}
+
+.amateur-fixture {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.amateur-fixture .amateur-team-link {
+  font-weight: 400;
+}
+
+.amateur-fixture .amateur-team-link.amateur-own {
+  font-weight: 700;
+}
+
+span.amateur-crest {
+  border-radius: 50%;
+}
+
+.amateur-reeks-main {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.amateur-crest-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.amateur-crest-strip a {
+  display: inline-flex;
+  transition: transform 0.12s ease;
+}
+
+.amateur-crest-strip a:hover {
+  transform: scale(1.15);
+}
+
+.amateur-home-toolbar {
+  align-items: flex-start;
+}
+
+.amateur-home-toolbar .amateur-search {
+  flex: 1;
+  margin-bottom: 0;
+}
+
+.amateur-team-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+
+.amateur-team-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.86rem;
+}
+
+.amateur-team-card strong {
+  display: block;
+  font-size: 0.95rem;
+}
+
+.amateur-team-card-label {
+  font-size: 0.76rem;
+  color: var(--accent-text);
+}
+
+.amateur-other-teams {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.amateur-other-teams dt {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+}
+
+.amateur-other-teams > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.amateur-other-teams .meta-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.8rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.amateur-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.amateur-view-toggle a {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 14px;
+  border-radius: 999px;
+  text-decoration: none;
+}
+
+.amateur-view-toggle a.active {
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
+}
+
+.amateur-team-filters {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.amateur-team-filters .filter-search {
+  flex: 1 1 260px;
+}
+
+.amateur-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.84rem;
+  white-space: nowrap;
+}
+
+.amateur-list-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+  font-size: 0.84rem;
+}
+
+.amateur-stars {
+  color: var(--accent);
+  letter-spacing: 1px;
+  white-space: nowrap;
+}
+
+.amateur-stars .off {
+  color: var(--border);
+}
+
+.amateur-youth {
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.amateur-youth.elite {
+  font-weight: 700;
+  color: var(--accent-text);
+}
+
+table.amateur-teams-table td {
+  white-space: nowrap;
+}
+
+/* ---------- Uitslagen: overzicht + pagina per competitie/reeks ---------- */
+.rs-index-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 16px;
+  align-items: start;
+}
+
+.rs-index-grid > .rs-country {
+  padding: 0;
+  overflow: hidden;
+}
+
+.rs-country header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, #fff, #fafaf7);
+}
+
+.rs-country header .muted {
+  margin-left: auto;
+  font-size: 0.76rem;
+}
+
+.rs-country ul {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+
+.rs-index-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rs-index-row:hover {
+  background: var(--accent-dim);
+}
+
+.rs-index-logo {
+  width: 22px;
+  height: 22px;
+  object-fit: contain;
+  flex: none;
+}
+
+.rs-index-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.rs-index-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-index-main small {
+  font-size: 0.74rem;
+}
+
+.rs-index-hit {
+  color: var(--accent-text);
+}
+
+.rs-index-chevron {
+  color: var(--text-muted);
+  flex: none;
+}
+
+.rs-index-leader {
+  display: inline-flex;
+}
+
+.rs-section-title {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-size: 1.1rem;
+  margin: 26px 0 12px;
+}
+
+.rs-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-text);
+  text-decoration: none;
+}
+
+.rs-page {
+  max-width: 1180px;
+}
+
+.rs-head {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  margin-bottom: 16px;
+}
+
+.rs-head h1 {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.rs-head-logo {
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+}
+
+.rs-head-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.rs-head-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.86rem;
+}
+
+.rs-head-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.rs-head-link:hover {
+  border-color: var(--accent);
+}
+
+.rs-nav {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.rs-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 7px 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.rs-nav button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.rs-nav button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.rs-nav select {
+  min-width: 260px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.rs-results {
+  padding: 0;
+  overflow: hidden;
+}
+
+.rs-results-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.rs-day h3 {
+  margin: 0;
+  padding: 10px 18px 6px;
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  background: #fafaf7;
+  border-bottom: 1px solid var(--border);
+}
+
+.rs-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rs-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.rs-row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 72px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 11px 18px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.rs-row:hover {
+  background: var(--accent-dim);
+}
+
+.rs-time {
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-team {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  font-size: 0.95rem;
+}
+
+.rs-team.home {
+  justify-content: flex-end;
+  text-align: right;
+}
+
+.rs-team.won .rs-name {
+  font-weight: 700;
+}
+
+.rs-rank {
+  flex: none;
+  min-width: 22px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: var(--accent-dim);
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rs-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs-score {
+  justify-self: center;
+  min-width: 64px;
+  text-align: center;
+  padding: 5px 8px;
+  border-radius: 8px;
+  background: var(--brand-ink);
+  color: var(--brand-gold-light);
+  font-weight: 800;
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-score.upcoming {
+  background: var(--border);
+  color: var(--text-muted);
+  font-weight: 600;
+  font-size: 0.84rem;
+}
+
+.rs-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 390px;
+  gap: 16px;
+  align-items: start;
+}
+
+.rs-standings {
+  padding: 0 0 12px;
+  overflow: hidden;
+  position: sticky;
+  top: 16px;
+}
+
+.rs-standings table {
+  margin: 0;
+}
+
+.rs-standings-name {
+  display: inline-block;
+  max-width: 170px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.rs-standings-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px 0;
+  font-size: 0.78rem;
+}
+
+.amateur-results-hint {
+  margin-top: 24px;
+  font-size: 0.86rem;
+  color: var(--text-muted);
+}
+
+.amateur-chips .amateur-chip-accent {
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+@media (max-width: 960px) {
+  .rs-split {
+    grid-template-columns: 1fr;
+  }
+  .rs-standings {
+    position: static;
+  }
+}
+
+@media (max-width: 640px) {
+  .rs-row {
+    grid-template-columns: 40px minmax(0, 1fr) 56px minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 10px;
+  }
+  .rs-nav select {
+    min-width: 0;
+    flex: 1;
+  }
+  .rs-nav button span {
+    display: none;
+  }
+}
+
+.amateur-pos {
+  font-size: 0.78rem;
+}
+
+.amateur-share {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  width: 70px;
+  height: 18px;
+  border-radius: 4px;
+  background: var(--border);
+  overflow: hidden;
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+
+.amateur-share i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent-dim);
+  box-shadow: inset -2px 0 0 var(--accent);
+}
+
+.amateur-share span {
+  position: relative;
+  padding-right: 5px;
+}
+
+.amateur-load-more {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
+}
+
+tbody.loading-rows {
+  opacity: 0.5;
+}
+
+/* Loopbaan: tweede club in hetzelfde seizoen sluit aan bij de rij erboven */
+.amateur-career-same td {
+  border-top-color: transparent;
 }

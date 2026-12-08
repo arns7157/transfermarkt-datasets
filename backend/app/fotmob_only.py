@@ -32,6 +32,17 @@ FOTMOB_ONLY_COMPETITIONS: dict[str, str | dict[str, str]] = {
     "DEN_1_Division": "DK2",
     "SWE_Superettan": "SE2",
     "NOR_OBOS_ligaen": "NO2",
+    # scripts/fotmob_fetch_new_leagues.py (Transfermarkt: spelers zonder clubnamen)
+    "NIR_Premiership": "NIR1",
+    "WAL_Cymru_Premier": "WAL1",
+    "LUX_National_Division": "LUX1",
+    "ALB_Kategoria_Superiore": "ALB1",
+    "MNE_1_CFL": "MNE1",
+    "MDA_National_Division": "MOL1",
+    "ARM_Premier_League": "ARM1",
+    "EST_Premium_Liiga": "EST1",
+    "BLR_Premier_League": "WER1",
+    "KAZ_Premier_League": "KAS1",
     "ESP_Segunda_Federacion": {
         "Group 1": "E4G1", "Group 2": "E4G2", "Group 3": "E4G3", "Group 4": "E4G4", "Group 5": "E4G5",
     },

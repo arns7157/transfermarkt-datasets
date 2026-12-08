@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Layout from "./Layout";
+import { AmateurHome, AmateurMatchPage, AmateurPlayerPage, AmateurReeksPage, AmateurPlayersPage, AmateurTeamPage, AmateurTeamsPage } from "./pages/AmateurPages";
 import ClubDetailPage from "./pages/ClubDetailPage";
 import ClubsPage from "./pages/ClubsPage";
 import ComparePage from "./pages/ComparePage";
@@ -10,6 +11,7 @@ import MatchPage from "./pages/MatchPage";
 import PlayerDetailPage from "./pages/PlayerDetailPage";
 import PlayersPage from "./pages/PlayersPage";
 import PotentialPage from "./pages/PotentialPage";
+import ResultsPage, { AmateurResultsPage, LeagueResultsPage } from "./pages/ResultsPage";
 import SignalsPage from "./pages/SignalsPage";
 
 // Van de ene club (speler, competitie, ...) rechtstreeks naar de andere: de
@@ -23,11 +25,19 @@ function FreshSearch({ children }: { children: ReactNode }) {
   return <Fragment key={useLocation().search}>{children}</Fragment>;
 }
 
+// Startpagina = Uitslagen. Oude links naar Spelers zoeken met een filter
+// ("/?nationaliteit=...") gaan door naar /spelers.
+function Home() {
+  const { search } = useLocation();
+  return search ? <Navigate to={`/spelers${search}`} replace /> : <ResultsPage />;
+}
+
 export default function App() {
   return (
     <Routes>
       <Route element={<Layout />}>
-        <Route path="/" element={<FreshSearch><PlayersPage /></FreshSearch>} />
+        <Route path="/" element={<Home />} />
+        <Route path="/spelers" element={<FreshSearch><PlayersPage /></FreshSearch>} />
         <Route path="/spelers/:playerId" element={<Fresh><PlayerDetailPage /></Fresh>} />
         <Route path="/potentie" element={<PotentialPage />} />
         <Route path="/vergelijken" element={<ComparePage />} />
@@ -37,6 +47,15 @@ export default function App() {
         <Route path="/competities" element={<CompetitionsPage />} />
         <Route path="/competities/:competitionId" element={<Fresh><CompetitionDetailPage /></Fresh>} />
         <Route path="/wedstrijden/:leagueKey/:matchId" element={<Fresh><MatchPage /></Fresh>} />
+        <Route path="/uitslagen/amateur/:reeksId" element={<Fresh><AmateurResultsPage /></Fresh>} />
+        <Route path="/uitslagen/:leagueKey" element={<Fresh><LeagueResultsPage /></Fresh>} />
+        <Route path="/amateur" element={<AmateurHome />} />
+        <Route path="/amateur/reeksen/:reeksId" element={<Fresh><AmateurReeksPage /></Fresh>} />
+        <Route path="/amateur/ploegen" element={<AmateurTeamsPage />} />
+        <Route path="/amateur/spelers" element={<AmateurPlayersPage />} />
+        <Route path="/amateur/ploegen/:teamId" element={<Fresh><AmateurTeamPage /></Fresh>} />
+        <Route path="/amateur/wedstrijden/:matchId" element={<Fresh><AmateurMatchPage /></Fresh>} />
+        <Route path="/amateur/spelers/:playerKey" element={<Fresh><AmateurPlayerPage /></Fresh>} />
         {/* De FotMob-pagina is opgegaan in Clubs en Competities. */}
         <Route path="/fotmob" element={<Navigate to="/competities" replace />} />
       </Route>

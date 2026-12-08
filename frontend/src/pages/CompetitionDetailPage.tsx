@@ -22,6 +22,7 @@ import { useSortable, type SortKeys } from "../components/SortHeader";
 import { formatDate, formatValue, fotmobTeamLogo, sharpImage } from "../format";
 import { useScrollMemory, useScrollTopOnPush } from "../pageMemory";
 import ExportButton from "../components/ExportButton";
+import { LOCALE } from "../i18n";
 
 type Tab = "table" | "clubs" | "players" | "teams" | "matches";
 const TABS: [Tab, string][] = [
@@ -45,7 +46,7 @@ const orderKeys = (keys: string[], first: string[]) =>
     if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     return statLabel(a).localeCompare(statLabel(b));
   });
-const fmtStat = (v: number) => (Number.isInteger(v) ? v.toLocaleString("nl-BE") : v.toLocaleString("nl-BE", { maximumFractionDigits: 2 }));
+const fmtStat = (v: number) => (Number.isInteger(v) ? v.toLocaleString(LOCALE) : v.toLocaleString(LOCALE, { maximumFractionDigits: 2 }));
 
 // Leesbare naam voor FotMob-statistiekcodes ("expected_goals_team" -> "Expected goals").
 const STAT_NL: Record<string, string> = {
@@ -241,8 +242,8 @@ export default function CompetitionDetailPage() {
               <span className="meta-chip">{comp.tier_label ? `${comp.tier_label} niveau` : comp.tier}</span>
             )}
             {comp.player_count != null && (
-              <Link className="meta-chip entity-link" to={`/?competitie=${encodeURIComponent(comp.competition_id)}`}>
-                {comp.player_count.toLocaleString("nl-BE")} spelers
+              <Link className="meta-chip entity-link" to={`/spelers?competitie=${encodeURIComponent(comp.competition_id)}`}>
+                {comp.player_count.toLocaleString(LOCALE)} spelers
               </Link>
             )}
           </div>

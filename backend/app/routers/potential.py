@@ -13,6 +13,7 @@ from app.club_info import attach_loan_info, attach_playing_club
 from app.competition_filters import senior_club_sql
 from app.player_filters import PlayerFilterParams
 from app.seasons import season_start
+from app.strength import attach_level, factor_of, strengths
 from app.team_split import team_split
 from app.player_status import attach_status
 from app.db import allowed_competitions_sql, fill_missing_crests, get_allowed_competition_ids, get_connection, to_records
@@ -145,6 +146,11 @@ def breakout_candidates(
     )
 
     merged = merged.join(other_recent, how="left")
+    # Sterkte van de competitie (Opta): doorbreken in 1e klasse weegt zwaarder
+    # dan in 2e klasse. De trends blijven ongewogen getoond.
+    comp_of = players.set_index("player_id")["current_club_domestic_competition_id"]
+    merged["level_factor"] = [factor_of((strengths().get(str(comp_of.get(pid))) or {}).get("rating")) for pid in merged.index]
+    merged["potential_score"] = merged["potential_score"] * merged["level_factor"]
     merged["recent_other_matches"] = merged["recent_other_matches"].fillna(0).astype(int)
     result = merged.join(players.set_index("player_id"), how="inner")
     if result.empty:  # bv. filters zonder kandidaten
@@ -168,7 +174,7 @@ def breakout_candidates(
         "competition_logo_url", "competition_flag_url", "competition_country", "country", "country_of_citizenship_flag_url",
         "market_value_in_eur", "market_value_source", "market_value_date", "foot", "contract_expiration_date",
         "recent_matches", "recent_avg_minutes", "recent_goals", "recent_assists", "recent_other_matches",
-        "minutes_trend", "scoring_trend", "just_broke_through",
+        "minutes_trend", "scoring_trend", "just_broke_through", "potential_score", "level_factor",
     ]].round({"recent_avg_minutes": 1, "minutes_trend": 1, "scoring_trend": 3})
     con = get_connection()
     try:
@@ -190,4 +196,5 @@ def breakout_candidates(
         out["alt_team"] = [(split.get(int(pid)) or {}).get("alt") for pid in out["player_id"]]
     finally:
         con.close()
+    out = attach_level(out, "competition_id")
     return to_records(out)

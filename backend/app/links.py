@@ -160,9 +160,10 @@ def _name(value) -> str:
     return " ".join(_normalize(_WORDS.sub(" ", str(value or ""))).split())
 
 
-def _player_map(con, club_team: dict) -> dict[int, int]:
+def _player_map(con, club_team: dict, include_stubs: bool = True) -> dict[int, int]:
     """FotMob-speler -> speler-id. Enkel spelers van dezelfde ploeg worden
-    vergeleken; een koppeling telt als ze in beide richtingen eenduidig is."""
+    vergeleken; een koppeling telt als ze in beide richtingen eenduidig is.
+    Een echte Transfermarkt-speler gaat voor op een FotMob-kopie (id >= offset)."""
     tm_by_team = defaultdict(dict)
     for pid, name, club in con.execute(
         """
@@ -233,9 +234,11 @@ def _player_map(con, club_team: dict) -> dict[int, int]:
         f: next(iter(hits)) for f, hits in votes.items()
         if f not in mixed and len(hits) == 1 and len(claimed[next(iter(hits))]) == 1
     }
-    # Spelers die uit FotMob zelf komen: het id klopt zeker.
-    for (pid,) in con.execute("SELECT player_id FROM tm_players WHERE player_id >= ?", [FOTMOB_ID_OFFSET]).fetchall():
-        out[int(pid) - FOTMOB_ID_OFFSET] = int(pid)
+    # Spelers die uit FotMob zelf komen: het id klopt zeker, maar enkel als er
+    # geen echte Transfermarkt-speler bij hoort (die heeft de volledige data).
+    if include_stubs:
+        for (pid,) in con.execute("SELECT player_id FROM tm_players WHERE player_id >= ?", [FOTMOB_ID_OFFSET]).fetchall():
+            out.setdefault(int(pid) - FOTMOB_ID_OFFSET, int(pid))
     return out
 
 

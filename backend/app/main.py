@@ -11,7 +11,7 @@ Lokaal draaien:
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from app.routers import clubs, compare, competitions, fotmob, links, players, potential, signals
+from app.routers import clubs, compare, competitions, fotmob, links, players, potential, rbfa, signals
 
 app = FastAPI(title="Transfermarkt Datasets API")
 
@@ -34,6 +34,7 @@ app.include_router(potential.router)
 app.include_router(compare.router)
 app.include_router(signals.router)
 app.include_router(links.router)
+app.include_router(rbfa.router)
 
 
 @app.on_event("startup")

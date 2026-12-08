@@ -1,7 +1,14 @@
+import { ChevronDown } from "lucide-react";
+import { Fragment, useState } from "react";
+import PlayerMatchPanel from "./PlayerMatchPanel";
 import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { FotmobMatchDetail, MatchScorer } from "../api";
+import type { FotmobMatchDetail, FotmobMatchTopStat, MatchScorer } from "../api";
 import { ClubLink, CompetitionLink, PlayerLink } from "./EntityLinks";
+import LineupPitch from "./LineupPitch";
+import MatchTimeline from "./MatchTimeline";
 import TeamShotMap from "./TeamShotMap";
+import { usePageState } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 // Wedstrijddetail (FotMob) in kaarten: scorebord, statistieken, shotmap,
 // momentum en opstellingen.
@@ -42,13 +49,26 @@ function TeamLogo({ team }: { team: FotmobMatchDetail["home"] }) {
   );
 }
 
-export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail }) {
+export default function MatchDetailView({ detail, matchId }: { detail: FotmobMatchDetail; matchId?: number }) {
+  const [openPlayer, setOpenPlayer] = useState<string | null>(null);
   const { home, away, score_str, status_reason, top_stats, momentum, lineup, shots, info } = detail;
   const date = info?.date ? new Date(info.date) : null;
   // Nog niet gespeeld (of geen details bij FotMob): enkel het scorebord.
   const hasDetail =
     top_stats.length > 0 || momentum.length > 0 || shots.length > 0 ||
     lineup.home.starters.length > 0 || lineup.away.starters.length > 0;
+  // Tabbladen; een tab zonder gegevens (bv. bekermatch zonder statistieken) verschijnt niet.
+  const tabs = (
+    [
+      { key: "stats", label: "Statistieken", show: top_stats.length > 0 },
+      { key: "timeline", label: "Tijdlijn", show: (detail.timeline ?? []).length > 0 },
+      { key: "shots", label: "Shotmap", show: shots.length > 0 },
+      { key: "momentum", label: "Momentum", show: momentum.length > 0 },
+      { key: "lineups", label: "Opstellingen", show: lineup.home.starters.length > 0 || lineup.away.starters.length > 0 },
+    ] as const
+  ).filter((t) => t.show);
+  const [tab, setTab] = usePageState<string>("match-detail-tab", "stats");
+  const activeTab = tabs.some((t) => t.key === tab) ? tab : tabs[0]?.key;
 
   return (
     <div className="match-detail">
@@ -63,8 +83,8 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
             {date && (
               <span className="muted">
                 ·{" "}
-                {date.toLocaleDateString("nl-BE", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}{" "}
-                {date.toLocaleTimeString("nl-BE", { hour: "2-digit", minute: "2-digit" })}
+                {date.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}{" "}
+                {date.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit" })}
               </span>
             )}
           </div>
@@ -102,7 +122,7 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
               </span>
             )}
             {info.referee && <span>Scheidsrechter: {info.referee}</span>}
-            {info.attendance ? <span>{Number(info.attendance).toLocaleString("nl-BE")} toeschouwers</span> : null}
+            {info.attendance ? <span>{Number(info.attendance).toLocaleString(LOCALE)} toeschouwers</span> : null}
           </div>
         )}
       </div>
@@ -114,17 +134,61 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
       )}
       {hasDetail && (
       <>
-      <div className="match-detail-top">
-        <div className="card">
-          <h3 className="match-card-title">Statistieken</h3>
+      <div className="tab-bar match-tabs">
+        {tabs.map((t) => (
+          <button key={t.key} className={activeTab === t.key ? "active" : ""} onClick={() => setTab(t.key)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {activeTab === "stats" && (
+        <div className="card match-stats-card">
           {top_stats.length === 0 ? (
             <div className="muted">Geen wedstrijdstatistieken beschikbaar.</div>
           ) : (
-            top_stats.map((s, i) => <StatBar key={`${s.title}-${i}`} stat={s} homeColor={home.color} awayColor={away.color} />)
+            <>
+              <div className="mstat-teams">
+                <span className="mstat-team home">
+                  <TeamLogo team={home} />
+                  <strong style={{ color: home.color }}>{home.name}</strong>
+                </span>
+                <span className="mstat-team away">
+                  <strong style={{ color: away.color }}>{away.name}</strong>
+                  <TeamLogo team={away} />
+                </span>
+              </div>
+              {groupStats(top_stats).map(([group, stats]) => (
+                <section key={group} className="mstat-group">
+                  {group && <h4>{GROUP_NL[group] ?? group}</h4>}
+                  {stats.map((s, i) => (
+                    <MatchStatRow key={`${s.title}-${i}`} stat={s} homeColor={home.color} awayColor={away.color} />
+                  ))}
+                </section>
+              ))}
+            </>
           )}
         </div>
+      )}
+
+      {activeTab === "timeline" && (
         <div className="card">
-          <h3 className="match-card-title">Shotmap</h3>
+          <div className="mstat-teams">
+            <span className="mstat-team home">
+              <TeamLogo team={home} />
+              <strong style={{ color: home.color }}>{home.name}</strong>
+            </span>
+            <span className="mstat-team away">
+              <strong style={{ color: away.color }}>{away.name}</strong>
+              <TeamLogo team={away} />
+            </span>
+          </div>
+          <MatchTimeline events={detail.timeline ?? []} />
+        </div>
+      )}
+
+      {activeTab === "shots" && (
+        <div className="card match-shotmap-card">
           <TeamShotMap
             groups={[
               { shots: shots.filter((s) => s.team_id === home.id), color: home.color, label: home.name },
@@ -132,11 +196,10 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
             ]}
           />
         </div>
-      </div>
+      )}
 
-      <div>
+      {activeTab === "momentum" && (
         <div className="card">
-          <h3 className="match-card-title">Momentum</h3>
           {momentum.length === 0 ? (
             <div className="muted">Geen momentum-data beschikbaar.</div>
           ) : (
@@ -162,10 +225,10 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
             </>
           )}
         </div>
-      </div>
+      )}
 
-      <div className="card">
-        <h3 className="match-card-title">Opstellingen</h3>
+      {activeTab === "lineups" && (
+        <div className="card">
         <div className="match-lineups">
           {[lineup.home, lineup.away].map((team, i) => {
             const meta = i === 0 ? home : away;
@@ -180,25 +243,56 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
                 </div>
                 <table className="data compact lineup-table">
                   <tbody>
-                    {team.starters.map((p, j) => (
-                      <tr key={`${p.name}-${j}`}>
-                        <td className="num muted" style={{ width: 30 }}>
-                          {p.shirt_number}
-                        </td>
-                        <td>
-                          <PlayerLink playerId={p.player_id}>{p.name}</PlayerLink>
-                        </td>
-                        <td className="num">
-                          {p.rating != null ? (
-                            <span className="rating-badge" style={{ background: ratingColor(Number(p.rating)) }}>
-                              {Number(p.rating).toFixed(1)}
-                            </span>
-                          ) : (
-                            <span className="muted">-</span>
+                    {team.starters.map((p, j) => {
+                      const key = `${i}-${p.name}-${j}`;
+                      const canOpen = p.player_id != null && matchId != null && !!info?.league_key;
+                      const open = openPlayer === key;
+                      return (
+                        <Fragment key={key}>
+                          <tr
+                            className={canOpen ? (open ? "pm-row open" : "pm-row") : undefined}
+                            onClick={
+                              canOpen
+                                ? (e) => {
+                                    if ((e.target as HTMLElement).closest("a")) return;
+                                    setOpenPlayer(open ? null : key);
+                                  }
+                                : undefined
+                            }
+                          >
+                            <td className="num muted" style={{ width: 30 }}>
+                              {p.shirt_number}
+                            </td>
+                            <td>
+                              <PlayerLink playerId={p.player_id}>{p.name}</PlayerLink>
+                            </td>
+                            <td className="num">
+                              {p.rating != null ? (
+                                <span className="rating-badge" style={{ background: ratingColor(Number(p.rating)) }}>
+                                  {Number(p.rating).toFixed(1)}
+                                </span>
+                              ) : (
+                                <span className="muted">-</span>
+                              )}
+                            </td>
+                            <td style={{ width: 28 }}>
+                              {canOpen && (
+                                <button type="button" className={open ? "pm-toggle open" : "pm-toggle"} title="Al zijn cijfers uit deze wedstrijd">
+                                  <ChevronDown size={15} style={{ transform: open ? "rotate(180deg)" : undefined }} />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                          {open && canOpen && (
+                            <tr className="pm-detail-row">
+                              <td colSpan={4}>
+                                <PlayerMatchPanel leagueKey={info!.league_key} matchId={matchId!} playerId={p.player_id!} />
+                              </td>
+                            </tr>
                           )}
-                        </td>
-                      </tr>
-                    ))}
+                        </Fragment>
+                      );
+                    })}
                   </tbody>
                 </table>
                 {team.subs.length > 0 && (
@@ -216,7 +310,9 @@ export default function MatchDetailView({ detail }: { detail: FotmobMatchDetail 
             );
           })}
         </div>
-      </div>
+          <LineupPitch home={lineup.home} away={lineup.away} homeColor={home.color} awayColor={away.color} />
+        </div>
+      )}
       </>
       )}
     </div>
@@ -231,30 +327,120 @@ function ratingColor(rating: number): string {
   return "#dc2626";
 }
 
-function StatBar({
+// Wedstrijdstatistieken per rubriek, in de volgorde van FotMob. Rijen zonder
+// cijfers (FotMob herhaalt de rubrieknaam soms als lege rij) vallen weg.
+function groupStats(stats: FotmobMatchTopStat[]): [string, FotmobMatchTopStat[]][] {
+  const out = new Map<string, FotmobMatchTopStat[]>();
+  for (const s of stats) {
+    const empty = (v: unknown) => v == null || v === "";
+    if (empty(s.home) && empty(s.away)) continue;
+    const key = s.group ?? "";
+    out.set(key, [...(out.get(key) ?? []), s]);
+  }
+  return [...out.entries()];
+}
+
+const GROUP_NL: Record<string, string> = {
+  "Top stats": "Topstatistieken",
+  Shots: "Schoten",
+  "Expected goals (xG)": "Verwachte goals (xG)",
+  "Physical performance": "Fysiek",
+  Passes: "Passes",
+  Defence: "Verdedigen",
+  Defense: "Verdedigen",
+  Duels: "Duels",
+  Discipline: "Discipline",
+};
+
+const STAT_NL: Record<string, string> = {
+  "Ball possession": "Balbezit (%)",
+  "Expected goals (xG)": "Verwachte goals (xG)",
+  "Total shots": "Totaal schoten",
+  "Shots on target": "Schoten op doel",
+  "Shots off target": "Schoten naast",
+  "Blocked shots": "Geblokte schoten",
+  "Hit woodwork": "Paal/lat",
+  "Shots inside box": "Schoten in de zestien",
+  "Shots outside box": "Schoten buiten de zestien",
+  "Big chances": "Grote kansen",
+  "Big chances missed": "Grote kansen gemist",
+  "Accurate passes": "Geslaagde passes",
+  Passes: "Passes",
+  "Own half": "Eigen helft",
+  "Opposition half": "Helft tegenstander",
+  "Accurate long balls": "Geslaagde lange ballen",
+  "Accurate crosses": "Geslaagde voorzetten",
+  Throws: "Inworpen",
+  "Touches in opposition box": "Balcontacten in de zestien",
+  Offsides: "Buitenspel",
+  Corners: "Hoekschoppen",
+  "Yellow cards": "Gele kaarten",
+  "Red cards": "Rode kaarten",
+  "Fouls committed": "Overtredingen",
+  Tackles: "Tackles",
+  Interceptions: "Onderscheppingen",
+  Blocks: "Blocks",
+  Clearances: "Weggewerkte ballen",
+  "Keeper saves": "Reddingen keeper",
+  "Duels won": "Duels gewonnen",
+  "Ground duels won": "Grondduels gewonnen",
+  "Aerial duels won": "Luchtduels gewonnen",
+  "Successful dribbles": "Geslaagde dribbels",
+  "xG open play": "xG open spel",
+  "xG set play": "xG standaardsituaties",
+  "xG non-penalty": "xG zonder penalty's",
+  "xG on target (xGOT)": "xG op doel (xGOT)",
+  "Distance covered": "Afgelegde afstand (m)",
+  "Running distance": "Gelopen afstand (m)",
+  "Sprinting distance": "Sprintafstand (m)",
+  "Number of sprints": "Aantal sprints",
+  "Top speed": "Topsnelheid (km/u)",
+};
+
+// Minder is beter: het laagste cijfer krijgt het gekleurde label.
+const LOWER_IS_BETTER = new Set(["Yellow cards", "Red cards", "Fouls committed", "Offsides", "Big chances missed"]);
+
+/** 1 statistiek over de volle breedte: cijfer thuis | balk thuis (groeit naar
+ * links) | naam | balk uit | cijfer uit. Het betere cijfer in de ploegkleur. */
+function MatchStatRow({
   stat,
   homeColor,
   awayColor,
 }: {
-  stat: { title: string; home: number | string; away: number | string };
+  stat: FotmobMatchTopStat;
   homeColor: string;
   awayColor: string;
 }) {
-  const home = Number(stat.home);
-  const away = Number(stat.away);
-  const total = Math.abs(home) + Math.abs(away) || 1;
-  const homePct = (Math.abs(home) / total) * 100;
+  const home = parseFloat(String(stat.home)) || 0;
+  const away = parseFloat(String(stat.away)) || 0;
+  const total = Math.abs(home) + Math.abs(away);
+  const homePct = total ? (Math.abs(home) / total) * 100 : 0;
+  const awayPct = total ? (Math.abs(away) / total) * 100 : 0;
+  const lower = LOWER_IS_BETTER.has(stat.title);
+  const homeBetter = home !== away && (lower ? home < away : home > away);
+  const awayBetter = home !== away && !homeBetter;
+  const label = STAT_NL[stat.title] ?? stat.title;
   return (
-    <div style={{ marginBottom: 10 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.84rem", marginBottom: 4 }}>
-        <span style={{ fontWeight: 700 }}>{stat.home}</span>
-        <span className="muted">{stat.title}</span>
-        <span style={{ fontWeight: 700 }}>{stat.away}</span>
-      </div>
-      <div style={{ display: "flex", height: 6, borderRadius: 3, overflow: "hidden", background: "var(--border)", gap: 2 }}>
-        <div style={{ width: `${homePct}%`, background: homeColor, borderRadius: 3 }} />
-        <div style={{ width: `${100 - homePct}%`, background: awayColor, borderRadius: 3 }} />
-      </div>
+    <div className="mstat-row">
+      <span
+        className={homeBetter ? "mstat-val lead" : "mstat-val"}
+        style={homeBetter ? { background: homeColor } : undefined}
+      >
+        {stat.home}
+      </span>
+      <span className="mstat-bar home">
+        <i style={{ width: `${homePct}%`, background: homeColor, opacity: homeBetter ? 1 : 0.45 }} />
+      </span>
+      <span className="mstat-label">{label}</span>
+      <span className="mstat-bar away">
+        <i style={{ width: `${awayPct}%`, background: awayColor, opacity: awayBetter ? 1 : 0.45 }} />
+      </span>
+      <span
+        className={awayBetter ? "mstat-val away lead" : "mstat-val away"}
+        style={awayBetter ? { background: awayColor } : undefined}
+      >
+        {stat.away}
+      </span>
     </div>
   );
 }

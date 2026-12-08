@@ -18,6 +18,7 @@ import StickyTable from "../components/StickyTable";
 import { TeamBreakdownRow } from "../components/TeamBreakdown";
 import { dateKey, formatContract, formatDate, formatValue, fotmobTeamLogo, moneyKey, sharpImage } from "../format";
 import { useScrollMemory, useScrollTopOnPush } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 type SquadRow = ClubDetail["squad"][number];
 const EMPTY: SquadRow[] = [];
@@ -138,30 +139,110 @@ function LeagueTable({ sport }: { sport: ClubSport }) {
   );
 }
 
+const TEAM_STAT_GROUPS: { title: string; keys: string[] }[] = [
+  {
+    title: "Aanval",
+    keys: [
+      "goals_team_match", "expected_goals_team", "_xg_diff_team", "big_chance_team", "big_chance_missed_team",
+      "ontarget_scoring_att_team", "touches_in_opp_box_team", "penalty_won_team",
+    ],
+  },
+  {
+    title: "Verdediging",
+    keys: [
+      "goals_conceded_team_match", "expected_goals_conceded_team", "clean_sheet_team", "total_tackle_team",
+      "interception_team", "effective_clearance_team", "poss_won_att_3rd_team", "saves_team",
+    ],
+  },
+  { title: "Balbezit en opbouw", keys: ["possession_percentage_team", "accurate_pass_team", "accurate_long_balls_team", "accurate_cross_team"] },
+  { title: "Stilstaande fasen", keys: ["corner_taken_team", "_set_piece_goals_team", "_set_piece_goals_conceded_team"] },
+];
+
+function teamStatGroup(key: string): string {
+  const g = TEAM_STAT_GROUPS.find((x) => x.keys.includes(key));
+  if (g) return g.title;
+  if (/card|foul|penalty_conceded/.test(key)) return "Discipline";
+  return "Overig";
+}
+
+/** 1 = beste van de competitie, 0 = slechtste */
+function teamStatScore(s: TeamStat): number {
+  return s.total > 1 ? 1 - (s.rank - 1) / (s.total - 1) : 1;
+}
+
+function teamStatColor(score: number): string {
+  return score >= 0.66 ? "#16a34a" : score >= 0.33 ? "#f59e0b" : "#dc2626";
+}
+
+function fmtTeamStat(v: number): string {
+  return Number.isInteger(v) ? v.toLocaleString(LOCALE) : v.toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+}
+
 function TeamStats({ stats }: { stats: TeamStat[] }) {
   if (stats.length === 0) return <div className="muted">Geen teamstatistieken voor deze competitie.</div>;
+  const order = [...TEAM_STAT_GROUPS.map((g) => g.title), "Discipline", "Overig"];
+  const groups = new Map<string, TeamStat[]>();
+  for (const s of stats) {
+    const g = teamStatGroup(s.key);
+    if (!groups.has(g)) groups.set(g, []);
+    groups.get(g)!.push(s);
+  }
+  for (const [title, list] of groups) {
+    const keys = TEAM_STAT_GROUPS.find((g) => g.title === title)?.keys ?? [];
+    list.sort((a, b) => (keys.indexOf(a.key) + 1 || 99) - (keys.indexOf(b.key) + 1 || 99));
+  }
+  const byRank = [...stats].filter((s) => s.total > 2).sort((a, b) => teamStatScore(b) - teamStatScore(a));
+  const best = byRank.filter((s) => teamStatScore(s) >= 0.66).slice(0, 4);
+  const worst = byRank.filter((s) => teamStatScore(s) < 0.33).reverse().slice(0, 4);
+  const chip = (s: TeamStat) => (
+    <span key={s.key} className="ts-chip" style={{ borderColor: teamStatColor(teamStatScore(s)) }}>
+      {s.label} <strong>{s.rank}e</strong>
+    </span>
+  );
   return (
-    <div>
-      {stats.map((s) => {
-        // plaats 1 = beste van de competitie -> groen, laatste -> rood
-        const score = s.total > 1 ? 1 - (s.rank - 1) / (s.total - 1) : 1;
-        const color = score >= 0.66 ? "#16a34a" : score >= 0.33 ? "#f59e0b" : "#dc2626";
-        return (
-          <div key={s.key} className="team-stat-row">
-            <span>{s.label}</span>
-            <span>
-              <strong>{Number.isInteger(s.value) ? s.value.toLocaleString("nl-BE") : s.value.toFixed(1)}</strong>
-              <span className="muted">
-                {" "}
-                · {s.rank}e van {s.total}
-              </span>
-            </span>
-            <div className="team-stat-bar" title={`${s.rank}e van ${s.total} in de competitie (1 = beste)`}>
-              <div style={{ width: `${Math.max(4, score * 100)}%`, background: color }} />
+    <div className="ts">
+      {(best.length > 0 || worst.length > 0) && (
+        <div className="ts-summary">
+          {best.length > 0 && (
+            <div>
+              <span className="ts-summary-label">Sterkst in</span>
+              {best.map(chip)}
             </div>
-          </div>
-        );
-      })}
+          )}
+          {worst.length > 0 && (
+            <div>
+              <span className="ts-summary-label">Zwakst in</span>
+              {worst.map(chip)}
+            </div>
+          )}
+        </div>
+      )}
+      <div className="ts-grid">
+        {order
+          .filter((g) => groups.has(g))
+          .map((title) => (
+            <section key={title} className="ts-group">
+              <h4>{title}</h4>
+              {groups.get(title)!.map((s) => {
+                const score = teamStatScore(s);
+                const color = teamStatColor(score);
+                return (
+                  <div key={s.key} className="ts-row" title={`${s.rank}e van ${s.total} in de competitie (1 = beste)`}>
+                    <span className="ts-label">{s.label}</span>
+                    <strong className="ts-value">{fmtTeamStat(s.value)}</strong>
+                    <span className="ts-rank" style={{ background: color }}>
+                      {s.rank}
+                      <small>/{s.total}</small>
+                    </span>
+                    <div className="team-stat-bar">
+                      <div style={{ width: `${Math.max(4, score * 100)}%`, background: color }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </section>
+          ))}
+      </div>
     </div>
   );
 }
@@ -246,7 +327,7 @@ export default function ClubDetailPage() {
             {club.stadium_name && (
               <span className="meta-chip">
                 {String(club.stadium_name)}
-                {club.stadium_seats ? ` · ${Number(club.stadium_seats).toLocaleString("nl-BE")} plaatsen` : ""}
+                {club.stadium_seats ? ` · ${Number(club.stadium_seats).toLocaleString(LOCALE)} plaatsen` : ""}
               </span>
             )}
           </div>
@@ -338,6 +419,7 @@ export default function ClubDetailPage() {
         !sport ? (
           <div className="empty-state">Geen FotMob-gegevens (stand, wedstrijden) voor deze club.</div>
         ) : (
+          <>
           <div className="two-col">
             <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
               <div className="card">
@@ -349,19 +431,6 @@ export default function ClubDetailPage() {
                   <h3 style={{ marginBottom: 6 }}>Volgende wedstrijden</h3>
                   <MatchList matches={sport.upcoming} teamId={sport.fm_team_id} upcoming />
                 </div>
-              )}
-              {sport.league_key && (
-              <div className="card">
-                <h3 style={{ marginBottom: 2 }}>Teamstatistieken</h3>
-                <p className="muted" style={{ fontSize: "0.76rem", marginTop: 0 }}>
-                  In{" "}
-                  <CompetitionLink leagueKey={sport.league_key} teamId={sport.fm_team_id}>
-                    {sport.league_label}
-                  </CompetitionLink>{" "}
-                  - plaats 1 = beste van de competitie
-                </p>
-                <TeamStats stats={sport.team_stats} />
-              </div>
               )}
             </div>
             {sport.table.length > 0 && (
@@ -375,6 +444,22 @@ export default function ClubDetailPage() {
               </div>
             )}
           </div>
+          {sport.league_key && sport.team_stats.length > 0 && (
+            <div className="card ts-card">
+              <div className="ts-head">
+                <h3>Teamstatistieken</h3>
+                <span className="muted">
+                  in{" "}
+                  <CompetitionLink leagueKey={sport.league_key} teamId={sport.fm_team_id}>
+                    {sport.league_label}
+                  </CompetitionLink>{" "}
+                  · plaats 1 = beste van de competitie
+                </span>
+              </div>
+              <TeamStats stats={sport.team_stats} />
+            </div>
+          )}
+          </>
         )
       ) : (
         <>

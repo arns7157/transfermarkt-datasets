@@ -313,10 +313,41 @@ def _match_player(con, league_key: str, team_id: int, last_name: str, full_name:
 
 RADAR_STATS = ["Goals", "Total shots", "Chances created", "Touches", "Aerial duels won", "Defensive actions"]
 RATE_STATS = {"FotMob rating"}
+MAX_STATS = {"Top speed"}
+# Afgeleide percentages: naam -> statistiek met geslaagd (value) en pogingen (total).
+PCT_STATS = {
+    "Pass accuracy": "Accurate passes",
+    "Long ball accuracy": "Accurate long balls",
+    "Cross accuracy": "Accurate crosses",
+    "Dribble success": "Successful dribbles",
+    "Aerial duels won %": "Aerial duels won",
+    "Ground duels won %": "Ground duels won",
+}
+
+
+def _add_derived_totals(con, totals: dict, stats_df, fm_id: int, league_sql: str, league_params: list) -> None:
+    """Percentages (geslaagd / pogingen), duels gewonnen % en schoten met het
+    hoofd (uit de schotentabel) erbij, zoals FotMob ze toont."""
+    for name, base in PCT_STATS.items():
+        sub = stats_df[(stats_df["stat_name"] == base) & stats_df["total"].notna()]
+        attempts = float(sub["total"].sum())
+        if attempts > 0:
+            totals[name] = {"group": totals.get(base, {}).get("group", "Top stats"),
+                            "value": round(float(sub["value"].sum()) / attempts * 100, 1)}
+    won = totals.get("Duels won", {}).get("value", 0)
+    lost = totals.get("Duels lost", {}).get("value", 0)
+    if won + lost > 0:
+        totals["Duels won %"] = {"group": "Duels", "value": round(won / (won + lost) * 100, 1)}
+    headers = con.execute(
+        f"""SELECT count(*) FROM shots WHERE player_id = ? AND shot_type = 'Header'
+            AND NOT coalesce(is_own_goal, false) {league_sql}""",
+        [fm_id] + league_params,
+    ).fetchone()[0]
+    totals["Headed shots"] = {"group": "Top stats", "value": float(headers)}
 # Interne/overbodige velden - "Shot accuracy" bleek in de praktijk altijd
 # exact gelijk aan "Shots on target" (dubbel veld, geen percentage), zelfde
 # bevinding als eerder al gedaan voor de Streamlit-versie.
-SKIP_STATS = {"Shotmap", "Fantasy assists", "xG + xA", "Shot accuracy"}
+SKIP_STATS = {"Shotmap", "Fantasy assists", "Fantasy points", "xG + xA", "Shot accuracy"}
 
 
 def _resolve_player(con, player_id: int):
@@ -340,6 +371,18 @@ def _resolve_player(con, player_id: int):
         return {"reason": "no_club", "club_name": club_name, "competition": competition}
     league_key, team_id = team_match
     player_match = _match_player(con, league_key, team_id, last_name, name)
+    if not player_match:
+        # Nog niet gespeeld voor de huidige club (bv. pas getransfereerd): de
+        # algemene koppeling (app/links.py) kent hem soms wel via een vorige club.
+        from app.links import fotmob_id_of
+
+        fm_id = fotmob_id_of(con, player_id)
+        if fm_id:
+            fm_name = con.execute(
+                "SELECT min(player_name) FROM player_match_stats WHERE player_id = ?", [fm_id]
+            ).fetchone()[0]
+            if fm_name:
+                return (league_key, fm_id, fm_name)
     if not player_match:
         team_name = con.execute("SELECT any_value(name) FROM teams WHERE team_id = ?", [team_id]).fetchone()[0]
         return {"reason": "no_player", "club_name": team_name or club_name, "league_label": _label(league_key)}
@@ -376,7 +419,7 @@ def fotmob_for_player(player_id: int, league: str | None = None):
 
         stats_df = con.execute(
             f"""
-            SELECT stat_name, stat_group, value
+            SELECT stat_name, stat_group, value, total
             FROM player_match_stats WHERE player_id = ? {league_sql}
             """,
             [fm_id] + league_params,
@@ -395,8 +438,14 @@ def fotmob_for_player(player_id: int, league: str | None = None):
                 if name in SKIP_STATS:
                     continue
                 sub = stats_df[stats_df["stat_name"] == name]
-                value = sub["value"].mean() if name in RATE_STATS else sub["value"].sum()
+                if name in RATE_STATS:
+                    value = sub["value"].mean()
+                elif name in MAX_STATS:  # topsnelheid: de hoogste, niet opgeteld
+                    value = sub["value"].max()
+                else:
+                    value = sub["value"].sum()
                 totals[name] = {"group": sub.iloc[0]["stat_group"], "value": round(float(value), 2)}
+            _add_derived_totals(con, totals, stats_df, fm_id, league_sql, league_params)
 
         is_keeper = "Saves" in totals
         # Percentielen vergelijken binnen 1 competitie - over "alle
@@ -405,6 +454,14 @@ def fotmob_for_player(player_id: int, league: str | None = None):
         position_label, stat_percentiles = None, {}
         if not _is_all(league_key):
             position_label, stat_percentiles = _position_percentiles(con, league_key, fm_id)
+            # Statistieken die enkel op de FotMob-spelerspagina staan (hoofdcompetitie, dit seizoen).
+            for name, (value, pct_total, pct_90) in _page_season_stats(fm_id, league_key).items():
+                totals[name] = {"group": "Page", "value": value}
+                stat_percentiles[name] = {
+                    "percentile": pct_90, "value": value, "median": None, "peers": None, "basis": "per90",
+                    "lower_is_better": False, "source": "fotmob",
+                    "total": {"percentile": pct_total, "value": value, "median": None, "peers": None},
+                }
         if _is_all(league_key):
             pass
         elif matches_played >= 3 and is_keeper:
@@ -463,7 +520,7 @@ LOWER_IS_BETTER_STATS = {
     "Own goal", "Red cards", "Yellow cards", "Shots off target",
 }
 TOTAL_BASIS_STATS = {"Minutes played", "Started"}
-MEAN_BASIS_STATS = RATE_STATS | {"Top speed"}
+MEAN_BASIS_STATS = RATE_STATS
 MIN_POSITION_PEERS = 5
 
 
@@ -488,12 +545,19 @@ def _position_percentiles(con, league_key: str, fm_id: int) -> tuple:
             WHERE league_key = ? AND player_id IN (SELECT player_id FROM peers)
             GROUP BY player_id HAVING count(DISTINCT match_id) >= 3
         )
-        SELECT s.player_id, s.stat_name, sum(s.value) AS total, avg(s.value) AS mean, any_value(p.minutes) AS minutes
+        SELECT s.player_id, s.stat_name, sum(s.value) AS total, avg(s.value) AS mean, max(s.value) AS maximum,
+               any_value(p.minutes) AS minutes,
+               sum(CASE WHEN s.total IS NOT NULL THEN s.value END) AS made, sum(s.total) AS attempts
         FROM player_match_stats s JOIN played p USING (player_id)
         WHERE s.league_key = ?
         GROUP BY s.player_id, s.stat_name
+        UNION ALL
+        SELECT h.player_id, 'Headed shots', count(*)::DOUBLE, NULL, NULL, any_value(p.minutes), NULL, NULL
+        FROM shots h JOIN played p USING (player_id)
+        WHERE h.league_key = ? AND h.shot_type = 'Header' AND NOT coalesce(h.is_own_goal, false)
+        GROUP BY h.player_id
         """,
-        [league_key, position, league_key, league_key],
+        [league_key, position, league_key, league_key, league_key],
     ).fetchdf()
     if df.empty or fm_id not in set(df["player_id"]):
         return POSITION_LABELS_NL.get(position), {}
@@ -505,8 +569,11 @@ def _position_percentiles(con, league_key: str, fm_id: int) -> tuple:
         if stat in SKIP_STATS:
             continue
         g = group.set_index("player_id")
+        season_totals = None
         if stat in MEAN_BASIS_STATS:
             values, basis = g["mean"].dropna(), "mean"
+        elif stat in MAX_STATS:
+            values, basis = g["maximum"].dropna(), "max"
         elif stat in TOTAL_BASIS_STATS:
             values, basis = g["total"].reindex(peers).fillna(0), "total"
         else:
@@ -514,23 +581,45 @@ def _position_percentiles(con, league_key: str, fm_id: int) -> tuple:
             totals = g["total"].reindex(peers).fillna(0)
             played = minutes[minutes > 0]
             values, basis = (totals[played.index] / played * 90), "per90"
+            season_totals = totals[played.index]
         if fm_id not in values.index or len(values) < MIN_POSITION_PEERS:
             continue
-        mine = values[fm_id]
         lower = stat in LOWER_IS_BETTER_STATS
-        # Mid-rank: gelijke waarden tellen half - anders staat een keeper met
-        # 0 assists (zoals bijna alle keepers) groen op 91% i.p.v. neutraal.
-        worse = (values > mine) if lower else (values < mine)
-        equal = values == mine
-        out[stat] = {
-            "percentile": round(float(worse.mean() + 0.5 * equal.mean()) * 100),
-            "value": round(float(mine), 3),
-            "median": round(float(values.median()), 3),
-            "peers": int(len(values)),
-            "basis": basis,
-            "lower_is_better": lower,
-        }
+        out[stat] = {**_rank(values, fm_id, lower), "basis": basis, "lower_is_better": lower}
+        if season_totals is not None:
+            # Zelfde positiegenoten, maar op het seizoenstotaal (knop "Totaal").
+            out[stat]["total"] = _rank(season_totals, fm_id, lower)
+
+    # Percentages: geslaagd / pogingen, enkel spelers met minstens 1 poging.
+    def add_pct(name: str, values) -> None:
+        values = values.dropna()
+        if fm_id in values.index and len(values) >= MIN_POSITION_PEERS:
+            out[name] = {**_rank(values, fm_id, False), "basis": "pct", "lower_is_better": False}
+
+    for name, base in PCT_STATS.items():
+        sub = df[df["stat_name"] == base].set_index("player_id")
+        sub = sub[sub["attempts"] > 0]
+        add_pct(name, sub["made"] / sub["attempts"] * 100)
+    won = df[df["stat_name"] == "Duels won"].set_index("player_id")["total"].reindex(peers).fillna(0)
+    lost = df[df["stat_name"] == "Duels lost"].set_index("player_id")["total"].reindex(peers).fillna(0)
+    both = won + lost
+    add_pct("Duels won %", (won / both * 100)[both > 0])
     return POSITION_LABELS_NL.get(position), out
+
+
+def _rank(values, fm_id: int, lower: bool) -> dict:
+    """Percentiel van de speler binnen values. Mid-rank: gelijke waarden tellen
+    half - anders staat een keeper met 0 assists (zoals bijna alle keepers)
+    groen op 91% i.p.v. neutraal."""
+    mine = values[fm_id]
+    worse = (values > mine) if lower else (values < mine)
+    equal = values == mine
+    return {
+        "percentile": round(float(worse.mean() + 0.5 * equal.mean()) * 100),
+        "value": round(float(mine), 3),
+        "median": round(float(values.median()), 3),
+        "peers": int(len(values)),
+    }
 
 
 # --- Keeperprofiel (FotMob-stijl "Seizoensprestaties" + radar) -------------
@@ -825,6 +914,53 @@ FOTMOB_IMAGES = "https://images.fotmob.com/image_resources/logo"
 # Europese toernooien krijgen de EU-vlag, andere internationale een wereldbol.
 _EUROPEAN_LEAGUES = re.compile(r"^INTL_(Champions_League|Europa_League|Conference_League|Nations_League|EURO)")
 _details_cache: dict = {}
+
+
+# Enkel op de FotMob-spelerspagina, niet in de wedstrijddata.
+PAGE_ONLY_STATS = ("Possession won final 3rd", "Clean sheets", "Goals conceded while on pitch", "xG against while on pitch")
+
+
+def _league_details(league_key: str) -> dict:
+    path = FOTMOB_DIR / league_key / "details.json"
+    try:
+        with open(path, encoding="utf-8") as f:
+            return json.load(f) or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def _page_season_stats(fm_id: int, league_key: str) -> dict:
+    """{statistiek: (waarde, percentiel totaal, percentiel per 90)} van de
+    FotMob-spelerspagina, als die pagina's hoofdcompetitie + seizoen deze
+    competitie is (data/Fotmob/players/<id>.json, scripts/fotmob_fetch_players.py)."""
+    try:
+        with open(FOTMOB_DIR / "players" / f"{int(fm_id)}.json", encoding="utf-8") as f:
+            page = json.load(f) or {}
+    except (OSError, ValueError, TypeError):
+        return {}
+    main = page.get("mainLeague") or {}
+    details = _league_details(league_key)
+    norm = lambda v: str(v or "").replace("/", "-").strip()  # noqa: E731
+    if not main.get("leagueId") or main.get("leagueId") != details.get("id"):
+        return {}
+    if norm(main.get("season")) != norm(details.get("selectedSeason")):
+        return {}
+    out = {}
+    section = (page.get("firstSeasonStats") or {}).get("statsSection") or {}
+    for group in section.get("items") or []:
+        for item in group.get("items") or []:
+            if item.get("title") not in PAGE_ONLY_STATS:
+                continue
+            try:
+                value = float(item.get("statValue"))
+            except (TypeError, ValueError):
+                continue
+            out[item["title"]] = (
+                round(value, 2),
+                round(float(item.get("percentileRank") or 0)),
+                round(float(item.get("percentileRankPer90") or 0)),
+            )
+    return out
 
 
 def _competition_images(league_key: str) -> dict:
@@ -1272,11 +1408,13 @@ def get_match_detail(league_key: str, match_id: int):
     content = payload.get("content") or {}
     periods = (content.get("stats") or {}).get("Periods") or {}
     block = periods.get("All") or {}
+    # met de rubriek erbij (Top stats, Shots, Passes, ...); tussenkopjes zonder
+    # cijfers (FotMob herhaalt de rubrieknaam als lege rij) vallen weg.
     top_stats = [
-        {"title": s.get("title", ""), "home": vals[0], "away": vals[1]}
+        {"title": s.get("title", ""), "home": vals[0], "away": vals[1], "group": group.get("title") or ""}
         for group in block.get("stats") or []
         for s in group.get("stats") or []
-        if len(vals := s.get("stats") or []) == 2
+        if len(vals := s.get("stats") or []) == 2 and not (vals[0] is None and vals[1] is None)
     ]
 
     momentum_main = ((content.get("momentum") or {}).get("main") or {}).get("data", [])
@@ -1307,6 +1445,9 @@ def get_match_detail(league_key: str, match_id: int):
                 "name": _truncate(p.get("name", ""), 22),
                 "player_id": _page(p.get("id")),
                 "rating": (p.get("performance") or {}).get("rating"),
+                # plaats in de formatie (FotMob): x = van eigen doel (0) naar middenlijn (1), y = breedte
+                "x": (p.get("horizontalLayout") or {}).get("x"),
+                "y": (p.get("horizontalLayout") or {}).get("y"),
             }
             for p in team.get("starters") or []
         ]
@@ -1346,6 +1487,48 @@ def get_match_detail(league_key: str, match_id: int):
                 })
         return sorted(out, key=lambda g: int(str(g["minute"]).split("+")[0]) if str(g["minute"]).split("+")[0].isdigit() else 999)
 
+    # Tijdlijn: doelpunten (met assist), kaarten, wissels en rust, in volgorde.
+    timeline = []
+    for e in ((content.get("matchFacts") or {}).get("events") or {}).get("events") or []:
+        kind = e.get("type")
+        if kind not in ("Goal", "Card", "Substitution", "Half"):
+            continue
+        item = {
+            "type": kind,
+            "minute": e.get("time"),
+            "added": e.get("overloadTime") or None,
+            "is_home": e.get("isHome"),
+        }
+        if kind == "Goal":
+            desc = str(e.get("goalDescription") or "") + " " + str(e.get("suffix") or "")
+            item.update({
+                "player": e.get("fullName") or e.get("nameStr") or (e.get("player") or {}).get("name"),
+                "player_id": _page(e.get("playerId") or (e.get("player") or {}).get("id")),
+                "assist": e.get("assistInput"),
+                "assist_id": _page(e.get("assistPlayerId")),
+                "own_goal": bool(e.get("ownGoal")),
+                "penalty": "pen" in desc.lower(),
+                "score": e.get("newScore"),
+            })
+        elif kind == "Card":
+            item.update({
+                "player": e.get("fullName") or e.get("nameStr") or (e.get("player") or {}).get("name"),
+                "player_id": _page(e.get("playerId") or (e.get("player") or {}).get("id")),
+                "card": e.get("card"),
+            })
+        elif kind == "Substitution":
+            swap = e.get("swap") or []
+            item.update({
+                "player_in": (swap[0] or {}).get("name") if len(swap) > 0 else None,
+                "player_in_id": _page((swap[0] or {}).get("id")) if len(swap) > 0 else None,
+                "player_out": (swap[1] or {}).get("name") if len(swap) > 1 else None,
+                "player_out_id": _page((swap[1] or {}).get("id")) if len(swap) > 1 else None,
+                "injury": bool(e.get("injuredPlayerOut")),
+            })
+        else:  # Half
+            item.update({"label": e.get("halfStrShort"), "score": [e.get("homeScore"), e.get("awayScore")]})
+        timeline.append(item)
+
     match_info = {
         "league_key": league_key,
         "competition": _label_with_season(league_key).removeprefix("INTL "),
@@ -1375,5 +1558,261 @@ def get_match_detail(league_key: str, match_id: int):
         "top_stats": top_stats,
         "momentum": momentum,
         "lineup": {"home": _team_lineup("homeTeam"), "away": _team_lineup("awayTeam")},
+        "shots": to_records(shots),
+        "timeline": timeline,
+    }
+
+
+# --- Uitslagen: laatste speelronde van elke lopende competitie --------------
+
+_CUP_RE = re.compile(r"(Cup|Pokal|Copa|Coupe|Coppa|Taca|Ta.a|Beker|Pokalen|Shield|Super_?Cup|Trophy|Play.?off)", re.I)
+_EURO_ORDER = ["INTL_Champions_League", "INTL_Europa_League", "INTL_Conference_League"]
+
+
+def _results_kind(league_key: str) -> str:
+    if league_key.startswith("INTL_"):
+        return "international"
+    return "cup" if _CUP_RE.search(league_key) else "league"
+
+
+def _results_context(con) -> dict:
+    """Opzoektabellen voor de kop van een competitie in Uitslagen."""
+    from app.club_stats import club_fotmob_data
+    from app.links import link_index
+    from app.strength import strengths
+
+    comp_league = club_fotmob_data(con)["comp_league"]
+    comp_country = dict(con.execute("SELECT competition_id, country FROM tm_competitions").fetchall())
+    league_comp: dict = {}
+    for comp, lk in comp_league.items():
+        league_comp.setdefault(lk, comp)
+    # land per FotMob-landcode (details.json), geleerd van competities met een Transfermarkt-competitie
+    ccode_country: dict = {}
+    for lk, comp in league_comp.items():
+        cc = (_league_details(lk).get("country") or "").upper()
+        if cc and comp_country.get(comp):
+            ccode_country.setdefault(cc, comp_country[comp])
+    return {
+        "league_comp": league_comp,
+        "comp_country": comp_country,
+        "ccode_country": ccode_country,
+        "strength": strengths(),
+        "teams": link_index(con)["teams"],
+    }
+
+
+def _results_meta(lk: str, ctx: dict) -> dict:
+    comp = ctx["league_comp"].get(lk)
+    cc = (_league_details(lk).get("country") or "").upper()
+    level = (ctx["strength"].get(comp) or {}) if comp else {}
+    return {
+        "league_key": lk,
+        "label": _label(lk).removeprefix("INTL "),
+        "season": _season_of(lk),
+        "kind": _results_kind(lk),
+        "country": ctx["comp_country"].get(comp) if comp
+        else (ctx["ccode_country"].get(cc) or ("Internationaal" if cc in ("INT", "") else cc)),
+        "competition_id": comp,
+        "level_rating": level.get("rating"),
+        "level_rank": level.get("global_rank"),
+        **_competition_images(lk),
+    }
+
+
+def _result_match(mid, date, score, hid, hname, aid, aname, teams: dict, finished: bool = True) -> dict:
+    return {
+        "match_id": int(mid),
+        "date": f"{date.isoformat()}Z" if date else None,
+        "score": score if finished else None,
+        "finished": bool(finished),
+        "home": {"id": hid, "name": hname, "club_id": teams.get(hid),
+                 "logo": f"{FOTMOB_IMAGES}/teamlogo/{hid}_small.png" if hid else None},
+        "away": {"id": aid, "name": aname, "club_id": teams.get(aid),
+                 "logo": f"{FOTMOB_IMAGES}/teamlogo/{aid}_small.png" if aid else None},
+    }
+
+
+@router.get("/league-results/{league_key}")
+def league_results(league_key: str, round: str | None = None):
+    """Uitslagen van 1 competitie per speelronde: de lijst van rondes (in
+    volgorde van datum) en de wedstrijden van de gekozen ronde (standaard
+    de laatst gespeelde). Zonder rondenummers: per week."""
+    con = get_connection()
+    try:
+        rows = con.execute(
+            """
+            SELECT match_id, coalesce(round, strftime(date_trunc('week', date), 'week:%Y-%m-%d')) AS rnd,
+                   date, home_id, home_name, away_id, away_name, score, coalesce(finished, false)
+            FROM matches WHERE league_key = ? ORDER BY date NULLS LAST, match_id
+            """,
+            [league_key],
+        ).fetchall()
+        if not rows:
+            raise HTTPException(status_code=404, detail="Geen wedstrijden voor deze competitie")
+        ctx = _results_context(con)
+        table = con.execute(
+            "SELECT coalesce(group_name, ''), team_id, idx, count(*) OVER (PARTITION BY group_name) "
+            "FROM standings WHERE league_key = ? AND idx IS NOT NULL",
+            [league_key],
+        ).fetchall()
+    finally:
+        con.close()
+
+    # Huidige plaats in het klassement per ploeg en groep (sommige competities
+    # hebben meerdere tabellen: poules, play-offs, Apertura/Clausura).
+    places: dict = {}
+    group_size: dict = {}
+    for grp, tid, idx, size in table:
+        places.setdefault(tid, {})[grp] = int(idx)
+        group_size[grp] = size
+
+    def _ranks(hid, aid) -> tuple:
+        h, a = places.get(hid, {}), places.get(aid, {})
+        shared = sorted(set(h) & set(a), key=lambda g: (group_size[g], g))
+        if shared:
+            return h[shared[0]], a[shared[0]]
+        pick = lambda d: d[min(d, key=lambda g: (group_size[g], g))] if d else None  # noqa: E731
+        return pick(h), pick(a)
+
+    rounds: dict = {}
+    for mid, rnd, date, hid, hname, aid, aname, score, fin in rows:
+        r = rounds.setdefault(rnd, {"key": rnd, "first": date, "last": date, "played": 0, "total": 0, "matches": []})
+        r["total"] += 1
+        r["played"] += 1 if fin else 0
+        if date and (r["first"] is None or date < r["first"]):
+            r["first"] = date
+        if date and (r["last"] is None or date > r["last"]):
+            r["last"] = date
+        m = _result_match(mid, date, score, hid, hname, aid, aname, ctx["teams"], fin)
+        m["home"]["rank"], m["away"]["rank"] = _ranks(hid, aid)
+        r["matches"].append(m)
+    ordered = sorted(rounds.values(), key=lambda r: (r["first"] is None, r["first"] or 0))
+    played = [r for r in ordered if r["played"] > 0]
+    selected = rounds.get(round) if round else None
+    if selected is None:
+        # laatst gespeelde ronde; nog niets gespeeld: de eerste
+        selected = played[-1] if played else ordered[0]
+    return {
+        **_results_meta(league_key, ctx),
+        "rounds": [
+            {"key": r["key"], "first": f"{r['first'].isoformat()}Z" if r["first"] else None,
+             "last": f"{r['last'].isoformat()}Z" if r["last"] else None, "played": r["played"], "total": r["total"]}
+            for r in ordered
+        ],
+        "round": selected["key"],
+        "matches": selected["matches"],
+    }
+
+
+@router.get("/latest-results")
+def latest_results(days: int = Query(10, ge=1, le=60)):
+    """Per lopende competitie de laatst gespeelde speelronde (alle afgelopen
+    wedstrijden van die ronde), als de laatste wedstrijd hoogstens `days`
+    dagen oud is. Sterkste competities (Opta) eerst, Europese bekers bovenaan."""
+    con = get_connection()
+    try:
+        current = sorted(_current_leagues(con))
+        con.execute("CREATE OR REPLACE TEMP TABLE _cur AS SELECT unnest(?::VARCHAR[]) AS league_key", [current])
+        rows = con.execute(
+            """
+            WITH fin AS (
+                SELECT m.* FROM matches m JOIN _cur USING (league_key) WHERE m.finished AND m.date IS NOT NULL
+            ), latest AS (
+                SELECT league_key, arg_max(round, date) AS last_round, max(date) AS last_date FROM fin GROUP BY 1
+            )
+            SELECT f.league_key, f.match_id, f.round, f.date, f.home_id, f.home_name, f.away_id, f.away_name, f.score,
+                   l.last_date
+            FROM fin f JOIN latest l USING (league_key)
+            WHERE l.last_date >= (SELECT max(date) FROM fin) - (? * INTERVAL 1 DAY)
+              AND (CASE WHEN l.last_round IS NOT NULL THEN f.round = l.last_round
+                        ELSE f.date >= l.last_date - INTERVAL 4 DAY END)
+            ORDER BY f.league_key, f.date, f.match_id
+            """,
+            [days],
+        ).fetchall()
+        ctx = _results_context(con)
+    finally:
+        con.close()
+
+    groups: dict = {}
+    for lk, mid, rnd, date, hid, hname, aid, aname, score, last_date in rows:
+        g = groups.get(lk)
+        if g is None:
+            g = groups[lk] = {
+                **_results_meta(lk, ctx),
+                "round": rnd,
+                "last_date": f"{last_date.isoformat()}Z" if last_date else None,
+                "matches": [],
+            }
+        g["matches"].append(_result_match(mid, date, score, hid, hname, aid, aname, ctx["teams"]))
+
+    def order(g):
+        base = _SEASON_SUFFIX.sub("", g["league_key"])
+        euro = _EURO_ORDER.index(base) if base in _EURO_ORDER else 99
+        return (euro, -(g["level_rating"] or 0), {"league": 0, "cup": 1, "international": 2}[g["kind"]], g["label"])
+
+    out = sorted(groups.values(), key=order)
+    return {"leagues": out, "match_count": sum(len(g["matches"]) for g in out)}
+
+
+# --- Alle cijfers van 1 speler in 1 wedstrijd ---------------------------------
+
+_PM_GROUP_ORDER = ["Top stats", "Attack", "Passes", "Defense", "Duels", "Physical metrics", "Goalkeeping", "Discipline"]
+_PM_SKIP = {"Shotmap", "Fantasy assists", "Fantasy points", "xG + xA", "Shot accuracy"}
+
+
+@router.get("/match-player/{league_key}/{match_id}/{player_id}")
+def match_player_stats(league_key: str, match_id: int, player_id: int):
+    """Alle FotMob-cijfers van 1 speler (Transfermarkt-id of FotMob-speler
+    >= FOTMOB_ID_OFFSET) in 1 wedstrijd, per rubriek, met zijn schoten."""
+    from app.links import fotmob_id_of
+
+    con = get_connection()
+    try:
+        fm_id = player_id - FOTMOB_ID_OFFSET if player_id >= FOTMOB_ID_OFFSET else fotmob_id_of(con, player_id)
+        if not fm_id:
+            return {"matched": False}
+        rows = con.execute(
+            """
+            SELECT stat_group, stat_name, max(value), max(total) FROM player_match_stats
+            WHERE league_key = ? AND match_id = ? AND player_id = ?
+            GROUP BY 1, 2
+            """,
+            [league_key, match_id, fm_id],
+        ).fetchall()
+        shots = con.execute(
+            """
+            SELECT minute, event_type, expected_goals, expected_goals_on_target, situation, shot_type, is_own_goal,
+                   x, y, on_goal_x, on_goal_y, is_on_target, league_key, match_id, player_name
+            FROM shots WHERE league_key = ? AND match_id = ? AND player_id = ? ORDER BY minute
+            """,
+            [league_key, match_id, fm_id],
+        ).fetchdf()
+        match = con.execute(
+            "SELECT date, home_name, away_name, score FROM matches WHERE league_key = ? AND match_id = ?",
+            [league_key, match_id],
+        ).fetchone()
+    finally:
+        con.close()
+    if not rows:
+        return {"matched": True, "has_stats": False}
+    seen, groups = set(), {}
+    # dezelfde statistiek staat soms in 2 rubrieken: enkel de eerste (Top stats) tonen
+    for group, name, value, total in sorted(rows, key=lambda r: (_PM_GROUP_ORDER.index(r[0]) if r[0] in _PM_GROUP_ORDER else 99)):
+        if name in _PM_SKIP or name in seen:
+            continue
+        seen.add(name)
+        groups.setdefault(group, []).append({
+            "name": name,
+            "value": round(float(value), 2) if value is not None else None,
+            "total": round(float(total), 2) if total is not None else None,
+        })
+    return {
+        "matched": True,
+        "has_stats": True,
+        "match": {"date": f"{match[0].isoformat()}Z" if match and match[0] else None,
+                  "home": match[1] if match else None, "away": match[2] if match else None,
+                  "score": match[3] if match else None},
+        "groups": [{"group": g, "stats": groups[g]} for g in sorted(groups, key=lambda g: _PM_GROUP_ORDER.index(g) if g in _PM_GROUP_ORDER else 99)],
         "shots": to_records(shots),
     }

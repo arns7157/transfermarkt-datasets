@@ -1,12 +1,12 @@
 import { TrendingUp } from "lucide-react";
+import LevelBadge from "../components/LevelBadge";
+import PlayerClubCell from "../components/PlayerClubCell";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { getPotentialCandidates, type PotentialCandidate, type SharedPlayerFilters } from "../api";
 import { PlayerFilterChips, PlayerFilterControls } from "../components/PlayerFilterBar";
 import ExportButton from "../components/ExportButton";
 import { playerColumns } from "../exportColumns";
 import { AvailabilityIcon } from "../components/AvailabilityBadge";
-import ClubLabel from "../components/ClubLabel";
-import CompetitionLabel from "../components/CompetitionLabel";
 import { NationalityLink, PlayerLink } from "../components/EntityLinks";
 import FilterPopover from "../components/FilterPopover";
 import { MatchesCell, PositionCell } from "../components/PositionBadge";
@@ -50,6 +50,7 @@ const SORT_KEYS: SortKeys<PotentialCandidate> = {
   goals: (c) => c.first_goals,
   assists: (c) => c.first_assists,
   value: (c) => c.market_value_in_eur,
+  level: (c) => c.level_rating ?? null,
 };
 
 function Slider({
@@ -149,8 +150,12 @@ export default function PotentialPage() {
         : tab === "broke"
           ? candidates.filter((c) => c.just_broke_through)
           : tab === "minutes"
-            ? candidates.filter((c) => c.minutes_trend > 10).sort((a, b) => b.minutes_trend - a.minutes_trend)
-            : candidates.filter((c) => c.scoring_trend > 0).sort((a, b) => b.scoring_trend - a.scoring_trend),
+            ? candidates
+                .filter((c) => c.minutes_trend > 10)
+                .sort((a, b) => b.minutes_trend * (b.level_factor ?? 1) - a.minutes_trend * (a.level_factor ?? 1))
+            : candidates
+                .filter((c) => c.scoring_trend > 0)
+                .sort((a, b) => b.scoring_trend * (b.level_factor ?? 1) - a.scoring_trend * (a.level_factor ?? 1)),
     [candidates, tab],
   );
 
@@ -231,6 +236,7 @@ export default function PotentialPage() {
             { header: "Wedstrijden elders", value: (c) => c.first_other_matches },
             { header: "Net doorgebroken", value: (c) => (c.just_broke_through ? "ja" : "") },
             { header: "Extra min./wed. (trend)", value: (c) => Math.round(c.minutes_trend) },
+            { header: "Niveau competitie (Opta)", value: (c) => c.level_rating ?? "" },
           ])}
         />
       </div>
@@ -254,6 +260,12 @@ export default function PotentialPage() {
         <div className="empty-state">Geen spelers gevonden die aan deze criteria voldoen.</div>
       ) : (
         <>
+          <p className="muted" style={{ fontSize: "0.8rem", margin: "0 0 8px" }}>
+            <strong>Wed., Gem. min., G en A gelden enkel voor de laatste {recentDays} dagen</strong> (zonder jeugd en
+            nationale ploeg, die staan als "+n") - zo vallen spelers op die nu doorbreken. De spelerspagina toont het volledige seizoen.
+            De volgorde houdt rekening met het <strong>niveau van de competitie</strong> (Opta Power Rankings): doorbreken in
+            1e klasse weegt zwaarder dan in 2e klasse.
+          </p>
           <StickyTable>
             <table className="data compact potential-table">
               <thead>
@@ -267,9 +279,10 @@ export default function PotentialPage() {
                   ])}
                   {header("Nationaliteit", "country")}
                   {header("Club / competitie", "club", false, "Sorteer op club")}
+                  {header("Niveau", "level", true, "Sterkte van de competitie volgens de Opta Power Rankings (0-100); telt mee in de volgorde")}
                   {header("Contract", "contract", false, "Sorteer op contracteinde (eerst aflopend contract)")}
                   {header("Wed.", "matches", true, `Wedstrijden met speeltijd, laatste ${recentDays} dagen`)}
-                  {header("Min.", "minutes", true, `Gemiddelde speelminuten per wedstrijd, laatste ${recentDays} dagen`)}
+                  {header("Gem. min.", "minutes", true, `Gemiddelde speelminuten per wedstrijd, laatste ${recentDays} dagen`)}
                   {header("G", "goals", true, `Goals, laatste ${recentDays} dagen`)}
                   {header("A", "assists", true, `Assists, laatste ${recentDays} dagen`)}
                   {header("Waarde", "value", true)}
@@ -311,41 +324,25 @@ export default function PotentialPage() {
                       </NationalityLink>
                     </td>
                     <td>
-                      <ClubLabel
+                      <PlayerClubCell
                         name={c.current_club_name}
                         crestUrl={c.current_club_crest_url}
                         clubId={c.current_club_id}
                         loan={c}
                         playing={c}
+                        competition={{
+                          id: c.competition_id,
+                          name: c.competition_name ?? c.competition_display,
+                          flagUrl: c.competition_flag_url,
+                          country: c.competition_country,
+                          tier: c.competition_tier,
+                          levelRating: c.level_rating,
+                          levelRank: c.level_rank,
+                        }}
                       />
-                      <div className="club-competition">
-                        {c.playing_competition_name ? (
-                          // Speelt elders (B-ploeg e.d.): de competitie waar hij echt speelt.
-                          <CompetitionLabel
-                            name={c.playing_competition_name}
-                            logoUrl={c.playing_competition_logo_url}
-                            flagUrl={c.playing_competition_flag_url}
-                            country={c.playing_competition_country}
-                            link={{ competitionId: c.playing_competition_id }}
-                            suffix={
-                              c.playing_competition_tier && (
-                                <span className="muted potential-tier"> · {c.playing_competition_tier}</span>
-                              )
-                            }
-                          />
-                        ) : (
-                          <CompetitionLabel
-                            name={c.competition_name ?? c.competition_display}
-                            logoUrl={c.competition_logo_url}
-                            flagUrl={c.competition_flag_url}
-                            country={c.competition_country}
-                            link={{ competitionId: c.competition_id }}
-                            suffix={
-                              c.competition_tier && <span className="muted potential-tier"> · {c.competition_tier}</span>
-                            }
-                          />
-                        )}
-                      </div>
+                    </td>
+                    <td className="num">
+                      <LevelBadge level={c} />
                     </td>
                     <td className="muted" title={formatDate(c.contract_expiration_date)}>
                       {formatContract(c.contract_expiration_date)}
@@ -368,7 +365,7 @@ export default function PotentialPage() {
                     </td>
                   </tr>
                   {expanded.has(c.player_id) && (
-                    <TeamBreakdownRow playerId={c.player_id} days={recentDays} colSpan={12} />
+                    <TeamBreakdownRow playerId={c.player_id} days={recentDays} colSpan={13} />
                   )}
                   </Fragment>
                 ))}

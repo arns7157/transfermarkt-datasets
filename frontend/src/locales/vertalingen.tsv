@@ -1,0 +1,1211 @@
+' gespeeld	' joués	' played
++{0} wedstrijd{1} buiten het eerste elftal (B-ploeg, jeugd, interlands) - klik voor alle ploegen en competities	+{0} match(s) hors équipe première (équipe B, jeunes, sélections) - cliquez pour toutes les équipes et compétitions	+{0} match{1} outside the first team (B team, youth, internationals) - click for all teams and competitions
+- hoofdpositie volgens Transfermarkt	- poste principal selon Transfermarkt	- main position according to Transfermarkt
+- niet gespeeld	- pas joué	- did not play
+- {0} clubs	- {0} clubs	- {0} clubs
+- {0}x in de basis ({1}%)	- {0}x titulaire ({1}%)	- {0}x in the starting XI ({1}%)
+. Lager is hier beter.	. Ici, plus bas est meilleur.	. Lower is better here.
+. Lager is hier beter: weinig = groen.	. Ici, plus bas est meilleur : peu = vert.	. Lower is better here: few = green.
+. Weegfactor {0}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau 85.	. Coefficient {0} : une performance ici compte autant de fois par rapport à une compétition de niveau 85.	. Weight {0}: a performance here counts this many times compared with a level-85 competition.
+loopt af: hij keert terug naar {0} (geen vrije speler).	se termine : il retourne à {0} (pas libre).	ends: he returns to {0} (not a free agent).
+{0} spelers over alle gevolgde competities	{0} joueurs dans toutes les compétitions suivies	{0} players across all tracked competitions
+ACFF (Wallonië-Brussel)	ACFF (Wallonie-Bruxelles)	ACFF (Wallonia-Brussels)
+API-fout ({0}) bij {1}	Erreur API ({0}) pour {1}	API error ({0}) for {1}
+Aangevuld uit FotMob (ontbreekt bij Transfermarkt)	Complété depuis FotMob (absent chez Transfermarkt)	Filled in from FotMob (missing on Transfermarkt)
+Aantal jeugdploegen	Nombre d'équipes de jeunes	Number of youth teams
+Aantal ploegen in de club	Nombre d'équipes du club	Number of teams in the club
+Aantal spelers in de selectie	Nombre de joueurs dans l'effectif	Number of players in the squad
+Aantal sprints	Nombre de sprints	Number of sprints
+Aantal vrouwenploegen	Nombre d'équipes féminines	Number of women's teams
+Aanv. middenv.	Milieu off.	Att. midfield
+Aanval	Attaque	Attack
+Aanvallende middenvelder	Milieu offensif	Attacking midfielder
+Aanvaller	Attaquant	Forward
+Acties als sweeper-keeper	Actions de gardien libéro	Sweeper-keeper actions
+Actieve filters:	Filtres actifs :	Active filters:
+Adductorenblessure	Blessure aux adducteurs	Adductor injury
+Adres	Adresse	Address
+Afgelegde afstand	Distance parcourue	Distance covered
+Aflopende contracten	Contrats expirants	Expiring contracts
+Aflopende contracten en de grootste stijgers en dalers in marktwaarde.	Contrats expirants et plus fortes hausses et baisses de valeur marchande.	Expiring contracts and the biggest market value risers and fallers.
+Afwezig	Absent	Absent
+Al zijn cijfers uit deze wedstrijd	Toutes ses statistiques de ce match	All his stats from this match
+Alle	Tous	All
+Alle clubs met hun stand, vorm, resultaten en marktwaarde	Tous les clubs avec leur classement, forme, résultats et valeur marchande	All clubs with their standing, form, results and market value
+Alle competities	Toutes les compétitions	All competitions
+Alle competities {0}	Toutes les compétitions {0}	All competitions {0}
+Alle gevolgde competities: waarde, niveau, leider en de duurste club. Klik door voor stand, topspelers en wedstrijden.	Toutes les compétitions suivies : valeur, niveau, leader et club le plus cher. Cliquez pour le classement, les meilleurs joueurs et les matchs.	All tracked competitions: value, level, leader and most valuable club. Click through for standings, top players and matches.
+Alle landen	Tous les pays	All countries
+Alle leeftijden	Tous les âges	All ages
+Alle niveaus	Tous les niveaux	All levels
+Alle ploegen	Toutes les équipes	All teams
+Alle provincies	Toutes les provinces	All provinces
+Alle reeksen	Toutes les séries	All divisions
+Alle regio's	Toutes les régions	All regions
+Alle rollen	Tous les rôles	All roles
+Alle seizoensstatistieken	Toutes les statistiques de la saison	All season stats
+Alle spelers	Tous les joueurs	All players
+Alle spelers met nationaliteit {0}	Tous les joueurs de nationalité {0}	All players with nationality {0}
+Alle teamstatistieken - scroll in een kaart voor alle clubs.	Toutes les statistiques d'équipe - faites défiler une carte pour tous les clubs.	All team stats - scroll within a card for all clubs.
+Alle wedstrijden met speeltijd sinds	Tous les matchs avec temps de jeu depuis	All matches with playing time since
+Alles	Tout	All
+Alles (	Tout (	All (
+Alles wissen	Tout effacer	Clear all
+Amateur België	Amateur Belgique	Belgian amateur
+Amateurvoetbal	Football amateur	Amateur football
+Amateurvoetbal België	Football amateur belge	Belgian amateur football
+Ander lichaamsdeel	Autre partie du corps	Other body part
+Andere ploegen van de club	Autres équipes du club	Other teams of the club
+Antwerpen	Anvers	Antwerp
+Assist	Passe décisive	Assist
+Assists	Passes décisives	Assists
+Assists dit seizoen	Passes décisives cette saison	Assists this season
+Assists eerste elftal dit seizoen	Passes décisives en équipe première cette saison	First-team assists this season
+Assists, laatste {0} dagen	Passes décisives, {0} derniers jours	Assists, last {0} days
+B-ploeg / andere club	Équipe B / autre club	B team / other club
+Bal verloren onder druk	Ballon perdu sous pression	Dispossessed
+Balbezit	Possession	Possession
+Balbezit %	Possession %	Possession %
+Balbezit (%)	Possession (%)	Possession (%)
+Balbezit en opbouw	Possession et construction	Possession and build-up
+Balbezit gewonnen in het laatste derde	Ballons récupérés dans le dernier tiers	Possession won in the final third
+Balcontacten	Touches de balle	Touches
+Balcontacten in de zestien	Touches dans la surface	Touches in the box
+Balcontacten in de 16	Touches dans la surface	Touches in the box
+Balcontacten in strafschopgebied	Touches dans la surface de réparation	Touches in the penalty area
+Balveroveringen	Récupérations	Recoveries
+Bank	Banc	Bench
+Bank:	Banc :	Bench:
+Basis	Titulaire	Starter
+Basishouding	Position de base	Base stance
+Basisplaatsen	Titularisations	Starts
+Basisplaatsen volgens de FotMob-opstellingen ({0} wedstrijden)	Titularisations selon les compositions FotMob ({0} matchs)	Starts according to FotMob line-ups ({0} matches)
+Bedrag	Montant	Amount
+Begint te scoren	Commence à marquer	Starting to score
+Beide	Les deux	Both
+Bekers	Coupes	Cups
+Bekijk de wedstrijd	Voir le match	View the match
+Belgisch amateurvoetbal	Football amateur belge	Belgian amateur football
+Beschikbaarheid	Disponibilité	Availability
+Beste in competitie	Meilleur de la compétition	Best in competition
+Beter dan of gelijk aan	Meilleur ou égal à	Better than or equal to
+Bezig...	En cours...	Working...
+Bij club sinds	Au club depuis	At club since
+Bij gehuurde spelers is het 'contract' enkel het einde van de huur: ze keren terug naar hun moederclub. Standaard verborgen.	Pour les joueurs prêtés, le « contrat » n'est que la fin du prêt : ils retournent à leur club d'origine. Masqué par défaut.	For loaned players the 'contract' is only the end of the loan: they return to their parent club. Hidden by default.
+Binnen hoeveel maanden	Dans combien de mois	Within how many months
+Biografie	Biographie	Biography
+Blad1	Feuille1	Sheet1
+Blessure	Blessure	Injury
+Blessurekalender	Calendrier des blessures	Injury calendar
+Blessures	Blessures	Injuries
+Blessures als grafiek of tabel	Blessures en graphique ou en tableau	Injuries as chart or table
+Bron	Source	Source
+Bron marktwaarde	Source valeur marchande	Market value source
+Bron:	Source :	Source:
+Bron: FotMob	Source : FotMob	Source: FotMob
+Bron: Transfermarkt (niet in de FotMob-data)	Source : Transfermarkt (absent des données FotMob)	Source: Transfermarkt (not in the FotMob data)
+Brussel	Bruxelles	Brussels
+Buitenl.	Étr.	Foreign
+Buitenlanders %	Étrangers %	Foreigners %
+Buitenlanders / internationals	Étrangers / internationaux	Foreigners / internationals
+Buitenspel	Hors-jeu	Offside
+Capaciteit	Capacité	Capacity
+Centr. middenv.	Milieu central	Centr. midfield
+Centr. verd.	Déf. central	Centre-back
+Centrale middenvelder	Milieu central	Central midfielder
+Centrale verdediger	Défenseur central	Centre-back
+Cijfer	Note	Rating
+Cijfer en percentiel van de FotMob-spelerspagina (	Note et percentile de la page joueur FotMob (	Rating and percentile from the FotMob player page (
+Cijfer {0}	Note {0}	Rating {0}
+Cijfers laden...	Chargement des statistiques...	Loading stats...
+Clean sheet (geen tegendoelpunt)	Clean sheet (aucun but encaissé)	Clean sheet (no goals conceded)
+Clearance met het hoofd	Dégagement de la tête	Headed clearance
+Clearance van de lijn	Sauvetage sur la ligne	Clearance off the line
+Club / competitie	Club / compétition	Club / competition
+Club en selectie op basis van FotMob (spelers uit de opstellingen, marktwaarden zijn schattingen van FotMob). Stadion, transfers en contracten volgen zodra de Transfermarkt-data voor deze competitie binnen is.	Club et effectif basés sur FotMob (joueurs issus des compositions, valeurs marchandes estimées par FotMob). Stade, transferts et contrats suivront dès que les données Transfermarkt de cette compétition seront disponibles.	Club and squad based on FotMob (players from the line-ups, market values are FotMob estimates). Stadium, transfers and contracts follow once the Transfermarkt data for this competition is in.
+Clublogo = moment van transfer: beweeg erover voor het transferbedrag, klik voor de club	Logo du club = moment du transfert : survolez pour le montant, cliquez pour le club	Club crest = moment of transfer: hover for the fee, click for the club
+Clubs / gem. leeftijd	Clubs / âge moy.	Clubs / avg. age
+Clubs in competitie	Clubs dans la compétition	Clubs in competition
+Competitie	Compétition	Competition
+Competitie voor alle FotMob-statistieken	Compétition pour toutes les statistiques FotMob	Competition for all FotMob stats
+Competitie: {0}	Compétition : {0}	Competition: {0}
+Competitiefase	Phase de compétition	Competition stage
+Competitiepagina	Page de la compétition	Competition page
+Competities	Compétitions	Competitions
+Conditie	Condition physique	Fitness
+Contract loopt tot (exacte datum) - sorteer op contracteinde	Contrat jusqu'au (date exacte) - trier par fin de contrat	Contract runs until (exact date) - sort by contract end
+Contract tot	Contrat jusqu'au	Contract until
+Coronavirus	Coronavirus	Coronavirus
+Daarna terug naar {0}	Ensuite retour à {0}	Then back to {0}
+Daarvoor:	Avant :	Before that:
+Dagen	Jours	Days
+Dagen afwezig	Jours d'absence	Days out
+Dagen afwezig per seizoen	Jours d'absence par saison	Days out per season
+Daler	En baisse	Faller
+Data	Données	Data
+Datum	Date	Date
+Datum nu	Date actuelle	Date now
+Datum onbekend	Date inconnue	Date unknown
+Datum toen	Date alors	Date then
+De balk toont de plaats t.o.v. de {0} keepers met minstens 3 wedstrijden in {1}: groen = bij de besten, rood = bij de slechtsten. Beweeg over een statistiek voor details.	La barre montre le rang par rapport aux {0} gardiens avec au moins 3 matchs en {1} : vert = parmi les meilleurs, rouge = parmi les moins bons. Survolez une statistique pour les détails.	The bar shows the rank among the {0} goalkeepers with at least 3 matches in {1}: green = among the best, red = among the worst. Hover over a stat for details.
+De club speelde dat seizoen niet in de nationale amateurreeksen: provinciaal of prof	Le club ne jouait pas en séries nationales amateurs cette saison-là : provincial ou pro	The club did not play in the national amateur divisions that season: provincial or pro
+De laatste maanden de meeste speelminuten bij deze club	Le plus de minutes jouées ces derniers mois dans ce club	Most minutes played for this club in recent months
+De laatste maanden de meeste speelminuten bij deze ploeg	Le plus de minutes jouées ces derniers mois dans cette équipe	Most minutes played for this team in recent months
+Debuut hoogste klasse	Débuts en première division	Top-flight debut
+Deel van alle minuten die zijn ploeg speelde	Part de toutes les minutes jouées par son équipe	Share of all minutes his team played
+Defensieve acties	Actions défensives	Defensive actions
+Details	Détails	Details
+Deze lijst (met filters en sortering) als Excel (.xlsx)	Cette liste (avec filtres et tri) en Excel (.xlsx)	This list (with filters and sorting) as Excel (.xlsx)
+Dijbeenproblemen	Problèmes à la cuisse	Thigh problems
+Discipline	Discipline	Discipline
+Disciplines	Disciplines	Disciplines
+Dit seizoen	Cette saison	This season
+Dit seizoen (	Cette saison (	This season (
+Doelman	Gardien	Goalkeeper
+Doelman (	Gardien (	Goalkeeper (
+Doelman (wedstr.)	Gardien (matchs)	Goalkeeper (matches)
+Doelmannen	Gardiens	Goalkeepers
+Doelp.	Buts	Goals
+Doelpunt	But	Goal
+Doelpunt tegen	But encaissé	Goal against
+Doelpunten	Buts	Goals
+Doelpunten per 90 minuten (vanaf 270 minuten)	Buts par 90 minutes (à partir de 270 minutes)	Goals per 90 minutes (from 270 minutes)
+Doelpunten voor - tegen	Buts pour - contre	Goals for - against
+Doelpunten voorkomen	Buts évités	Goals prevented
+Doelsaldo	Différence de buts	Goal difference
+Doorzoek alle spelers uit Transfermarkt en FotMob	Recherchez tous les joueurs de Transfermarkt et FotMob	Search all players from Transfermarkt and FotMob
+Download alle teamstatistieken als Excel: clubs in de rijen, statistieken in de kolommen	Téléchargez toutes les statistiques d'équipe en Excel : clubs en lignes, statistiques en colonnes	Download all team stats as Excel: clubs in rows, stats in columns
+Download alle {0} spelers met deze filters als Excel (.xlsx)	Téléchargez les {0} joueurs avec ces filtres en Excel (.xlsx)	Download all {0} players with these filters as Excel (.xlsx)
+Download {0} rijen als Excel-bestand (.xlsx)	Téléchargez {0} lignes en fichier Excel (.xlsx)	Download {0} rows as an Excel file (.xlsx)
+Download {0} spelers met deze filters als Excel (.xlsx)	Téléchargez {0} joueurs avec ces filtres en Excel (.xlsx)	Download {0} players with these filters as Excel (.xlsx)
+Duels gewonnen	Duels gagnés	Duels won
+Duels gewonnen %	Duels gagnés %	Duels won %
+Duels verloren	Duels perdus	Duels lost
+Duik hoog rechts	Plongeon haut à droite	Dive high right
+Duik laag links	Plongeon bas à gauche	Dive low left
+Duurste club	Club le plus cher	Most valuable club
+Eerste elftal	Équipe première	First team
+Eerste ploeg speelt in	L'équipe première joue en	First team plays in
+Eigen doelpunt	But contre son camp	Own goal
+Eigen goal	But contre son camp	Own goal
+Eigen helft	Propre moitié	Own half
+Eigen waarde	Valeur propre	Own value
+Eigenschappen van speler	Caractéristiques du joueur	Player attributes
+Einddatum huur onbekend	Date de fin de prêt inconnue	Loan end date unknown
+Einde	Fin	End
+Einde contract	Fin de contrat	Contract end
+Einde huur	Fin de prêt	Loan end
+Einde ·	Fin ·	End ·
+Elk aantal minuten	Tout nombre de minutes	Any number of minutes
+Elk jeugdlabel	Tout label jeunes	Any youth label
+Enkel eerste ploegen	Uniquement les équipes premières	First teams only
+Enkel op naam gekoppeld aan Transfermarkt - niet zeker	Lié à Transfermarkt uniquement par le nom - incertain	Linked to Transfermarkt by name only - not certain
+Enkelblessure	Blessure à la cheville	Ankle injury
+Enkelproblemen	Problèmes de cheville	Ankle problems
+Fantasypunten	Points fantasy	Fantasy points
+Filter {0} verwijderen	Supprimer le filtre {0}	Remove filter {0}
+Finale	Finale	Final
+FotMob heeft voor deze competitie enkel basisstatistieken (minuten, goals, kaarten) - te weinig voor een percentielvergelijking.	FotMob n'a que des statistiques de base pour cette compétition (minutes, buts, cartons) - trop peu pour une comparaison en percentiles.	FotMob only has basic stats for this competition (minutes, goals, cards) - too few for a percentile comparison.
+FotMob-rapportcijfer	Note FotMob	FotMob rating
+FotMob-statistieken	Statistiques FotMob	FotMob stats
+Fout leidde tot goal	Erreur ayant mené à un but	Error led to goal
+Fout leidde tot schot	Erreur ayant mené à un tir	Error led to shot
+Fysiek	Physique	Physical
+G+A gew.	B+PD pond.	G+A weighted
+G+A gewogen	B+PD pondérés	G+A weighted
+G-voetbal	Football G	G-football
+Geblesseerd	Blessé	Injured
+Geblesseerd (soort blessure onbekend)	Blessé (type de blessure inconnu)	Injured (type of injury unknown)
+Geblesseerd: {0}	Blessé : {0}	Injured: {0}
+Geblokte schoten	Tirs contrés	Blocked shots
+Geboortedatum	Date de naissance	Date of birth
+Geboortedatum zeker	Date de naissance certaine	Date of birth certain
+Geboorteplaats	Lieu de naissance	Place of birth
+Geboren {0} (Transfermarkt{1})	Né le {0} (Transfermarkt{1})	Born {0} (Transfermarkt{1})
+Gebroken been	Jambe cassée	Broken leg
+Gebroken neus	Nez cassé	Broken nose
+Gebroken sleutelbeen	Clavicule cassée	Broken collarbone
+Gebroken teen	Orteil fracturé	Fractured toe
+Gebroken voet	Pied cassé	Broken foot
+Gebruikte spelers	Joueurs utilisés	Players used
+Geel	Jaune	Yellow
+Geen FotMob-cijfers voor deze speler in deze wedstrijd.	Pas de statistiques FotMob pour ce joueur dans ce match.	No FotMob stats for this player in this match.
+Geen FotMob-data: speler heeft geen huidige club.	Pas de données FotMob : le joueur n'a pas de club actuel.	No FotMob data: player has no current club.
+Geen FotMob-gegevens (stand, wedstrijden) voor deze club.	Pas de données FotMob (classement, matchs) pour ce club.	No FotMob data (standings, matches) for this club.
+Geen FotMob-gegevens (stand, wedstrijden) voor deze competitie.	Pas de données FotMob (classement, matchs) pour cette compétition.	No FotMob data (standings, matches) for this competition.
+Geen FotMob-koppeling voor deze speler: alle wedstrijden komen uit	Pas de lien FotMob pour ce joueur : tous les matchs proviennent de	No FotMob link for this player: all matches come from
+Geen FotMob-koppeling: enkel de hoofdpositie volgens Transfermarkt	Pas de lien FotMob : uniquement le poste principal selon Transfermarkt	No FotMob link: only the main position according to Transfermarkt
+Geen Opta-cijfer voor deze competitie	Pas d'indice Opta pour cette compétition	No Opta rating for this competition
+Geen blessures	Aucune blessure	No injuries
+Geen clubs gevonden voor deze filters.	Aucun club trouvé pour ces filtres.	No clubs found for these filters.
+Geen competities gevonden.	Aucune compétition trouvée.	No competitions found.
+Geen competities voor deze filters.	Aucune compétition pour ces filtres.	No competitions for these filters.
+Geen data.	Pas de données.	No data.
+Geen komende wedstrijden.	Aucun match à venir.	No upcoming matches.
+Geen marktwaarde-historiek beschikbaar voor deze spelers.	Pas d'historique de valeur marchande pour ces joueurs.	No market value history available for these players.
+Geen momentum-data beschikbaar.	Pas de données de momentum.	No momentum data available.
+Geen onderliggende gegevens beschikbaar.	Pas de données sous-jacentes disponibles.	No underlying data available.
+Geen ploegen voor deze filters.	Aucune équipe pour ces filtres.	No teams for these filters.
+Geen schoten op doel	Aucun tir cadré	No shots on target
+Geen shotmap beschikbaar voor deze wedstrijd.	Pas de carte des tirs pour ce match.	No shot map available for this match.
+Geen spelers gevonden binnen deze periode.	Aucun joueur trouvé sur cette période.	No players found in this period.
+Geen spelers gevonden die aan deze criteria voldoen.	Aucun joueur ne correspond à ces critères.	No players found matching these criteria.
+Geen spelers gevonden voor deze filters.	Aucun joueur trouvé pour ces filtres.	No players found for these filters.
+Geen spelers voor deze filters.	Aucun joueur pour ces filtres.	No players for these filters.
+Geen spelersstatistieken voor deze competitie.	Pas de statistiques de joueurs pour cette compétition.	No player stats for this competition.
+Geen stand beschikbaar.	Pas de classement disponible.	No standings available.
+Geen teamstatistieken voor deze competitie.	Pas de statistiques d'équipe pour cette compétition.	No team stats for this competition.
+Geen tegendoelpunt, minstens {0} minuten gespeeld	Aucun but encaissé, au moins {0} minutes jouées	No goals conceded, at least {0} minutes played
+Teamstatistieken	Statistiques d'équipe	Team stats
+Sterkst in	Points forts	Strongest in
+Zwakst in	Points faibles	Weakest in
+Stilstaande fasen	Phases arrêtées	Set pieces
+Verdediging	Défense	Defence
+Overig	Autres	Other
+in	en	in
+plaats 1 = beste van de competitie	place 1 = meilleur de la compétition	1st = best in the competition
+{0}e van {1} in de competitie (1 = beste)	{0}e sur {1} dans la compétition (1 = meilleur)	{0} of {1} in the competition (1 = best)
+{0}e in het klassement	{0}e au classement	{0} in the standings
+{0}e	{0}e	#{0}
+Taal	Langue	Language
+Geen tegendoelpunten	Aucun but encaissé	No goals conceded
+Geen transfers in onze data (mogelijk nog niet opgehaald van Transfermarkt).	Aucun transfert dans nos données (peut-être pas encore récupéré de Transfermarkt).	No transfers in our data (possibly not yet fetched from Transfermarkt).
+Geen transfers van Transfermarkt voor deze speler: loopbaan volgens zijn FotMob-pagina	Aucun transfert Transfermarkt pour ce joueur : carrière selon sa page FotMob	No Transfermarkt transfers for this player: career according to his FotMob page
+Geen wedstrijddetail beschikbaar voor deze wedstrijd.	Pas de détail disponible pour ce match.	No match detail available for this match.
+Geen wedstrijddetails beschikbaar (nog niet gespeeld, of FotMob heeft er geen).	Pas de détails du match (pas encore joué, ou FotMob n'en a pas).	No match details available (not played yet, or FotMob has none).
+Geen wedstrijden met speeltijd sinds	Aucun match avec temps de jeu depuis	No matches with playing time since
+Geen wedstrijden.	Aucun match.	No matches.
+Geen wedstrijdgegevens beschikbaar voor deze speler.	Pas de données de match pour ce joueur.	No match data available for this player.
+Geen wedstrijdstatistieken beschikbaar.	Pas de statistiques de match disponibles.	No match stats available.
+Geen wedstrijdverloop beschikbaar.	Pas de déroulement du match disponible.	No match timeline available.
+Gefouleerd	Fautes subies	Fouled
+Gehuurd van	Prêté par	On loan from
+Gekneusde knie	Genou contusionné	Bruised knee
+Gekocht van	Acheté à	Bought from
+Gele kaart	Carton jaune	Yellow card
+Gele kaarten	Cartons jaunes	Yellow cards
+Gelijk	Nul	Draw
+Gem. cijfer	Note moy.	Avg. rating
+Gem. leeftijd	Âge moy.	Avg. age
+Gem. lft.	Âge moy.	Avg. age
+Gem. min.	Min. moy.	Avg. min.
+Gem. per club (€)	Moy. par club (€)	Avg. per club (€)
+Gem. toeschouwers thuis	Affluence moy. à domicile	Avg. home attendance
+Gem./club	Moy./club	Avg./club
+Gemeente	Commune	Municipality
+Gemiddeld meer minuten per wedstrijd dan eerder dit seizoen	En moyenne plus de minutes par match que plus tôt cette saison	On average more minutes per match than earlier this season
+Gemiddeld per club	Moyenne par club	Average per club
+Gemiddeld rapportcijfer	Note moyenne	Average rating
+Gemiddelde leeftijd	Âge moyen	Average age
+Gemiddelde marktwaarde per club	Valeur marchande moyenne par club	Average market value per club
+Gemiddelde speelminuten per wedstrijd, laatste {0} dagen	Minutes moyennes par match, {0} derniers jours	Average minutes per match, last {0} days
+Gemiste penalty	Penalty manqué	Missed penalty
+Gemiste wedstr.	Matchs manqués	Missed matches
+Gemiste wedstrijden	Matchs manqués	Missed matches
+Gepasseerd	Dribblé	Dribbled past
+Gered	Arrêté	Saved
+Gered door de keeper	Arrêté par le gardien	Saved by the keeper
+Gescheurde achillespees	Rupture du tendon d'Achille	Achilles tendon rupture
+Gescheurde band	Ligament déchiré	Torn ligament
+Gescheurde kruisband	Rupture des ligaments croisés	Cruciate ligament tear
+Geschorst	Suspendu	Suspended
+Geslaagde dribbels	Dribbles réussis	Successful dribbles
+Geslaagde dribbels %	Dribbles réussis %	Successful dribbles %
+Geslaagde lange ballen	Longs ballons réussis	Accurate long balls
+Geslaagde passes	Passes réussies	Accurate passes
+Geslaagde voorzetten	Centres réussis	Accurate crosses
+Gesorteerd op:	Trié par :	Sorted by:
+Gespeeld	Joués	Played
+Gespeeld (basis + ingevallen)	Joués (titulaire + remplaçant entré)	Played (started + came on)
+Gespeelde competitiewedstrijden	Matchs de championnat joués	League matches played
+Gest.	Arr.	Abd.
+Gestopte penalty's	Penalties arrêtés	Penalties saved
+Getuigschrift van deelname	Certificat de participation	Certificate of participation
+Gewisseld in minuut {0}	Remplacé à la {0}e minute	Substituted in minute {0}
+Gewonnen	Gagné	Won
+Gewonnen: {0}	Gagné : {0}	Won: {0}
+Goals + assists, gewogen naar het niveau van de competitie: 10 goals in 2e klasse tellen minder dan 10 in 1e klasse	Buts + passes décisives, pondérés selon le niveau de la compétition : 10 buts en D2 comptent moins que 10 en D1	Goals + assists, weighted by competition level: 10 goals in the 2nd tier count less than 10 in the top tier
+Goals dit seizoen	Buts cette saison	Goals this season
+Goals eerste elftal dit seizoen	Buts en équipe première cette saison	First-team goals this season
+Goals per wedstrijd	Buts par match	Goals per match
+Goals voorkomen	Buts évités	Goals prevented
+Goals voorkomen /90	Buts évités /90	Goals prevented /90
+Goals, laatste {0} dagen	Buts, {0} derniers jours	Goals, last {0} days
+Grafiek	Graphique	Chart
+Griep	Grippe	Flu
+Groen	Vert	Green
+Groep	Groupe	Group
+Groepsfase	Phase de groupes	Group stage
+Grondduels gewonnen	Duels au sol gagnés	Ground duels won
+Grondduels gewonnen %	Duels au sol gagnés %	Ground duels won %
+Grootste dalers	Plus fortes baisses	Biggest fallers
+Grootste stijgers	Plus fortes hausses	Biggest risers
+Grote kansen	Grosses occasions	Big chances
+Grote kansen gecreëerd	Grosses occasions créées	Big chances created
+Grote kansen gemist	Grosses occasions manquées	Big chances missed
+Gemiste grote kansen	Grosses occasions manquées	Big chances missed
+Half	Mi-temps	Half
+Halve finales	Demi-finales	Semi-finals
+Hamstringblessure	Blessure aux ischio-jambiers	Hamstring injury
+Hamstringproblemen	Problèmes aux ischio-jambiers	Hamstring problems
+Helft tegenstander	Moitié adverse	Opposition half
+Henegouwen	Hainaut	Hainaut
+Hersenschudding	Commotion cérébrale	Concussion
+Het staafdiagram laat zien hoe de speler zich verhoudt tot de andere	Le diagramme montre comment le joueur se situe par rapport aux autres	The bar chart shows how the player compares with the other
+Hoekschoppen	Corners	Corners
+Hoge bal gevangen	Ballon aérien capté	High claim
+Hoge ballen /90	Ballons aériens /90	High claims /90
+Hoogste waarde	Valeur la plus élevée	Highest value
+Huidige marktwaarde	Valeur marchande actuelle	Current market value
+Huur	Prêt	Loan
+Huur (zonder vergoeding)	Prêt (sans indemnité)	Loan (no fee)
+Huur tot	Prêt jusqu'au	Loan until
+Huurvergoeding {0}	Indemnité de prêt {0}	Loan fee {0}
+In / uit	Entrée / sortie	In / out
+In euro	En euros	In euros
+In procent	En pourcentage	In percent
+In {0}'	Entré {0}'	On {0}'
+Ingevallen	Entré en jeu	Came on
+Ingevallen in minuut {0}	Entré à la {0}e minute	Came on in minute {0}
+Ingooien	Rentrées de touche	Throw-ins
+Internationaal	International	International
+Internationals	Internationaux	Internationals
+Invaller	Remplaçant	Substitute
+Inworpen	Rentrées de touche	Throw-ins
+Jeugd	Jeunes	Youth
+Jeugdlabel	Label jeunes	Youth label
+Jeugdlabel:	Label jeunes :	Youth label:
+Jeugdlabel: {0}	Label jeunes : {0}	Youth label: {0}
+Jeugdploegen	Équipes de jeunes	Youth teams
+Joggen	Jogging	Jogging
+Jonge spelers die net doorbreken: meer speelminuten krijgen, of beginnen te scoren, vergeleken met eerder dit seizoen.	Jeunes joueurs qui percent : plus de temps de jeu, ou commencent à marquer, par rapport à plus tôt cette saison.	Young players breaking through: getting more minutes, or starting to score, compared with earlier this season.
+Kaarten	Cartons	Cards
+Kalender (	Calendrier (	Calendar (
+Kansen gecreëerd	Occasions créées	Chances created
+Kapitein	Capitaine	Captain
+Kapitein (	Capitaine (	Captain (
+Kapitein (wedstr.)	Capitaine (matchs)	Captain (matches)
+Kapiteins	Capitaines	Captains
+Keepen	Gardien de but	Goalkeeping
+Keeper	Gardien	Goalkeeper
+Keeper in het doel	Gardien dans le but	Goalkeeper in goal
+Kies een competitie of reeks voor alle uitslagen per speelronde	Choisissez une compétition ou une série pour tous les résultats par journée	Choose a competition or division for all results per matchday
+Kies minstens 2 spelers om te vergelijken.	Choisissez au moins 2 joueurs à comparer.	Choose at least 2 players to compare.
+Klassement	Classement	Standings
+Klik om de richting om te keren	Cliquez pour inverser l'ordre	Click to reverse the order
+Klik om ook hierop te sorteren	Cliquez pour trier aussi sur cette colonne	Click to also sort by this
+Klik op een wedstrijd voor statistieken, shotmap, momentum en opstellingen.	Cliquez sur un match pour les statistiques, la carte des tirs, le momentum et les compositions.	Click a match for stats, shot map, momentum and line-ups.
+Knieblessure	Blessure au genou	Knee injury
+Knieoperatie	Opération du genou	Knee surgery
+Knieproblemen	Problèmes de genou	Knee problems
+Komende wedstrijden	Matchs à venir	Upcoming matches
+Kopbal	Tête	Header
+Kuitblessure	Blessure au mollet	Calf injury
+Kuitproblemen	Problèmes au mollet	Calf problems
+Kwartfinales	Quarts de finale	Quarter-finals
+Laatste 5 wedstrijden (alle competities)	5 derniers matchs (toutes compétitions)	Last 5 matches (all competitions)
+Laatste contractverlenging	Dernière prolongation de contrat	Last contract extension
+Laatste dagen die als recent tellen	Derniers jours considérés comme récents	Last days counted as recent
+Laatste seizoen met wedstrijden	Dernière saison avec matchs	Last season with matches
+Laatste waarde op Transfermarkt{0}	Dernière valeur sur Transfermarkt{0}	Last value on Transfermarkt{0}
+Laatste wedstrijden	Derniers matchs	Recent matches
+Laatste {0} wedstrijden: {1}	{0} derniers matchs : {1}	Last {0} matches: {1}
+Laden...	Chargement...	Loading...
+Lager	Plus bas	Lower
+Land	Pays	Country
+Landen	Pays	Countries
+Landen gespeeld	Pays joués	Countries played
+Langer dan 4 weken	Plus de 4 semaines	Longer than 4 weeks
+Langste	Plus longue	Longest
+Leeftijd	Âge	Age
+Leeftijd (geboortedatum via Transfermarkt)	Âge (date de naissance via Transfermarkt)	Age (date of birth via Transfermarkt)
+Leider	Leader	Leader
+Leider: {0}	Leader : {0}	Leader: {0}
+Lengte	Taille	Height
+Lft.	Âge	Age
+Lichte tik	Légère contusion	Knock
+Liesblessure	Blessure à l'aine	Groin injury
+Liesproblemen	Problèmes à l'aine	Groin problems
+Lijst	Liste	List
+Limburg	Limbourg	Limburg
+Linie	Ligne	Line
+Linie-doorbrekende passes	Passes qui cassent les lignes	Line-breaking passes
+Linkermiddenvelder	Milieu gauche	Left midfielder
+Linkervoet	Pied gauche	Left foot
+Links	Gauche	Left
+Links midden	Milieu gauche	Left midfield
+Linksachter	Arrière gauche	Left-back
+Linksbuiten	Ailier gauche	Left winger
+Loopbaan	Carrière	Career
+Loopt af binnen	Expire dans	Expires within
+Lopen	Course	Running
+Luchtduels	Duels aériens	Aerial duels
+Luchtduels gewonnen	Duels aériens gagnés	Aerial duels won
+Luchtduels gewonnen %	Duels aériens gagnés %	Aerial duels won %
+Luik	Liège	Liège
+Luxemburg	Luxembourg	Luxembourg
+Maakte de {0}{1}	A marqué le {0}{1}	Scored the {0}{1}
+Marktwaarde	Valeur marchande	Market value
+Marktwaarde (€)	Valeur marchande (€)	Market value (€)
+Marktwaarde door de tijd	Valeur marchande au fil du temps	Market value over time
+Marktwaarde in miljoen euro	Valeur marchande en millions d'euros	Market value in million euros
+Marktwaarde op het vergelijkingsmoment	Valeur marchande au moment de comparaison	Market value at the comparison date
+Marktwaarde op {0}	Valeur marchande au {0}	Market value on {0}
+Marktwaarde van de selectie	Valeur marchande de l'effectif	Squad market value
+Marktwaarde-verloop	Évolution de la valeur marchande	Market value history
+Max. leeftijd	Âge max.	Max. age
+Maximale leeftijd	Âge maximal	Maximum age
+Mediaan	Médiane	Median
+Mediaan competitie	Médiane de la compétition	Competition median
+Mediaan keepers	Médiane des gardiens	Goalkeeper median
+Meer speeltijd	Plus de temps de jeu	More playing time
+Meer spelers laden	Charger plus de joueurs	Load more players
+Meer spelers laden ({0} van {1})	Charger plus de joueurs ({0} sur {1})	Load more players ({0} of {1})
+Meer spelers laden...	Chargement de joueurs...	Loading more players...
+Meest gespeelde formaties	Formations les plus utilisées	Most used formations
+Meniscusblessure	Blessure au ménisque	Meniscus injury
+Met jeugdlabel	Avec label jeunes	With youth label
+Middenvelder	Milieu de terrain	Midfielder
+Min. marktwaarde	Valeur marchande min.	Min. market value
+Min. recente wedstrijden	Min. matchs récents	Min. recent matches
+Min. waarde	Valeur min.	Min. value
+Min. waarde toen	Valeur min. alors	Min. value then
+Min. {0} minuten	Min. {0} minutes	Min. {0} minutes
+Min./wedstrijd	Min./match	Min./match
+Min/goal	Min/but	Min/goal
+Minimale marktwaarde	Valeur marchande minimale	Minimum market value
+Minimale marktwaarde toen	Valeur marchande minimale alors	Minimum market value then
+Minimale marktwaarde van de selectie	Valeur marchande minimale de l'effectif	Minimum squad market value
+Minimum aantal recente wedstrijden	Nombre minimum de matchs récents	Minimum number of recent matches
+Minuten	Minutes	Minutes
+Minuten gespeeld	Minutes jouées	Minutes played
+Minuten per doelpunt	Minutes par but	Minutes per goal
+Minuten per goal	Minutes par but	Minutes per goal
+Minuut {0}	Minute {0}	Minute {0}
+Moederclub:	Club d'origine :	Parent club:
+MyScout - naar Uitslagen	MyScout - vers les résultats	MyScout - to Results
+Na hoekschop	Sur corner	From corner
+Na inworp	Sur rentrée de touche	From throw-in
+Naam	Nom	Name
+Naam wissen	Effacer le nom	Clear name
+Naar	Vers	To
+Naast	À côté	Off target
+Namen	Namur	Namur
+Nationale ploeg	Équipe nationale	National team
+Nationaliteit	Nationalité	Nationality
+Nationaliteiten	Nationalités	Nationalities
+Nauwkeurige lange passes	Longues passes précises	Accurate long passes
+Nauwkeurige lange passes %	Longues passes précises %	Accurate long passes %
+Nauwkeurige passes	Passes précises	Accurate passes
+Nauwkeurige voorzetten	Centres précis	Accurate crosses
+Nauwkeurige voorzetten %	Centres précis %	Accurate crosses %
+Net doorgebroken	Vient de percer	Just broken through
+Niets gevonden	Rien trouvé	Nothing found
+Niets gevonden.	Rien trouvé.	Nothing found.
+Niveau	Niveau	Level
+Niveau {0}/100 volgens de Opta Power Rankings	Niveau {0}/100 selon les Opta Power Rankings	Level {0}/100 according to the Opta Power Rankings
+Niveaus in de club	Niveaux dans le club	Levels in the club
+Nog geen FotMob-wedstrijddata voor deze speler bij	Pas encore de données de match FotMob pour ce joueur chez	No FotMob match data yet for this player at
+Nog geen basisplaatsen in de FotMob-opstellingen	Pas encore de titularisation dans les compositions FotMob	No starts in the FotMob line-ups yet
+Nog geen wedstrijden voor deze reeks.	Pas encore de matchs pour cette série.	No matches for this division yet.
+Nog geen wedstrijdverslag beschikbaar.	Pas encore de feuille de match disponible.	No match report available yet.
+Nog niet opgehaald van Transfermarkt	Pas encore récupéré de Transfermarkt	Not yet fetched from Transfermarkt
+Nog te spelen	Restant à jouer	Still to play
+Nr.	N°	No.
+Nu	Maintenant	Now
+Onbekend	Inconnu	Unknown
+Onbekende blessure	Blessure inconnue	Unknown injury
+Onderscheppingen	Interceptions	Interceptions
+Ook einde huur	Aussi fin de prêt	Also loan end
+Ook gespeeld:	A aussi joué :	Also played:
+Oost-Vlaanderen	Flandre-Orientale	East Flanders
+Op basis van de transferhistorie, wedstrijdoptredens en de huidige club	Sur la base de l'historique des transferts, des apparitions et du club actuel	Based on transfer history, appearances and current club
+Op doel: {0}% van {1} schoten	Cadrés : {0}% de {1} tirs	On target: {0}% of {1} shots
+Open spel	Jeu ouvert	Open play
+Opgeteld over alle competities - kies bovenaan 1 competitie om de keeper te vergelijken met de andere keepers.	Cumulé sur toutes les compétitions - choisissez 1 compétition en haut pour comparer le gardien aux autres gardiens.	Summed over all competitions - pick 1 competition at the top to compare the goalkeeper with the other goalkeepers.
+Opgeteld over alle competities - kies bovenaan 1 competitie om de speler te vergelijken met zijn positiegenoten.	Cumulé sur toutes les compétitions - choisissez 1 compétition en haut pour comparer le joueur à ceux du même poste.	Summed over all competitions - pick 1 competition at the top to compare the player with others in his position.
+Opstelling {0}	Composition {0}	Line-up {0}
+Opstellingen	Compositions	Line-ups
+Overig	Autres	Other
+Overige	Autres	Other
+Overtredingen	Fautes	Fouls
+Overzicht	Aperçu	Overview
+Paal	Poteau	Post
+Paal/lat	Poteau/barre	Woodwork
+Paal/lat geraakt	Poteau/barre touché	Hit woodwork
+Passen	Passes	Passing
+Passes naar laatste derde	Passes vers le dernier tiers	Passes into final third
+Pauzeer animatie	Mettre l'animation en pause	Pause animation
+Peesontsteking	Tendinite	Inflamed tendon
+Per 90 minuten	Par 90 minutes	Per 90 minutes
+Per 90: gecorrigeerd voor speeltijd, dus eerlijk tegenover spelers met minder minuten.	Par 90 : corrigé pour le temps de jeu, donc équitable envers les joueurs avec moins de minutes.	Per 90: adjusted for playing time, so fair to players with fewer minutes.
+Percentage buitenlandse spelers	Pourcentage de joueurs étrangers	Percentage of foreign players
+Percentages en topsnelheid zijn in beide gelijk. Enkel positiegenoten met minstens 3 wedstrijden in deze competitie tellen mee. Beweeg over een statistiek voor details.	Les pourcentages et la vitesse de pointe sont identiques dans les deux. Seuls les joueurs du même poste avec au moins 3 matchs dans cette compétition comptent. Survolez une statistique pour les détails.	Percentages and top speed are the same in both. Only players in the same position with at least 3 matches in this competition count. Hover over a stat for details.
+Percentiel t.o.v. competitie	Percentile par rapport à la compétition	Percentile vs. competition
+Percentielen vergelijken binnen 1 competitie - kies bovenaan een competitie.	Les percentiles se comparent dans 1 compétition - choisissez une compétition en haut.	Percentiles compare within 1 competition - pick a competition at the top.
+Periode	Période	Period
+Plaats	Place	Position
+Plaats in de stand	Place au classement	League position
+Plaats in het klassement (enkel reeksen met wedstrijdgegevens)	Place au classement (uniquement les séries avec données de match)	Position in the standings (only divisions with match data)
+Ploeg	Équipe	Team
+Ploeg op basis van FotMob: enkel uitslagen, programma, vorm en (als die er is) de stand. Een selectie is er niet.	Équipe basée sur FotMob : uniquement résultats, calendrier, forme et (si disponible) classement. Pas d'effectif.	Team based on FotMob: only results, fixtures, form and (if available) the standings. No squad.
+Ploegen	Équipes	Teams
+Ploegen (	Équipes (	Teams (
+Ploegen in club	Équipes du club	Teams in club
+Positie	Poste	Position
+Posities	Postes	Positions
+Posities op het veld	Postes sur le terrain	Positions on the pitch
+Potentie	Potentiel	Potential
+Potentie - {0}	Potentiel - {0}	Potential - {0}
+Premier League, LaLiga, Serie A, Bundesliga en Ligue 1 uitsluiten	Exclure Premier League, LaLiga, Serie A, Bundesliga et Ligue 1	Exclude Premier League, LaLiga, Serie A, Bundesliga and Ligue 1
+Prijzen	Trophées	Honours
+Problemen heupbuiger	Problèmes au fléchisseur de la hanche	Hip flexor problems
+Profiel op basis van FotMob: leeftijd, nationaliteit, positie en marktwaarde (schatting van FotMob). Contract, transfers, waardeverloop, voet en lengte volgen zodra de Transfermarkt-data voor deze competitie binnen is.	Profil basé sur FotMob : âge, nationalité, poste et valeur marchande (estimation FotMob). Contrat, transferts, évolution de la valeur, pied et taille suivront dès que les données Transfermarkt de cette compétition seront disponibles.	Profile based on FotMob: age, nationality, position and market value (FotMob estimate). Contract, transfers, value history, foot and height follow once the Transfermarkt data for this competition is in.
+Provincie	Province	Province
+Ptn	Pts	Pts
+Punten	Points	Points
+Punten leider	Points du leader	Leader's points
+Rangschikken op	Classer par	Rank by
+Rapportcijfer	Note	Rating
+Recente periode	Période récente	Recent period
+Recente wedstrijden	Matchs récents	Recent matches
+Rechtermiddenvelder	Milieu droit	Right midfielder
+Rechtervoet	Pied droit	Right foot
+Rechts	Droit	Right
+Rechts midden	Milieu droit	Right midfield
+Rechtsachter	Arrière droit	Right-back
+Rechtsbuiten	Ailier droit	Right winger
+Rechtstreekse vrije trap	Coup franc direct	Direct free kick
+Reddende duik	Plongeon salvateur	Diving save
+Reddingen	Arrêts	Saves
+Reddingen /90	Arrêts /90	Saves /90
+Reddingen bij strafschoppenreeks	Arrêts lors des tirs au but	Penalty shootout saves
+Reddingen in de zestien	Arrêts dans la surface	Saves inside the box
+Reddingen keeper	Arrêts du gardien	Goalkeeper saves
+Reddings%	Arrêts %	Save %
+Reddingspercentage	Pourcentage d'arrêts	Save percentage
+Reddingspercentage: {0}%	Pourcentage d'arrêts : {0}%	Save percentage: {0}%
+Reeks	Série	Division
+Reeksen	Séries	Divisions
+Reekspagina	Page de la série	Division page
+Regio	Région	Region
+Reikhoogte	Hauteur d'atteinte	Reach
+Resultaat	Résultat	Result
+Rode kaart	Carton rouge	Red card
+Rode kaarten	Cartons rouges	Red cards
+Rood	Rouge	Red
+Rugblessure	Blessure au dos	Back injury
+Rugproblemen	Problèmes de dos	Back problems
+Rust	Mi-temps	Half-time
+Saldo	Différence	Goal diff.
+Schaduwspits	Second attaquant	Second striker
+Schatting van FotMob{0}: geen recente waarde van Transfermarkt	Estimation FotMob{0} : pas de valeur récente de Transfermarkt	FotMob estimate{0}: no recent value from Transfermarkt
+Scheidsrechter:	Arbitre :	Referee:
+Schieten	Tir	Shooting
+Schot	Tir	Shot
+Schoten	Tirs	Shots
+Schoten buiten de zestien	Tirs hors de la surface	Shots outside the box
+Schoten in de zestien	Tirs dans la surface	Shots inside the box
+Schoten met het hoofd	Tirs de la tête	Headed shots
+Schoten naast	Tirs non cadrés	Shots off target
+Schoten op doel	Tirs cadrés	Shots on target
+Schoten verdedigd	Tirs contrés	Shots blocked
+Schotenkaart in deze wedstrijd	Carte des tirs de ce match	Shot map in this match
+Schotenkaart kon niet geladen worden (backend-fout).	La carte des tirs n'a pas pu être chargée (erreur serveur).	Shot map could not be loaded (backend error).
+Schotenkaart seizoen	Carte des tirs de la saison	Season shot map
+Schotpogingen	Tentatives de tir	Shot attempts
+Schouderblessure	Blessure à l'épaule	Shoulder injury
+Schutter	Buteur	Scorer
+Seizoen	Saison	Season
+Seizoen voor alle FotMob-statistieken	Saison pour toutes les statistiques FotMob	Season for all FotMob stats
+Seizoen {0}	Saison {0}	Season {0}
+Seizoensprestaties	Performances de la saison	Season performance
+Seizoenstotalen · {0} met minstens 3 wedstrijden in {1}	Totaux de la saison · {0} avec au moins 3 matchs en {1}	Season totals · {0} with at least 3 matches in {1}
+Sel.	Eff.	Squad
+Selectie	Effectif	Squad
+Selectie (	Effectif (	Squad (
+Selectie wissen (	Effacer la sélection (	Clear selection (
+Selectiewaarde	Valeur de l'effectif	Squad value
+Shotmap	Carte des tirs	Shot map
+Signalen	Signaux	Signals
+Sinds: {0}	Depuis : {0}	Since: {0}
+Situatie	Situation	Situation
+Soort competitie	Type de compétition	Competition type
+Sorteer op club	Trier par club	Sort by club
+Sorteer op contracteinde	Trier par fin de contrat	Sort by contract end
+Sorteer op contracteinde (eerst aflopend contract)	Trier par fin de contrat (contrats expirants d'abord)	Sort by contract end (expiring first)
+Sorteer op leeftijd	Trier par âge	Sort by age
+Sorteer op marktwaarde	Trier par valeur marchande	Sort by market value
+Sorteer op voorkeursvoet	Trier par pied préféré	Sort by preferred foot
+Sorteer op {0}	Trier par {0}	Sort by {0}
+Sorteert van hoogste (1e Afdeling) naar laagste klasse	Trie de la division la plus haute (1re Division) à la plus basse	Sorts from the highest (1st Division) to the lowest tier
+Sorteert van hoogste label (Elite 1) naar laagste	Trie du label le plus haut (Elite 1) au plus bas	Sorts from the highest label (Elite 1) to the lowest
+Sortering op {0} verwijderen	Supprimer le tri sur {0}	Remove sorting on {0}
+Sortering wissen	Effacer le tri	Clear sorting
+Speel animatie af	Lire l'animation	Play animation
+Speeldag	Journée	Matchday
+Speeldag {0}	Journée {0}	Matchday {0}
+Speelminuten	Minutes jouées	Minutes played
+Speelminuten dit seizoen	Minutes jouées cette saison	Minutes played this season
+Speelminuten eerste elftal dit seizoen	Minutes en équipe première cette saison	First-team minutes this season
+Speelronde	Journée	Round
+Speelt bij	Joue à	Plays for
+Speelt bij {0}	Joue à {0}	Plays for {0}
+Speeltijd	Temps de jeu	Playing time
+Speeltijd %	Temps de jeu %	Playing time %
+Speelweek {0}	Semaine {0}	Week {0}
+Speler	Joueur	Player
+Spelers	Joueurs	Players
+Spelers (	Joueurs (	Players (
+Spelers zoeken	Rechercher des joueurs	Search players
+Spierblessure	Blessure musculaire	Muscle injury
+Spierproblemen	Problèmes musculaires	Muscle problems
+Spiervermoeidheid	Fatigue musculaire	Muscle fatigue
+Spiervezelscheur	Déchirure musculaire	Torn muscle fibre
+Spits	Attaquant de pointe	Striker
+Sprinten	Sprints	Sprinting
+Stadion	Stade	Stadium
+Stamnummer	Matricule	Club number
+Stand	Classement	Standings
+Stand ploeg	Classement de l'équipe	Team standing
+Standaardsituatie	Phase arrêtée	Set piece
+Statistiek	Statistique	Stat
+Statistieken	Statistiques	Stats
+Statistieken vergeleken met andere keepers in {0}	Statistiques comparées aux autres gardiens en {0}	Stats compared with other goalkeepers in {0}
+Sterkte van de competitie volgens de Opta Power Rankings (0-100)	Force de la compétition selon les Opta Power Rankings (0-100)	Competition strength according to the Opta Power Rankings (0-100)
+Sterkte van de competitie volgens de Opta Power Rankings (0-100); telt mee in de volgorde	Force de la compétition selon les Opta Power Rankings (0-100) ; compte dans le classement	Competition strength according to the Opta Power Rankings (0-100); counts towards the ranking
+Stijger	En hausse	Riser
+Stijgers en dalers	Hausses et baisses	Risers and fallers
+Strafschop	Penalty	Penalty
+Stressreactie van het bot	Réaction de stress osseux	Stress reaction of the bone
+Succesvolle passes %	Passes réussies %	Successful passes %
+Tabel	Tableau	Table
+Tackle als laatste man	Tacle du dernier défenseur	Last man tackle
+Te weinig gegevens om de speler met zijn positiegenoten in deze competitie te vergelijken (minder dan 3 wedstrijden).	Trop peu de données pour comparer le joueur à ceux du même poste dans cette compétition (moins de 3 matchs).	Too little data to compare the player with others in his position in this competition (fewer than 3 matches).
+Te weinig wedstrijden (minder dan 3) in deze competitie voor een vergelijking.	Trop peu de matchs (moins de 3) dans cette compétition pour une comparaison.	Too few matches (fewer than 3) in this competition for a comparison.
+Tegendoelpunt maakte het {0}{1}	Le but encaissé a fait {0}{1}	Goal conceded made it {0}{1}
+Tegendoelpunten	Buts encaissés	Goals conceded
+Tegendoelpunten (op het veld)	Buts encaissés (sur le terrain)	Goals conceded (on the pitch)
+Tegengoals per wedstrijd	Buts encaissés par match	Goals conceded per match
+Tegengoals uit stilstaande fasen	Buts encaissés sur phases arrêtées	Goals conceded from set pieces
+Goals uit stilstaande fasen	Buts sur phases arrêtées	Goals from set pieces
+Tegenover andere	Par rapport aux autres	Compared with other
+Tegenstander	Adversaire	Opponent
+Terrein	Terrain	Pitch
+Terug	Retour	Back
+Thuis	Domicile	Home
+Thuis vs	Domicile vs	Home vs
+Thuistenue	Tenue à domicile	Home kit
+Tijdlijn	Chronologie	Timeline
+Tik	Coup	Knock
+Toegestane penalty	Penalty concédé	Conceded penalty
+Toen	Alors	Then
+Toon alle {0} wedstrijden	Afficher les {0} matchs	Show all {0} matches
+Toon enkel de laatste wedstrijden	Afficher uniquement les derniers matchs	Show only the latest matches
+Toon ook	Afficher aussi	Also show
+Top 20 per statistiek - scroll in een kaart voor de hele top.	Top 20 par statistique - faites défiler une carte pour tout le top.	Top 20 per stat - scroll within a card for the full list.
+Top 25 per lijst, gerangschikt op verschil	Top 25 par liste, classé par différence	Top 25 per list, ranked by difference
+Topschutter	Meilleur buteur	Top scorer
+Topsnelheid	Vitesse de pointe	Top speed
+Topsnelheid (km/u)	Vitesse de pointe (km/h)	Top speed (km/h)
+Topspelers	Meilleurs joueurs	Top players
+Topstatistieken	Statistiques clés	Top stats
+Tot	Jusqu'à	Until
+Tot 1 week	Jusqu'à 1 semaine	Up to 1 week
+Tot: {0}	Jusqu'au : {0}	Until: {0}
+Totaal	Total	Total
+Totaal of per 90 minuten	Total ou par 90 minutes	Total or per 90 minutes
+Totaal schoten	Total des tirs	Total shots
+Totaal: vergeleken op het seizoenstotaal, dus wie meer speelt, scoort hoger.	Total : comparé sur le total de la saison, donc qui joue plus obtient un score plus élevé.	Total: compared on the season total, so whoever plays more scores higher.
+Totale marktwaarde	Valeur marchande totale	Total market value
+Totale marktwaarde van alle clubs	Valeur marchande totale de tous les clubs	Total market value of all clubs
+Totale waarde (€)	Valeur totale (€)	Total value (€)
+Trainer	Entraîneur	Coach
+Trainer:	Entraîneur :	Coach:
+Transferbedrag	Montant du transfert	Transfer fee
+Transferdatum	Date du transfert	Transfer date
+Transfermarkt (laatste waarde)	Transfermarkt (dernière valeur)	Transfermarkt (latest value)
+Transfermarkt vermeldt dit seizoen nog	Transfermarkt mentionne encore cette saison	Transfermarkt still lists this season
+Transfers & Blessures	Transferts & blessures	Transfers & injuries
+Transfers	Transferts	Transfers
+Transfers met bedrag	Transferts avec montant	Transfers with fee
+Transfervrij	Libre	Free transfer
+Tweede	Deuxième	Second
+Tweede gele kaart	Deuxième carton jaune	Second yellow card
+Tweede helft	Deuxième mi-temps	Second half
+U19 (max. 19)	U19 (max. 19)	U19 (max. 19)
+Uit	Extérieur	Away
+Uit bij	À l'extérieur chez	Away at
+Uit de RBFA-wedstrijdbladen van dit seizoen	D'après les feuilles de match RBFA de cette saison	From this season's RBFA match sheets
+Uit de kern op Transfermarkt	Hors du noyau sur Transfermarkt	Out of the squad on Transfermarkt
+Uitg.	Rem.	Ppd.
+Uitgeleend	Prêté	On loan
+Uitgeleend aan andere clubs	Prêtés à d'autres clubs	Loaned out to other clubs
+Uitgelokte penalty's	Penalties obtenus	Penalties won
+Uitgesloten	Exclu	Sent off
+Uitkomen /90	Sorties /90	Claims /90
+Uitrusting	Équipement	Kit
+Uitslag	Résultat	Result
+Uitslagen	Résultats	Results
+Uitslagen (	Résultats (	Results (
+Uitslagen per speelweek van elke reeks staan bij	Les résultats par semaine de chaque série se trouvent sous	Results per week for each division are under
+Uitslagen per speelweek →	Résultats par semaine →	Results per week →
+Uittenue	Tenue à l'extérieur	Away kit
+Van	De	From
+Van deze reeks zijn er nog geen wedstrijdgegevens: hieronder de ploegen en hun clubs.	Pas encore de données de match pour cette série : ci-dessous les équipes et leurs clubs.	There is no match data for this division yet: below are the teams and their clubs.
+Van hoogste (1e Afdeling) naar laagste klasse	De la division la plus haute (1re Division) à la plus basse	From the highest (1st Division) to the lowest tier
+Vandaag	Aujourd'hui	Today
+Veldspelers	Joueurs de champ	Outfield players
+Verberg de wedstrijden per ploeg	Masquer les matchs par équipe	Hide matches per team
+Verd. middenv.	Milieu déf.	Def. midfield
+Verdedigen	Défense	Defending
+Verdedigende middenvelder	Milieu défensif	Defensive midfielder
+Verdediger	Défenseur	Defender
+Vergeleken	Comparé	Compared
+Vergelijk met	Comparer avec	Compare with
+Vergelijk met hoeveel maanden geleden	Comparer avec il y a combien de mois	Compare with how many months ago
+Vergelijken	Comparer	Compare
+Verkoudheid	Rhume	Cold
+Verlies	Défaite	Loss
+Verloren	Perdu	Lost
+Verrekte dijspier	Élongation à la cuisse	Thigh strain
+Verrekte hamstring	Élongation des ischio-jambiers	Hamstring strain
+Verrekte spier	Élongation musculaire	Pulled muscle
+Verschil	Différence	Difference
+Verschil %	Différence %	Difference %
+Verschil (€)	Différence (€)	Difference (€)
+Verschil in euro	Différence en euros	Difference in euros
+Verschil in procent	Différence en pourcentage	Difference in percent
+Verstuikte enkel	Entorse de la cheville	Ankle sprain
+Vl Brab	Brab. fl.	Fl. Brab.
+Vlaams-Brabant	Brabant flamand	Flemish Brabant
+Voet	Pied	Foot
+Voet: {0}	Pied : {0}	Foot: {0}
+Voetbal Vlaanderen	Voetbal Vlaanderen	Voetbal Vlaanderen
+Voetblessure	Blessure au pied	Foot injury
+Voetkneuzing	Contusion au pied	Foot bruise
+Volgende	Suivant	Next
+Volgende wedstrijden	Prochains matchs	Upcoming matches
+Volgt met de Transfermarkt-data	Suivra avec les données Transfermarkt	Follows with the Transfermarkt data
+Volledig profiel op	Profil complet sur	Full profile on
+Volledige loopbaan op	Carrière complète sur	Full career on
+Voorkeursvoet	Pied préféré	Preferred foot
+Voorzetten	Centres	Crosses
+Vorige	Précédent	Previous
+Vorm	Forme	Form
+Vorm (laatste 5)	Forme (5 derniers)	Form (last 5)
+Vorm leider:	Forme du leader :	Leader's form:
+Vorm: {0}	Forme : {0}	Form: {0}
+Vormcurve	Courbe de forme	Form curve
+Vrouwen	Femmes	Women
+Vrouwenploegen	Équipes féminines	Women's teams
+Waals-Brabant	Brabant wallon	Walloon Brabant
+Waals-Brabant/Brussel	Brabant wallon/Bruxelles	Walloon Brabant/Brussels
+Waarde	Valeur	Value
+Waarde nu (€)	Valeur actuelle (€)	Value now (€)
+Waarde toen (€)	Valeur alors (€)	Value then (€)
+Waardering van {0}	Évaluation de {0}	Rating of {0}
+Waarvan strafschop	Dont penalty	Of which penalty
+Wandelen	Marche	Walking
+Website	Site web	Website
+Wed.	M.	M.
+Wed., Gem. min., G en A gelden enkel voor de laatste	M., Min. moy., B et PD valent uniquement pour les derniers	M., Avg. min., G and A only apply to the last
+Wedstr.	Matchs	Matches
+Wedstrijd	Match	Match
+Wedstrijddetail: statistieken, shotmap, opstellingen	Détail du match : statistiques, carte des tirs, compositions	Match detail: stats, shot map, line-ups
+Wedstrijden	Matchs	Matches
+Wedstrijden (laatste {0} d.)	Matchs ({0} derniers j.)	Matches (last {0} d.)
+Wedstrijden eerste elftal dit seizoen	Matchs en équipe première cette saison	First-team matches this season
+Wedstrijden elders	Matchs ailleurs	Matches elsewhere
+Wedstrijden met speeltijd dit seizoen	Matchs avec temps de jeu cette saison	Matches with playing time this season
+Wedstrijden met speeltijd, laatste {0} dagen	Matchs avec temps de jeu, {0} derniers jours	Matches with playing time, last {0} days
+Wedstrijden vanaf {0}	Matchs à partir du {0}	Matches from {0}
+Wedstrijdverslag	Feuille de match	Match report
+Wedstrijdverslag op Transfermarkt (nieuw tabblad)	Rapport de match sur Transfermarkt (nouvel onglet)	Match report on Transfermarkt (new tab)
+Week van {0}	Semaine du {0}	Week of {0}
+Weekend van {0}	Week-end du {0}	Weekend of {0}
+Weergave	Affichage	View
+Weggeboksde ballen	Ballons repoussés des poings	Punches
+Weggewerkte ballen	Dégagements	Clearances
+Weinig tegengoals	Peu de buts encaissés	Few goals conceded
+West-Vlaanderen	Flandre-Occidentale	West Flanders
+Winst	Victoire	Win
+Winst - gelijk - verlies (sorteer op winst)	Victoires - nuls - défaites (trier par victoires)	Wins - draws - losses (sort by wins)
+Wis filters	Effacer les filtres	Clear filters
+Wissel tussen veld- en doelweergave	Basculer entre vue terrain et vue but	Switch between pitch and goal view
+Wissen	Effacer	Clear
+Zaakwaarnemer	Agent	Agent
+Zet 2 tot 4 spelers naast elkaar.	Mettez 2 à 4 joueurs côte à côte.	Put 2 to 4 players side by side.
+Ziek	Malade	Ill
+Zoek	Rechercher	Search
+Zoek een club	Rechercher un club	Search for a club
+Zoek een club of trainer...	Rechercher un club ou un entraîneur...	Search for a club or coach...
+Zoek een competitie of land...	Rechercher une compétition ou un pays...	Search for a competition or country...
+Zoek een competitie, land of ploeg...	Rechercher une compétition, un pays ou une équipe...	Search for a competition, country or team...
+Zoek een speler of ploeg...	Rechercher un joueur ou une équipe...	Search for a player or team...
+Zoek een speler op naam...	Rechercher un joueur par nom...	Search for a player by name...
+Zoek een speler...	Rechercher un joueur...	Search for a player...
+Zoek op naam	Rechercher par nom	Search by name
+Zoek ploeg, gemeente, stamnr...	Rechercher équipe, commune, matricule...	Search team, municipality, club no...
+Zoek speler of ploeg...	Rechercher joueur ou équipe...	Search player or team...
+Zoek speler op naam...	Rechercher un joueur par nom...	Search player by name...
+Zoeken...	Recherche...	Searching...
+Zoekterm wissen	Effacer la recherche	Clear search
+Zonder Big 5	Sans Big 5	Without Big 5
+Zonder jeugdlabel	Sans label jeunes	Without youth label
+aangevuld uit Transfermarkt	complété depuis Transfermarkt	filled in from Transfermarkt
+algemeen forfait	forfait général	general forfeit
+alle reeksen en ploegen	toutes les séries et équipes	all divisions and teams
+als percentage	en pourcentage	as a percentage
+ander lichaamsdeel	autre partie du corps	other body part
+andere ploegen in deze reeks	autres équipes de cette série	other teams in this division
+basis ·	titulaire ·	started ·
+bron: {0}	source : {0}	source: {0}
+de FotMob-data	les données FotMob	the FotMob data
+e percentiel	e percentile	th percentile
+enkel op naam	uniquement par le nom	by name only
+forfait (geen spelerspassen)	forfait (pas de cartes de joueur)	forfeit (no player passes)
+forfait	forfait	forfeit
+geen maximum	pas de maximum	no maximum
+geen minimum	pas de minimum	no minimum
+gemiddeld per wedstrijd	moyenne par match	average per match
+goals ·	buts ·	goals ·
+goals · xG	buts · xG	goals · xG
+hoogste waarde	valeur la plus élevée	highest value
+in euro	en euros	in euros
+in procent	en pourcentage	in percent
+in totaal	au total	in total
+ingevallen ·	entré en jeu ·	came on ·
+jaar ·	ans ·	years ·
+jaar	ans	years
+keepers in	gardiens en	goalkeepers in
+keepers met minstens 3 wedstrijden in	gardiens avec au moins 3 matchs en	goalkeepers with at least 3 matches in
+maanden geleden	mois plus tôt	months ago
+met minstens 3 wedstrijden in	avec au moins 3 matchs en	with at least 3 matches in
+na hoekschop	sur corner	from a corner
+na inworp	sur rentrée de touche	from a throw-in
+nationale en provinciale reeksen uit de RBFA-gegevens: ploegen en clubs, en waar beschikbaar klassement, uitslagen, opstellingen en spelerscijfers	séries nationales et provinciales issues des données RBFA : équipes et clubs, et si disponibles classement, résultats, compositions et statistiques des joueurs	national and provincial divisions from the RBFA data: teams and clubs, and where available standings, results, line-ups and player stats
+niveau van de competitie	niveau de la compétition	competition level
+nog niet gespeeld	pas encore joué	not played yet
+onbekende club	club inconnu	unknown club
+op doel ·	cadrés ·	on target ·
+op het blad	sur la feuille	on the sheet
+open spel	jeu ouvert	open play
+over {0} dagen	dans {0} jours	in {0} days
+over {0} maand{1}	dans {0} mois	in {0} month{1}
+per 90 minuten	par 90 minutes	per 90 minutes
+ploegen: filter op provincie, niveau, regio of jeugdlabel en sorteer op elke kolom (klik een tweede kolom om erbij te sorteren).	équipes : filtrez par province, niveau, région ou label jeunes et triez sur chaque colonne (cliquez une deuxième colonne pour l'ajouter au tri).	teams: filter by province, level, region or youth label and sort on any column (click a second column to add it to the sort).
+provinciaal of prof	provincial ou pro	provincial or pro
+ptn ·	pts ·	pts ·
+rond {0}	vers {0}	around {0}
+schatting van FotMob	estimation FotMob	FotMob estimate
+schoten ·	tirs ·	shots ·
+sinds {0}	depuis {0}	since {0}
+speeldag {0}	journée {0}	matchday {0}
+spelers geladen	joueurs chargés	players loaded
+spelers op die positie	joueurs à ce poste	players in that position
+stamnr. {0}	matricule {0}	club no. {0}
+tegen deze keeper	contre ce gardien	against this goalkeeper
+verwachte terugkeer:	retour prévu :	expected return:
+verwachte terugkeer: {0}	retour prévu : {0}	expected return: {0}
+voet: {0}	pied : {0}	foot: {0}
+voor deze speler	pour ce joueur	for this player
+vrije trap	coup franc	free kick
+wedstr. ·	matchs ·	matches ·
+wedstrijden met data	matchs avec données	matches with data
+wedstrijden uit	matchs de	matches from
+xGOT (op doel)	xGOT (cadrés)	xGOT (on target)
+xGOT tegen	xGOT contre	xGOT against
+zijn er nog geen wedstrijdgegevens. Bekijk de	il n'y a pas encore de données de match. Consultez les	there is no match data yet. See the
+zit niet in de FotMob-data: die competitie wordt (nog) niet opgehaald.	n'est pas dans les données FotMob : cette compétition n'est pas (encore) récupérée.	is not in the FotMob data: that competition is not fetched (yet).
+{0} - clubs	{0} - clubs	{0} - clubs
+{0} - nu	{0} - maintenant	{0} - now
+{0} - selectie	{0} - effectif	{0} - squad
+{0} - stand	{0} - classement	{0} - standings
+{0} - teamstatistieken	{0} - statistiques d'équipe	{0} - team stats
+{0} - topspelers	{0} - meilleurs joueurs	{0} - top players
+{0} dagen	{0} jours	{0} days
+{0} geel	{0} jaune	{0} yellow
+{0} gekozen	{0} choisi(s)	{0} selected
+{0} jaar	{0} ans	{0} years
+{0} klasse	{0} division	{0} tier
+{0} km/u	{0} km/h	{0} km/h
+{0} maximum	{0} maximum	{0} maximum
+{0} minimum	{0} minimum	{0} minimum
+{0} mnd	{0} mois	{0} mo
+{0} mnd geleden	il y a {0} mois	{0} mo ago
+{0} niveau	{0} niveau	{0} level
+{0} per 90 min.	{0} par 90 min.	{0} per 90 min.
+{0} punten na {1} wedstrijden	{0} points après {1} matchs	{0} points after {1} matches
+{0} rood	{0} rouge	{0} red
+{0} spelers	{0} joueurs	{0} players
+{0} van {1} clubs - scroll voor meer	{0} sur {1} clubs - faites défiler pour plus	{0} of {1} clubs - scroll for more
+{0} van {1} spelers - scroll voor meer	{0} sur {1} joueurs - faites défiler pour plus	{0} of {1} players - scroll for more
+{0} {1} in deze wedstrijd	{0} {1} dans ce match	{0} {1} in this match
+{0}% van de mogelijke minuten	{0}% des minutes possibles	{0}% of possible minutes
+{0}, {1} dagen	{0}, {1} jours	{0}, {1} days
+{0}: {1} (klik om om te keren)	{0} : {1} (cliquez pour inverser)	{0}: {1} (click to reverse)
+{0}e in het klassement	{0}e au classement	#{0} in the standings
+{0}e percentiel	{0}e percentile	{0}th percentile
+{0}e van {1} in de competitie (1 = beste)	{0}e sur {1} dans la compétition (1 = meilleur)	#{0} of {1} in the competition (1 = best)
+{0}e van {1} in {2}	{0}e sur {1} en {2}	#{0} of {1} in {2}
+{0}x als doelman	{0}x comme gardien	{0}x as goalkeeper
+{0}x kapitein	{0}x capitaine	{0}x captain
+{0}x op deze plek	{0}x à ce poste	{0}x in this spot
+· beweeg over een blessure voor details	· survolez une blessure pour les détails	· hover over an injury for details
+· bijgewerkt tot {0}	· mis à jour jusqu'au {0}	· updated to {0}
+· eindstand {0} ({1})	· classement final {0} ({1})	· final position {0} ({1})
+· gem. {0} jaar	· moy. {0} ans	· avg. {0} years
+· kunstgras	· gazon synthétique	· artificial turf
+· nog geen wedstrijdgegevens	· pas encore de données de match	· no match data yet
+· speeldag	· journée	· matchday
+· uit {0}'	· sorti {0}'	· off {0}'
+· {0} Belgische amateurreeksen	· {0} séries amateurs belges	· {0} Belgian amateur divisions
+· {0} G-voetbal	· {0} football G	· {0} G-football
+· {0} assist{1}	· {0} passe(s) décisive(s)	· {0} assist{1}
+· {0} competities met wedstrijden in de laatste 10 dagen	· {0} compétitions avec des matchs ces 10 derniers jours	· {0} competitions with matches in the last 10 days
+· {0} goal{1}	· {0} but(s)	· {0} goal{1}
+· {0} internationals	· {0} internationaux	· {0} internationals
+· {0} jeugd	· {0} jeunes	· {0} youth
+· {0} plaatsen	· {0} places	· {0} places
+· {0} strafschop{1}	· {0} penalty{1}	· {0} penalt{1}
+· {0} vrouwen	· {0} femmes	· {0} women
+· {0}/{1} wedstrijden gespeeld	· {0}/{1} matchs joués	· {0}/{1} matches played
+{0}/{1} gespeeld	{0}/{1} joués	{0}/{1} played
+gespeeld	joués	played
+wedstrijden	matchs	matches
+wedstrijd	match	match
+spelers	joueurs	players
+ploegen	équipes	teams
+competities	compétitions	competitions
+Gelijkspel	Match nul	Draw
+uitgesteld	reporté	postponed
+gestaakt	arrêté	abandoned
+gepland	prévu	scheduled
+Uitg.	Rem.	Ppd.
+Invaller	Remplaçant	Substitute
+Seizoen	Saison	Season
+Jeugdploeg	Équipe de jeunes	Youth team
+1e Afdeling	1re Division	1st Division
+1e Afdeling VV	1re Division VV	1st Division VV
+1e Afdeling ACFF	1re Division ACFF	1st Division ACFF
+2e Afdeling VV A	2e Division VV A	2nd Division VV A
+2e Afdeling VV B	2e Division VV B	2nd Division VV B
+2e Afdeling ACFF	2e Division ACFF	2nd Division ACFF
+3e Afdeling VV A	3e Division VV A	3rd Division VV A
+3e Afdeling VV B	3e Division VV B	3rd Division VV B
+3e Afdeling ACFF	3e Division ACFF	3rd Division ACFF
+1e Provinciale	1re Provinciale	1st Provincial
+2e Provinciale	2e Provinciale	2nd Provincial
+3e Provinciale	3e Provinciale	3rd Provincial
+4e Provinciale	4e Provinciale	4th Provincial
+1e Provinciale {0}	1re Provinciale {0}	1st Provincial {0}
+2e Provinciale {0}	2e Provinciale {0}	2nd Provincial {0}
+3e Provinciale {0}	3e Provinciale {0}	3rd Provincial {0}
+4e Provinciale {0}	4e Provinciale {0}	4th Provincial {0}
+Bekijk de	Voir les	See the
+Daarvoor: {0}	Avant : {0}	Before that: {0}
+Lft. (?)	Âge (?)	Age (?)
+Geboren	Né le	Born
+Ja	Oui	Yes
+Nee	Non	No
+Als laatste man gefungeerd	A joué le rôle de dernier défenseur	Acted as last man
+Balrecuperaties	Récupérations	Recoveries
+Balwinst op helft tegenstander	Ballons gagnés dans la moitié adverse	Possession won in opposition half
+Beker	Coupe	Cup
+Champions League-kwalificatie	Qualifications Ligue des champions	Champions League qualifying
+Conference League-kwalificatie	Qualifications Conference League	Conference League qualifying
+Europa League-kwalificatie	Qualifications Europa League	Europa League qualifying
+Club niet gevonden	Club introuvable	Club not found
+Competitie niet gevonden	Compétition introuvable	Competition not found
+Doelverdediging	Gardien de but	Goalkeeping
+Dribbels	Dribbles	Dribbles
+EK U17-kwalificatie	Qualifications Euro U17	U17 Euro qualifying
+EK U19	Euro U19	U19 Euro
+EK U19-kwalificatie	Qualifications Euro U19	U19 Euro qualifying
+EK U21	Euro U21	U21 Euro
+EK U21-kwalificatie	Qualifications Euro U21	U21 Euro qualifying
+EK-kwalificatie	Qualifications Euro	Euro qualifying
+Fout met doelpunt als gevolg	Erreur ayant mené à un but	Error leading to goal
+Fouten	Fautes	Fouls
+Gecreëerde kansen	Occasions créées	Chances created
+Geen spelers gevonden	Aucun joueur trouvé	No players found
+Geen wedstrijddetail beschikbaar	Pas de détail du match disponible	No match detail available
+Geen wedstrijden voor deze competitie	Aucun match pour cette compétition	No matches for this competition
+Gewonnen duels	Duels gagnés	Duels won
+Gewonnen luchtduels	Duels aériens gagnés	Aerial duels won
+Hoge vangbal	Ballon aérien capté	High claim
+Kies 2 tot 4 spelers	Choisissez 2 à 4 joueurs	Choose 2 to 4 players
+Linker wingback	Piston gauche	Left wing-back
+Rechter wingback	Piston droit	Right wing-back
+Nauwkeurige lange ballen	Longs ballons précis	Accurate long balls
+Nauwkeurige lange ballen %	Longs ballons précis %	Accurate long balls %
+Nog geen RBFA-data geladen	Pas encore de données RBFA chargées	No RBFA data loaded yet
+Nog niet gespeeld	Pas encore joué	Not played yet
+Onbekende ploeg	Équipe inconnue	Unknown team
+Ongeldige ids	Identifiants invalides	Invalid ids
+Ongeldige sortering:	Tri invalide :	Invalid sort:
+Ontzettingen	Dégagements	Clearances
+Penaltydoelpunten tegen	Buts sur penalty encaissés	Penalty goals conceded
+Penaltyreddingen	Penalties arrêtés	Penalty saves
+Penaltyreddingen %	Penalties arrêtés %	Penalty saves %
+Ploeg niet gevonden	Équipe introuvable	Team not found
+Reeks niet gevonden	Série introuvable	Division not found
+Regionaal	Régional	Regional
+Reserveliga	Ligue réserve	Reserve league
+Speler niet gevonden	Joueur introuvable	Player not found
+Strafschoppen gekregen	Penalties obtenus	Penalties won
+Strafschoppen tegen	Penalties concédés	Penalties conceded
+Succesvolle passes	Passes réussies	Successful passes
+Tegengoals	Buts encaissés	Goals conceded
+Tsjechische beker	Coupe tchèque	Czech Cup
+Verdedigende acties	Actions défensives	Defensive actions
+Verdeling	Distribution	Distribution
+Verwachte assists (xA)	Passes décisives attendues (xA)	Expected assists (xA)
+Vriendschappelijk	Amical	Friendly
+WK	Coupe du monde	World Cup
+WK voor clubs	Coupe du monde des clubs	Club World Cup
+WK-kwalificatie	Qualifications Coupe du monde	World Cup qualifying
+Wedstrijd niet gevonden	Match introuvable	Match not found
+dag tot dag	au jour le jour	day to day
+enkele dagen	quelques jours	a few days
+enkele maanden	quelques mois	a few months
+enkele weken	quelques semaines	a few weeks
+ongeveer 1-2 weken	environ 1-2 semaines	about 1-2 weeks
+ongeveer een maand	environ un mois	about a month
+ongeveer een week	environ une semaine	about a week
+rest van het seizoen	reste de la saison	rest of the season
+terug in training	de retour à l'entraînement	back in training
+xG tegen	xG contre	xG against
+xG-saldo	Différence xG	xG difference
+Gemiddeld rapportcijfer	Note moyenne	Average rating
+Rode kaarten	Cartons rouges	Red cards
+Clean sheets	Clean sheets	Clean sheets
+Play-offs	Play-offs	Play-offs
+Groep {0}	Groupe {0}	Group {0}
+Juniores	Juniors	Juniors
+Uitslagen per ploeg	Résultats par équipe	Results per team
+Programma	Calendrier	Fixtures
+Kalender	Calendrier	Calendar
+Uitslagen en programma	Résultats et calendrier	Results and fixtures
+Alles bekijken	Tout voir	View all
+Meer	Plus	More
+Minder	Moins	Less
+Toon meer	Afficher plus	Show more
+Toon minder	Afficher moins	Show less
+Sluiten	Fermer	Close
+Opslaan	Enregistrer	Save
+Annuleren	Annuler	Cancel
+Downloaden	Télécharger	Download
+Exporteren	Exporter	Export
+Vergelijk	Comparer	Compare
+Clubs	Clubs	Clubs
+Club	Club	Club
+Spelers vergelijken	Comparer des joueurs	Compare players
+Clubpagina	Page du club	Club page
+Spelerspagina	Page du joueur	Player page
+Ploegpagina	Page de l'équipe	Team page
+Vorm laatste 5	Forme 5 derniers	Form last 5
+Seizoen 2026-2027	Saison 2026-2027	Season 2026-2027
+Thuis/uit	Domicile/extérieur	Home/away
+Aantal	Nombre	Count
+Gemiddeld	Moyenne	Average
+Hoogste	Plus haut	Highest
+Laagste	Plus bas	Lowest
+Leeftijd: {0}	Âge : {0}	Age: {0}
+Rugnummer	Numéro	Shirt number
+Bron	Source	Source
+Scout	Scout	Scout
+Profiel	Profil	Profile
+Speelstijl	Style de jeu	Playing style
+Sterktes	Forces	Strengths
+Zwaktes	Faiblesses	Weaknesses
+% van de	% des	% of the
+loopt af: hij keert terug naar {0} (geen vrije speler).	se termine : il retourne à {0} (pas libre).	ends: he returns to {0} (not a free agent).
+Enkel de huur	Uniquement le prêt	Only the loan
+amateur	amateur	amateur
+bekijk	voir	view
+broek	short	shorts
+doelpunten	buts	goals
+gelijkspel	nul	draw
+nederlaag	défaite	loss
+interprovinciaal	interprovincial	interprovincial
+nationaal	national	national
+provinciaal	provincial	provincial
+regionaal	régional	regional
+maanden	mois	months
+seizoenen	saisons	seasons
+seizoenstotaal	total de la saison	season total
+toeschouwers	spectateurs	spectators
+voetbal	football	football
+xG standaardsituaties	xG phases arrêtées	xG set pieces
+xG tegen (op het veld)	xG contre (sur le terrain)	xG against (on the pitch)
+{0} {1} amateur	{0} {1} amateur	{0} {1} amateur
+Gekneusde knie	Genou contusionné	Bruised knee
+Teenbreuk	Fracture de l'orteil	Fractured toe
+{0} wedstrijd	{0} match	{0} match
+{0} wedstrijden	{0} matchs	{0} matches
+{0} doelpunten	{0} buts	{0} goals
+{0} minuten	{0} minutes	{0} minutes
+{0} ploegen	{0} équipes	{0} teams
+{0} reeksen	{0} séries	{0} divisions
+{0} competities	{0} compétitions	{0} competitions
+{0} clubs	{0} clubs	{0} clubs
+{0} spelers	{0} joueurs	{0} players
+Gehuurd van {0}	Prêté par {0}	On loan from {0}
+Gehuurd	Prêté	On loan
+{0}e klasse	{0}e division	tier {0}
+{0}e niveau	{0}e niveau	level {0}
+{0} ({1}e klasse)	{0} ({1}e division)	{0} (tier {1})
+Competitie: {0} ({1}e niveau)	Compétition : {0} ({1}e niveau)	Competition: {0} (level {1})
+Niveau {0}/100 (Opta Power Rankings, {1} wereldwijd)	Niveau {0}/100 (Opta Power Rankings, {1} mondial)	Level {0}/100 (Opta Power Rankings, {1} worldwide)
+Niveau {0}/100 volgens de Opta Power Rankings, {1} wereldwijd. Weegfactor {2}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau {3}.	Niveau {0}/100 selon les Opta Power Rankings, {1} mondial. Coefficient {2} : une performance ici compte autant de fois par rapport à une compétition de niveau {3}.	Level {0}/100 according to the Opta Power Rankings, {1} worldwide. Weight {2}: a performance here counts this many times compared with a level-{3} competition.
+Niveau {0}/100 volgens de Opta Power Rankings ({1}), {2} wereldwijd. Weegfactor {3}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau {4}.	Niveau {0}/100 selon les Opta Power Rankings ({1}), {2} mondial. Coefficient {3} : une performance ici compte autant de fois par rapport à une compétition de niveau {4}.	Level {0}/100 according to the Opta Power Rankings ({1}), {2} worldwide. Weight {3}: a performance here counts this many times compared with a level-{4} competition.
+Transfermarkt, enkel op naam gekoppeld	Transfermarkt, lié uniquement par le nom	Transfermarkt, linked by name only
+enkel op naam gekoppeld	lié uniquement par le nom	linked by name only
+niet zeker	incertain	not certain
+Schatting van FotMob: geen recente waarde van Transfermarkt	Estimation FotMob : pas de valeur récente de Transfermarkt	FotMob estimate: no recent value from Transfermarkt
+Contract loopt tot (exacte datum)	Contrat jusqu'au (date exacte)	Contract runs until (exact date)
+sorteer op contracteinde	trier par fin de contrat	sort by contract end
+Marktwaarde van de selectie	Valeur marchande de l'effectif	Squad market value
+Totale marktwaarde van alle clubs	Valeur marchande totale de tous les clubs	Total market value of all clubs
+Sorteert van hoogste ({0}e Afdeling) naar laagste klasse	Trie de la division la plus haute ({0}re Division) à la plus basse	Sorts from the highest ({0}st Division) to the lowest tier
+{0}e finales	{0}e de finale	Round of {0}
+1/8e finales	Huitièmes de finale	Round of 16
+1/16e finales	Seizièmes de finale	Round of 32
+1/4e finales	Quarts de finale	Quarter-finals
+1/2 finales	Demi-finales	Semi-finals
+(onderaan: Belgisch amateurvoetbal), of via de knop op elke reekspagina.	(en bas : football amateur belge), ou via le bouton sur chaque page de série.	(at the bottom: Belgian amateur football), or via the button on every division page.
+(zonder jeugd en nationale ploeg, die staan als "+n")	(sans jeunes ni équipe nationale, indiqués par « +n »)	(excluding youth and national team, shown as "+n")
+zo vallen spelers op die nu doorbreken. De spelerspagina toont het volledige seizoen. De volgorde houdt	les joueurs qui percent ressortent ainsi. La page du joueur montre la saison complète. L'ordre tient	this way players breaking through stand out. The player page shows the full season. The ranking takes
+Alle spelers uit de amateurreeksen met hun seizoenscijfers. Filter op provincie, niveau, reeks, rol of leeftijd en sorteer op elke kolom; speeltijd = deel van de mogelijke minuten.	Tous les joueurs des séries amateurs avec leurs statistiques de la saison. Filtrez par province, niveau, série, rôle ou âge et triez sur chaque colonne ; temps de jeu = part des minutes possibles.	All players from the amateur divisions with their season stats. Filter by province, level, division, role or age and sort on any column; playing time = share of possible minutes.
+Speelt bij {0}	Joue à {0}	Plays for {0}
+Leeftijd (geboortedatum via Transfermarkt)	Âge (date de naissance via Transfermarkt)	Age (date of birth via Transfermarkt)
+Blessure	Blessure	Injury
+positie	poste	position
+goals	buts	goals
+marktwaarde	valeur marchande	market value
+leeftijd	âge	age
+club	club	club
+naam	nom	name
+Niveau {0}/100 volgens de Opta Power Rankings, {1} wereldwijd. Weegfactor {2}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau 85.	Niveau {0}/100 selon les Opta Power Rankings, {1} mondial. Coefficient {2} : une performance ici compte autant de fois par rapport à une compétition de niveau 85.	Level {0}/100 according to the Opta Power Rankings, {1} worldwide. Weight {2}: a performance here counts this many times compared with a level-85 competition.
+Niveau {0}/100 volgens de Opta Power Rankings ({1}), {2} wereldwijd. Weegfactor {3}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau 85.	Niveau {0}/100 selon les Opta Power Rankings ({1}), {2} mondial. Coefficient {3} : une performance ici compte autant de fois par rapport à une compétition de niveau 85.	Level {0}/100 according to the Opta Power Rankings ({1}), {2} worldwide. Weight {3}: a performance here counts this many times compared with a level-85 competition.
+Niveau {0}/100 volgens de Opta Power Rankings ({1}). Weegfactor {2}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau 85.	Niveau {0}/100 selon les Opta Power Rankings ({1}). Coefficient {2} : une performance ici compte autant de fois par rapport à une compétition de niveau 85.	Level {0}/100 according to the Opta Power Rankings ({1}). Weight {2}: a performance here counts this many times compared with a level-85 competition.
+Niveau {0}/100 volgens de Opta Power Rankings. Weegfactor {1}: een prestatie hier telt zoveel keer t.o.v. een competitie van niveau 85.	Niveau {0}/100 selon les Opta Power Rankings. Coefficient {1} : une performance ici compte autant de fois par rapport à une compétition de niveau 85.	Level {0}/100 according to the Opta Power Rankings. Weight {1}: a performance here counts this many times compared with a level-85 competition.
+Niveau {0}/100 (Opta Power Rankings)	Niveau {0}/100 (Opta Power Rankings)	Level {0}/100 (Opta Power Rankings)
+Alle spelers uit de amateurreeksen met hun seizoenscijfers. Filter op provincie, niveau, reeks, rol of leeftijd en sorteer op elke kolom; speeltijd = deel van de mogelijke minuten van zijn ploeg. Leeftijden komen van Transfermarkt (~ = enkel op naam gekoppeld).	Tous les joueurs des séries amateurs avec leurs statistiques de la saison. Filtrez par province, niveau, série, rôle ou âge et triez sur chaque colonne ; temps de jeu = part des minutes possibles de son équipe. Les âges viennent de Transfermarkt (~ = lié uniquement par le nom).	All players from the amateur divisions with their season stats. Filter by province, level, division, role or age and sort on any column; playing time = share of his team's possible minutes. Ages come from Transfermarkt (~ = linked by name only).
+Wed., Gem. min., G en A gelden enkel voor de laatste {0} dagen	M., Min. moy., B et PD valent uniquement pour les {0} derniers jours	M., Avg. min., G and A only apply to the last {0} days
+(zonder jeugd en nationale ploeg, die staan als "+n") - zo vallen spelers op die nu doorbreken. De spelerspagina toont het volledige seizoen. De volgorde houdt rekening met het	(sans jeunes ni équipe nationale, indiqués par « +n ») - les joueurs qui percent ressortent ainsi. La page du joueur montre la saison complète. L'ordre tient compte du	(excluding youth and national team, shown as "+n") - this way players breaking through stand out. The player page shows the full season. The ranking takes into account the
+(Opta Power Rankings): doorbreken in 1e klasse weegt zwaarder dan in 2e klasse.	(Opta Power Rankings) : percer en D1 pèse plus lourd qu'en D2.	(Opta Power Rankings): breaking through in the top tier weighs more than in the 2nd tier.
+plek van de speler (voller = vaker)	poste du joueur (plus plein = plus souvent)	player's spot (fuller = more often)
++{0} wedstrijd buiten het eerste elftal (B-ploeg, jeugd, interlands) - klik voor alle ploegen en competities	+{0} match hors équipe première (équipe B, jeunes, sélections) - cliquez pour toutes les équipes et compétitions	+{0} match outside the first team (B team, youth, internationals) - click for all teams and competitions
++{0} wedstrijden buiten het eerste elftal (B-ploeg, jeugd, interlands) - klik voor alle ploegen en competities	+{0} matchs hors équipe première (équipe B, jeunes, sélections) - cliquez pour toutes les équipes et compétitions	+{0} matches outside the first team (B team, youth, internationals) - click for all teams and competitions
+Competitie: {0} ({1}e niveau)	Compétition : {0} ({1}e niveau)	Competition: {0} (level {1})
+De laatste maanden de meeste speelminuten bij deze ploeg	Le plus de minutes jouées ces derniers mois dans cette équipe	Most minutes played for this team in recent months
+{0} ({1}e niveau)	{0} ({1}e niveau)	{0} (level {1})
+{0} ({1}e klasse)	{0} ({1}e division)	{0} (tier {1})
+Hoofdpositie (Transfermarkt):	Poste principal (Transfermarkt) :	Main position (Transfermarkt):
+Hoofdpositie	Poste principal	Main position
+Hoofdpositie (Transfermarkt)	Poste principal (Transfermarkt)	Main position (Transfermarkt)
+nu (nog geblesseerd)	maintenant (toujours blessé)	now (still injured)
+nog geblesseerd	toujours blessé	still injured

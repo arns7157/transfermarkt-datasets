@@ -93,3 +93,11 @@ streamlit_err.log
 # Lock-bestand van een lokale tool-run (webdriver/download-manager), geen
 # projectinhoud.
 downloaded_files/
+
+# Transfermarkt-cache van scripts/tm_be_amateur_birthdates.py
+data/raw/tm_be_amateur/cache/
+data/raw/tm_be_amateur/run.log
+data/raw/tm_be_amateur/progress.json
+
+# Lokale RBFA-database (opbouwen met scripts/rbfa_to_duckdb.py)
+data/rbfa.duckdb

@@ -1,10 +1,11 @@
 import { Grid3x3 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import type { MouseEvent, ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import type { FotmobShot } from "../api";
 import { formatDate } from "../format";
 import { matchPath } from "./EntityLinks";
+import { LOCALE } from "../i18n";
 
 /* Twee weergaves van dezelfde schotenset, te wisselen met de schakelaar
    rechtsboven (zelfde idee als FotMob's eigen schotenkaart):
@@ -14,7 +15,7 @@ import { matchPath } from "./EntityLinks";
      WAAR op doel er werd gemikt. */
 const LINE = "var(--chart-line)";
 const PITCH_LINE = "var(--chart-line-soft)";
-const SAVE_FILL = "rgba(99,179,255,.9)";
+const SAVE_FILL = "rgba(47,95,179,.82)"; // --chart-blue
 
 type Variant = "player" | "keeper";
 type HoverFn = (shot: FotmobShot | null, e?: MouseEvent) => void;
@@ -74,7 +75,7 @@ function ShotMarker({
       {active && <circle cx={cx} cy={cy} r={r * 2.1} fill="rgba(15,23,42,.08)" stroke="var(--text)" strokeWidth={r * 0.15} />}
       {isGoal ? (
         <>
-          <circle cx={cx} cy={cy} r={r * 1.45} fill="none" stroke="var(--pos-attack)" strokeWidth={r * 0.22} />
+          <circle cx={cx} cy={cy} r={r * 1.45} fill="none" stroke="var(--accent)" strokeWidth={r * 0.22} />
           <Ball cx={cx} cy={cy} r={r * 1.1} />
         </>
       ) : (
@@ -115,7 +116,23 @@ function PitchView({ shots, hovered, onHover }: { shots: FotmobShot[]; hovered: 
         strokeWidth={0.35}
       />
       <circle cx={MID} cy={spotY} r={0.3} fill={PITCH_LINE} />
-      <rect x={MID - 3.66} y={DEPTH} width={7.32} height={1.6} fill={LINE} rx={0.3} />
+      {/* doel van bovenaf: net achter de lijn, palen op de doellijn */}
+      <path
+        d={`M ${MID - 3.66} ${DEPTH} L ${MID - 3.1} ${DEPTH + 2} L ${MID + 3.1} ${DEPTH + 2} L ${MID + 3.66} ${DEPTH}`}
+        fill={LINE}
+        fillOpacity={0.08}
+        stroke={LINE}
+        strokeOpacity={0.55}
+        strokeWidth={0.2}
+      />
+      {Array.from({ length: 11 }, (_, i) => {
+        const x = MID - 3.3 + (i * 6.6) / 10;
+        return <line key={i} x1={x} y1={DEPTH} x2={x} y2={DEPTH + 2} stroke={LINE} strokeOpacity={0.22} strokeWidth={0.1} />;
+      })}
+      <line x1={MID - 3.4} y1={DEPTH + 1} x2={MID + 3.4} y2={DEPTH + 1} stroke={LINE} strokeOpacity={0.22} strokeWidth={0.1} />
+      <line x1={MID - 3.66} y1={DEPTH} x2={MID + 3.66} y2={DEPTH} stroke={LINE} strokeWidth={0.45} />
+      <circle cx={MID - 3.72} cy={DEPTH} r={0.42} fill="#fff" stroke={LINE} strokeWidth={0.18} />
+      <circle cx={MID + 3.72} cy={DEPTH} r={0.42} fill="#fff" stroke={LINE} strokeWidth={0.18} />
 
       {goalsLast(shots).map((s, i) => {
         if (s.x == null || s.y == null) return null;
@@ -135,27 +152,84 @@ const GOAL_Y_MAX = 2 * GOAL_RATIO;
 const FRAME_W = 100;
 const FRAME_H = FRAME_W * GOAL_RATIO;
 
+// Doel gezien vanaf de strafschopstip, plat (2D): witte palen en lat (12 cm
+// dik), een ruitjesnet over de doelmond en gras met de doellijn eronder.
+const POST = 1.6; // 0.12 m op 7.32 m = 1.6 eenheden
+const GRASS = 7;
+
 function GoalView({ shots, hovered, onHover }: { shots: FotmobShot[]; hovered: FotmobShot | null; onHover: HoverFn }) {
-  const NET_COLS = 8;
-  const NET_ROWS = 3;
   const MARGIN = 13;
+  const SIDE = 8; // zijmarge: schoten net naast blijven zichtbaar
+  const id = useId().replace(/:/g, "");
 
   return (
     <svg
-      viewBox={`${-MARGIN} ${-MARGIN} ${FRAME_W + MARGIN * 2} ${FRAME_H + MARGIN * 2}`}
+      viewBox={`${-SIDE} ${-MARGIN} ${FRAME_W + SIDE * 2} ${FRAME_H + MARGIN * 2}`}
       width="100%"
       height="100%"
       style={{ display: "block" }}
     >
-      {Array.from({ length: NET_COLS + 1 }, (_, i) => (
-        <line key={`v${i}`} x1={(i * FRAME_W) / NET_COLS} y1={0} x2={(i * FRAME_W) / NET_COLS} y2={FRAME_H} stroke={LINE} strokeOpacity={0.18} strokeWidth={0.3} />
-      ))}
-      {Array.from({ length: NET_ROWS + 1 }, (_, i) => (
-        <line key={`h${i}`} x1={0} y1={(i * FRAME_H) / NET_ROWS} x2={FRAME_W} y2={(i * FRAME_H) / NET_ROWS} stroke={LINE} strokeOpacity={0.18} strokeWidth={0.3} />
-      ))}
+      <defs>
+        <linearGradient id={`fade-${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#fff" stopOpacity={0} />
+          <stop offset="0.12" stopColor="#fff" />
+          <stop offset="0.88" stopColor="#fff" />
+          <stop offset="1" stopColor="#fff" stopOpacity={0} />
+        </linearGradient>
+        <mask id={`edge-${id}`} maskContentUnits="userSpaceOnUse">
+          <rect x={-SIDE} y={FRAME_H - 1} width={FRAME_W + SIDE * 2} height={GRASS + 2} fill={`url(#fade-${id})`} />
+        </mask>
+        {/* ruitjesnet */}
+        <pattern id={`net-${id}`} width={2.6} height={2.6} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <path d="M 0 0 H 2.6 M 0 0 V 2.6" stroke={LINE} strokeOpacity={0.32} strokeWidth={0.18} fill="none" />
+        </pattern>
+        <linearGradient id={`grass-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#3f9d4f" />
+          <stop offset="1" stopColor="#2f7d3d" stopOpacity={0.15} />
+        </linearGradient>
+        <linearGradient id={`post-${id}`} x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.6" stopColor="#f1f3f5" />
+          <stop offset="1" stopColor="#c9cfd6" />
+        </linearGradient>
+        <linearGradient id={`bar-${id}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#ffffff" />
+          <stop offset="0.6" stopColor="#f1f3f5" />
+          <stop offset="1" stopColor="#c9cfd6" />
+        </linearGradient>
+        <filter id={`shadow-${id}`} x="-10%" y="-10%" width="120%" height="140%">
+          <feDropShadow dx={0.3} dy={0.5} stdDeviation={0.45} floodColor="#000" floodOpacity={0.35} />
+        </filter>
+      </defs>
 
-      <rect x={0} y={0} width={FRAME_W} height={FRAME_H} fill="none" stroke={LINE} strokeWidth={1.6} />
-      <line x1={0} y1={FRAME_H} x2={FRAME_W} y2={FRAME_H} stroke="var(--accent)" strokeWidth={1} />
+      {/* gras met maaistroken en de doellijn, uitvloeiend aan de zijkanten */}
+      <g mask={`url(#edge-${id})`}>
+        <rect x={-SIDE} y={FRAME_H} width={FRAME_W + SIDE * 2} height={GRASS} fill={`url(#grass-${id})`} />
+        {Array.from({ length: 8 }, (_, i) => (
+          <rect
+            key={i}
+            x={-SIDE + (i * (FRAME_W + SIDE * 2)) / 8}
+            y={FRAME_H}
+            width={(FRAME_W + SIDE * 2) / 16}
+            height={GRASS}
+            fill="#fff"
+            opacity={0.06}
+          />
+        ))}
+        <line x1={-SIDE} y1={FRAME_H + 0.35} x2={FRAME_W + SIDE} y2={FRAME_H + 0.35} stroke="#fff" strokeWidth={0.7} />
+      </g>
+
+      {/* net: plat, over de hele doelmond */}
+      <rect x={0} y={0} width={FRAME_W} height={FRAME_H} fill={`url(#net-${id})`} />
+
+      {/* palen en lat; de palen staan op de doellijn, met een schaduw aan hun voet */}
+      <ellipse cx={-POST / 2} cy={FRAME_H + 1.1} rx={POST * 1.4} ry={0.45} fill="#000" opacity={0.25} />
+      <ellipse cx={FRAME_W + POST / 2} cy={FRAME_H + 1.1} rx={POST * 1.4} ry={0.45} fill="#000" opacity={0.25} />
+      <g filter={`url(#shadow-${id})`}>
+        <rect x={-POST} y={-POST} width={POST} height={FRAME_H + POST + 1.1} fill={`url(#post-${id})`} stroke="#9aa3ad" strokeWidth={0.12} />
+        <rect x={FRAME_W} y={-POST} width={POST} height={FRAME_H + POST + 1.1} fill={`url(#post-${id})`} stroke="#9aa3ad" strokeWidth={0.12} />
+        <rect x={-POST} y={-POST} width={FRAME_W + POST * 2} height={POST} fill={`url(#bar-${id})`} stroke="#9aa3ad" strokeWidth={0.12} />
+      </g>
 
       {goalsLast(shots).map((s, i) => {
         if (s.on_goal_x == null || s.on_goal_y == null) return null;
@@ -219,7 +293,7 @@ function goalContext(s: FotmobShot, variant: Variant): string | null {
 }
 
 function formatXg(v: number | null | undefined): string {
-  return v == null ? "-" : v.toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return v == null ? "-" : v.toLocaleString(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 function ShotTooltip({ s, variant }: { s: FotmobShot; variant: Variant }) {
@@ -276,7 +350,7 @@ function Legend({ variant }: { variant: Variant }) {
   return (
     <div className="muted" style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 16, marginTop: 10, fontSize: "0.78rem" }}>
       <LegendItem label={variant === "keeper" ? "Doelpunt tegen" : "Doelpunt"}>
-        <circle r={3.6} fill="none" stroke="var(--pos-attack)" strokeWidth={0.55} />
+        <circle r={3.6} fill="none" stroke="var(--accent)" strokeWidth={0.55} />
         <Ball cx={0} cy={0} r={2.7} />
       </LegendItem>
       <LegendItem label={variant === "keeper" ? "Gered" : "Op doel (gered)"}>
@@ -295,7 +369,9 @@ export default function ShotMap({
   stats,
   variant = "player",
   toolbar,
+  title = "Schotenkaart seizoen",
 }: {
+  title?: string;
   shots: FotmobShot[];
   subtitle?: string;
   stats?: [string, string | number][];
@@ -331,7 +407,7 @@ export default function ShotMap({
     <div>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 10 }}>
         <div>
-          <h3 style={{ marginBottom: 2 }}>Schotenkaart seizoen</h3>
+          <h3 style={{ marginBottom: 2 }}>{title}</h3>
           {subtitle && <p className="muted" style={{ margin: 0, fontSize: "0.8rem" }}>{subtitle}</p>}
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>

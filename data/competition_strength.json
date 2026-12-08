@@ -1,0 +1,937 @@
+{
+ "source": "Opta Power Rankings (theanalyst.com), gemiddeld cijfer van alle clubs in de competitie",
+ "fetched": "2026-12-04",
+ "competitions": {
+  "TR2": {
+   "opta_league": "Turkish 1. Lig",
+   "country": "Türkiye",
+   "rating": 69.0,
+   "global_rank": 96,
+   "global_size": 14340
+  },
+  "ARG2": {
+   "opta_league": "Argentina Primera Nacional",
+   "country": "Argentina",
+   "rating": 77.0,
+   "global_rank": 35,
+   "global_size": 14340
+  },
+  "RO2": {
+   "opta_league": "Liga II",
+   "country": "Romania",
+   "rating": 63.5,
+   "global_rank": 170,
+   "global_size": 14340
+  },
+  "TR1": {
+   "opta_league": "Turkish Super Lig",
+   "country": "Türkiye",
+   "rating": 81.5,
+   "global_rank": 12,
+   "global_size": 14340
+  },
+  "PL2": {
+   "opta_league": "I Liga",
+   "country": "Poland",
+   "rating": 69.9,
+   "global_rank": 88,
+   "global_size": 14340
+  },
+  "MLS1": {
+   "opta_league": "US Major League Soccer",
+   "country": "USA",
+   "rating": 80.6,
+   "global_rank": 16,
+   "global_size": 14340
+  },
+  "MNP3": {
+   "opta_league": "MLS Next Pro",
+   "country": "USA",
+   "rating": 57.3,
+   "global_rank": 246,
+   "global_size": 14340
+  },
+  "ARG1": {
+   "opta_league": "Liga Profesional Argentina",
+   "country": "Argentina",
+   "rating": 83.4,
+   "global_rank": 8,
+   "global_size": 14340
+  },
+  "LUX1": {
+   "opta_league": "Luxembourg Division Nationale",
+   "country": "Luxembourg",
+   "rating": 64.6,
+   "global_rank": 156,
+   "global_size": 14340
+  },
+  "UKR1": {
+   "opta_league": "Ukraine Premier League",
+   "country": "Ukraine",
+   "rating": 73.6,
+   "global_rank": 58,
+   "global_size": 14340
+  },
+  "EGY1": {
+   "opta_league": "Egyptian Premier League",
+   "country": "Egypt",
+   "rating": 75.9,
+   "global_rank": 41,
+   "global_size": 14340
+  },
+  "PO2": {
+   "opta_league": "Portuguese Segunda Liga",
+   "country": "Portugal",
+   "rating": 74.4,
+   "global_rank": 54,
+   "global_size": 14340
+  },
+  "PL1": {
+   "opta_league": "Polish Ekstraklasa",
+   "country": "Poland",
+   "rating": 80.7,
+   "global_rank": 13,
+   "global_size": 14340
+  },
+  "ZYP1": {
+   "opta_league": "Cypriot Division 1",
+   "country": "Cyprus",
+   "rating": 77.2,
+   "global_rank": 34,
+   "global_size": 14340
+  },
+  "A2": {
+   "opta_league": "Austrian 2. Liga",
+   "country": "Austria",
+   "rating": 67.1,
+   "global_rank": 125,
+   "global_size": 14340
+  },
+  "TS2": {
+   "opta_league": "FNL",
+   "country": "Czechia",
+   "rating": 68.4,
+   "global_rank": 106,
+   "global_size": 14340
+  },
+  "SE2": {
+   "opta_league": "Swedish Superettan",
+   "country": "Sweden",
+   "rating": 68.5,
+   "global_rank": 105,
+   "global_size": 14340
+  },
+  "GB2": {
+   "opta_league": "English Football League - Championship",
+   "country": "England",
+   "rating": 81.5,
+   "global_rank": 11,
+   "global_size": 14340
+  },
+  "BRA2": {
+   "opta_league": "Brazilian Serie B",
+   "country": "Brazil",
+   "rating": 72.6,
+   "global_rank": 67,
+   "global_size": 14340
+  },
+  "CNAT": {
+   "opta_league": "English National League",
+   "country": "England",
+   "rating": 61.0,
+   "global_rank": 208,
+   "global_size": 14340
+  },
+  "RO1": {
+   "opta_league": "Romania Liga I",
+   "country": "Romania",
+   "rating": 75.5,
+   "global_rank": 47,
+   "global_size": 14340
+  },
+  "WER1": {
+   "opta_league": "Belarus Premier League",
+   "country": "Belarus",
+   "rating": 70.2,
+   "global_rank": 85,
+   "global_size": 14340
+  },
+  "PO1": {
+   "opta_league": "Portuguese Primeira Liga",
+   "country": "Portugal",
+   "rating": 82.1,
+   "global_rank": 9,
+   "global_size": 14340
+  },
+  "NL2": {
+   "opta_league": "Dutch Eerste Divisie",
+   "country": "Netherlands",
+   "rating": 68.8,
+   "global_rank": 100,
+   "global_size": 14340
+  },
+  "ES2": {
+   "opta_league": "Spanish Segunda Division",
+   "country": "Spain",
+   "rating": 79.9,
+   "global_rank": 21,
+   "global_size": 14340
+  },
+  "BRA3": {
+   "opta_league": "Brazilian Serie C",
+   "country": "Brazil",
+   "rating": 63.3,
+   "global_rank": 172,
+   "global_size": 14340
+  },
+  "IT3B": {
+   "opta_league": "Italian Serie C",
+   "country": "Italy",
+   "rating": 64.2,
+   "global_rank": 159,
+   "global_size": 14340
+  },
+  "IT2": {
+   "opta_league": "Italian Serie B",
+   "country": "Italy",
+   "rating": 76.8,
+   "global_rank": 36,
+   "global_size": 14340
+  },
+  "NO2": {
+   "opta_league": "Norwegian 1. divisjon",
+   "country": "Norway",
+   "rating": 70.7,
+   "global_rank": 79,
+   "global_size": 14340
+  },
+  "USL": {
+   "opta_league": "USL Championship",
+   "country": "USA",
+   "rating": 67.4,
+   "global_rank": 119,
+   "global_size": 14340
+  },
+  "IS1": {
+   "opta_league": "Icelandic Besta deild",
+   "country": "Iceland",
+   "rating": 69.8,
+   "global_rank": 91,
+   "global_size": 14340
+  },
+  "L3": {
+   "opta_league": "German 3rd Liga",
+   "country": "Germany",
+   "rating": 73.0,
+   "global_rank": 65,
+   "global_size": 14340
+  },
+  "SER2": {
+   "opta_league": "Prva Liga",
+   "country": "Serbia",
+   "rating": 63.3,
+   "global_rank": 173,
+   "global_size": 14340
+  },
+  "BE1": {
+   "opta_league": "Belgian Jupiler Pro League",
+   "country": "Belgium",
+   "rating": 84.0,
+   "global_rank": 7,
+   "global_size": 14340
+  },
+  "BRA1": {
+   "opta_league": "Brazilian Serie A",
+   "country": "Brazil",
+   "rating": 84.5,
+   "global_rank": 6,
+   "global_size": 14340
+  },
+  "JAP1": {
+   "opta_league": "Japanese J1 League",
+   "country": "Japan",
+   "rating": 78.4,
+   "global_rank": 30,
+   "global_size": 14340
+  },
+  "GB4": {
+   "opta_league": "English Football League - League Two",
+   "country": "England",
+   "rating": 69.4,
+   "global_rank": 92,
+   "global_size": 14340
+  },
+  "BE2": {
+   "opta_league": "Belgian Challenger Pro League",
+   "country": "Belgium",
+   "rating": 71.2,
+   "global_rank": 76,
+   "global_size": 14340
+  },
+  "GB3": {
+   "opta_league": "English Football League - League One",
+   "country": "England",
+   "rating": 74.7,
+   "global_rank": 52,
+   "global_size": 14340
+  },
+  "FI1": {
+   "opta_league": "Finnish Veikkausliiga",
+   "country": "Finland",
+   "rating": 71.8,
+   "global_rank": 70,
+   "global_size": 14340
+  },
+  "IT3A": {
+   "opta_league": "Italian Serie C",
+   "country": "Italy",
+   "rating": 64.2,
+   "global_rank": 159,
+   "global_size": 14340
+  },
+  "SER1": {
+   "opta_league": "Serbian Super Liga",
+   "country": "Serbia",
+   "rating": 74.1,
+   "global_rank": 57,
+   "global_size": 14340
+  },
+  "IT3C": {
+   "opta_league": "Italian Serie C",
+   "country": "Italy",
+   "rating": 64.2,
+   "global_rank": 159,
+   "global_size": 14340
+  },
+  "TS1": {
+   "opta_league": "Czech First League",
+   "country": "Czechia",
+   "rating": 80.2,
+   "global_rank": 20,
+   "global_size": 14340
+  },
+  "IT1": {
+   "opta_league": "Italian Serie A",
+   "country": "Italy",
+   "rating": 87.0,
+   "global_rank": 4,
+   "global_size": 14340
+  },
+  "FR2": {
+   "opta_league": "French Ligue 2",
+   "country": "France",
+   "rating": 75.5,
+   "global_rank": 45,
+   "global_size": 14340
+  },
+  "KAS1": {
+   "opta_league": "Kazakhstan Premier League",
+   "country": "Kazakhstan",
+   "rating": 70.6,
+   "global_rank": 80,
+   "global_size": 14340
+  },
+  "ISR1": {
+   "opta_league": "Israeli Ligat Ha'al",
+   "country": "Israel",
+   "rating": 75.6,
+   "global_rank": 43,
+   "global_size": 14340
+  },
+  "SE1": {
+   "opta_league": "Swedish Allsvenskan",
+   "country": "Sweden",
+   "rating": 78.3,
+   "global_rank": 32,
+   "global_size": 14340
+  },
+  "RU1": {
+   "opta_league": "Russian Premier League",
+   "country": "Russia",
+   "rating": 79.0,
+   "global_rank": 27,
+   "global_size": 14340
+  },
+  "L2": {
+   "opta_league": "German Bundesliga Zwei",
+   "country": "Germany",
+   "rating": 79.1,
+   "global_rank": 25,
+   "global_size": 14340
+  },
+  "GR1": {
+   "opta_league": "Greek Super League",
+   "country": "Greece",
+   "rating": 79.3,
+   "global_rank": 23,
+   "global_size": 14340
+  },
+  "CO22": {
+   "opta_league": "Colombia Primera B",
+   "country": "Colombia",
+   "rating": 71.5,
+   "global_rank": 73,
+   "global_size": 14340
+  },
+  "SA1": {
+   "opta_league": "Saudi Arabian League",
+   "country": "Saudi Arabia",
+   "rating": 76.3,
+   "global_rank": 38,
+   "global_size": 14340
+  },
+  "MAR1": {
+   "opta_league": "Botola Pro",
+   "country": "Morocco",
+   "rating": 75.9,
+   "global_rank": 40,
+   "global_size": 14340
+  },
+  "BOS1": {
+   "opta_league": "Bosnia and Herzegovina Premijer Liga",
+   "country": "Bosnia and Herzegovina",
+   "rating": 71.6,
+   "global_rank": 71,
+   "global_size": 14340
+  },
+  "E3G1": {
+   "opta_league": "Spanish Primera Division RFEF",
+   "country": "Spain",
+   "rating": 75.1,
+   "global_rank": 49,
+   "global_size": 14340
+  },
+  "E3G2": {
+   "opta_league": "Spanish Primera Division RFEF",
+   "country": "Spain",
+   "rating": 75.1,
+   "global_rank": 49,
+   "global_size": 14340
+  },
+  "GB1": {
+   "opta_league": "English Premier League",
+   "country": "England",
+   "rating": 92.8,
+   "global_rank": 1,
+   "global_size": 14340
+  },
+  "NL1": {
+   "opta_league": "Dutch Eredivisie",
+   "country": "Netherlands",
+   "rating": 81.7,
+   "global_rank": 10,
+   "global_size": 14340
+  },
+  "DK2": {
+   "opta_league": "Danish 1. Division",
+   "country": "Denmark",
+   "rating": 66.9,
+   "global_rank": 129,
+   "global_size": 14340
+  },
+  "ES1": {
+   "opta_league": "Spanish La Liga",
+   "country": "Spain",
+   "rating": 87.3,
+   "global_rank": 3,
+   "global_size": 14340
+  },
+  "NO1": {
+   "opta_league": "Norwegian Eliteserien",
+   "country": "Norway",
+   "rating": 80.6,
+   "global_rank": 15,
+   "global_size": 14340
+  },
+  "NIR1": {
+   "opta_league": "Northern Ireland Premiership",
+   "country": "Northern Ireland",
+   "rating": 62.0,
+   "global_rank": 193,
+   "global_size": 14340
+  },
+  "L1": {
+   "opta_league": "German Bundesliga",
+   "country": "Germany",
+   "rating": 87.5,
+   "global_rank": 2,
+   "global_size": 14340
+  },
+  "COL1": {
+   "opta_league": "Colombia Primera A",
+   "country": "Colombia",
+   "rating": 80.4,
+   "global_rank": 18,
+   "global_size": 14340
+  },
+  "WAL1": {
+   "opta_league": "Welsh Premier League",
+   "country": "Wales",
+   "rating": 59.4,
+   "global_rank": 226,
+   "global_size": 14340
+  },
+  "IR1": {
+   "opta_league": "Irish Premier League",
+   "country": "Republic of Ireland",
+   "rating": 70.7,
+   "global_rank": 78,
+   "global_size": 14340
+  },
+  "UAE1": {
+   "opta_league": "UAE Pro League",
+   "country": "United Arab Emirates",
+   "rating": 74.1,
+   "global_rank": 56,
+   "global_size": 14340
+  },
+  "BO1A": {
+   "opta_league": "Bolivia Primera División",
+   "country": "Bolivia",
+   "rating": 75.5,
+   "global_rank": 46,
+   "global_size": 14340
+  },
+  "EST1": {
+   "opta_league": "Estonian Premium liiga",
+   "country": "Estonia",
+   "rating": 63.4,
+   "global_rank": 171,
+   "global_size": 14340
+  },
+  "FR1": {
+   "opta_league": "French Ligue 1",
+   "country": "France",
+   "rating": 86.2,
+   "global_rank": 5,
+   "global_size": 14340
+  },
+  "CSL": {
+   "opta_league": "Chinese Super League",
+   "country": "China PR",
+   "rating": 68.3,
+   "global_rank": 108,
+   "global_size": 14340
+  },
+  "TDeA": {
+   "opta_league": "Peru Liga 1",
+   "country": "Peru",
+   "rating": 76.5,
+   "global_rank": 37,
+   "global_size": 14340
+  },
+  "FR3": {
+   "opta_league": "French Ligue 3",
+   "country": "France",
+   "rating": 70.4,
+   "global_rank": 81,
+   "global_size": 14340
+  },
+  "NTD": {
+   "opta_league": "Dutch Tweede Divisie",
+   "country": "Netherlands",
+   "rating": 62.8,
+   "global_rank": 182,
+   "global_size": 14340
+  },
+  "UNG1": {
+   "opta_league": "Hungarian Liga NB I",
+   "country": "Hungary",
+   "rating": 78.4,
+   "global_rank": 31,
+   "global_size": 14340
+  },
+  "ALB1": {
+   "opta_league": "Albanian Kategoria Superiore",
+   "country": "Albania",
+   "rating": 73.3,
+   "global_rank": 62,
+   "global_size": 14340
+  },
+  "MEX1": {
+   "opta_league": "Mexican Primera",
+   "country": "Mexico",
+   "rating": 80.7,
+   "global_rank": 14,
+   "global_size": 14340
+  },
+  "A1": {
+   "opta_league": "Austrian Bundesliga",
+   "country": "Austria",
+   "rating": 79.2,
+   "global_rank": 24,
+   "global_size": 14340
+  },
+  "C2": {
+   "opta_league": "dieci Challenge League",
+   "country": "Switzerland",
+   "rating": 70.3,
+   "global_rank": 82,
+   "global_size": 14340
+  },
+  "RU2": {
+   "opta_league": "First League",
+   "country": "Russia",
+   "rating": 68.3,
+   "global_rank": 107,
+   "global_size": 14340
+  },
+  "C1": {
+   "opta_league": "Brack Super League",
+   "country": "Switzerland",
+   "rating": 79.6,
+   "global_rank": 22,
+   "global_size": 14340
+  },
+  "URUC": {
+   "opta_league": "Uruguay Liga AUF",
+   "country": "Uruguay",
+   "rating": 77.9,
+   "global_rank": 33,
+   "global_size": 14340
+  },
+  "KR1": {
+   "opta_league": "Croatia Prva HNL",
+   "country": "Croatia",
+   "rating": 78.5,
+   "global_rank": 29,
+   "global_size": 14340
+  },
+  "RSK1": {
+   "opta_league": "Korean K-League 1",
+   "country": "Korea Republic",
+   "rating": 74.5,
+   "global_rank": 53,
+   "global_size": 14340
+  },
+  "CLPD": {
+   "opta_league": "Chile Primera",
+   "country": "Chile",
+   "rating": 79.0,
+   "global_rank": 26,
+   "global_size": 14340
+  },
+  "CL2B": {
+   "opta_league": "Chile Primera B",
+   "country": "Chile",
+   "rating": 73.5,
+   "global_rank": 61,
+   "global_size": 14340
+  },
+  "SC2": {
+   "opta_league": "Scottish Championship",
+   "country": "Scotland",
+   "rating": 64.3,
+   "global_rank": 158,
+   "global_size": 14340
+  },
+  "ARM1": {
+   "opta_league": "Armenian Premier League",
+   "country": "Armenia",
+   "rating": 69.2,
+   "global_rank": 94,
+   "global_size": 14340
+  },
+  "EL1A": {
+   "opta_league": "Ecuador Liga Pro",
+   "country": "Ecuador",
+   "rating": 80.3,
+   "global_rank": 19,
+   "global_size": 14340
+  },
+  "GEO1": {
+   "opta_league": "Georgian Premier League",
+   "country": "Georgia",
+   "rating": 68.9,
+   "global_rank": 98,
+   "global_size": 14340
+  },
+  "DK1": {
+   "opta_league": "Danish Superligaen",
+   "country": "Denmark",
+   "rating": 80.5,
+   "global_rank": 17,
+   "global_size": 14340
+  },
+  "SC1": {
+   "opta_league": "Scottish Premiership",
+   "country": "Scotland",
+   "rating": 76.1,
+   "global_rank": 39,
+   "global_size": 14340
+  },
+  "MNE1": {
+   "opta_league": "Montenegro First League",
+   "country": "Montenegro",
+   "rating": 65.7,
+   "global_rank": 148,
+   "global_size": 14340
+  },
+  "UN2": {
+   "opta_league": "NB II",
+   "country": "Hungary",
+   "rating": 67.1,
+   "global_rank": 124,
+   "global_size": 14340
+  },
+  "QSL": {
+   "opta_league": "Qatar Stars League",
+   "country": "Qatar",
+   "rating": 71.6,
+   "global_rank": 72,
+   "global_size": 14340
+  },
+  "VZ1C": {
+   "opta_league": "Venezuela Primera División",
+   "country": "Venezuela",
+   "rating": 75.4,
+   "global_rank": 48,
+   "global_size": 14340
+  },
+  "PR1A": {
+   "opta_league": "Paraguay Primera División",
+   "country": "Paraguay",
+   "rating": 78.8,
+   "global_rank": 28,
+   "global_size": 14340
+  },
+  "MEXB": {
+   "opta_league": "Liga de Expansión MX",
+   "country": "Mexico",
+   "rating": 71.4,
+   "global_rank": 75,
+   "global_size": 14340
+  },
+  "CRPD": {
+   "opta_league": "Costa Rica Primera Division",
+   "country": "Costa Rica",
+   "rating": 75.8,
+   "global_rank": 42,
+   "global_size": 14340
+  },
+  "BU1": {
+   "opta_league": "Bulgaria First League",
+   "country": "Bulgaria",
+   "rating": 74.2,
+   "global_rank": 55,
+   "global_size": 14340
+  },
+  "GR2": {
+   "opta_league": "Gamma Ethniki",
+   "country": "Greece",
+   "rating": 47.1,
+   "global_rank": 359,
+   "global_size": 14340
+  },
+  "S2PO": {
+   "opta_league": "Super League 2",
+   "country": "Greece",
+   "rating": 62.2,
+   "global_rank": 189,
+   "global_size": 14340
+  },
+  "RLN3": {
+   "opta_league": "German Regionalliga",
+   "country": "Germany",
+   "rating": 65.4,
+   "global_rank": 150,
+   "global_size": 14340
+  },
+  "RLN4": {
+   "opta_league": "German Regionalliga",
+   "country": "Germany",
+   "rating": 65.4,
+   "global_rank": 150,
+   "global_size": 14340
+  },
+  "RLW3": {
+   "opta_league": "German Regionalliga",
+   "country": "Germany",
+   "rating": 65.4,
+   "global_rank": 150,
+   "global_size": 14340
+  },
+  "S2PA": {
+   "opta_league": "Super League 2",
+   "country": "Greece",
+   "rating": 62.2,
+   "global_rank": 189,
+   "global_size": 14340
+  },
+  "RLSW": {
+   "opta_league": "German Regionalliga",
+   "country": "Germany",
+   "rating": 65.4,
+   "global_rank": 150,
+   "global_size": 14340
+  },
+  "AUS1": {
+   "opta_league": "Australian A-League Men",
+   "country": "New Zealand",
+   "rating": 70.8,
+   "global_rank": 77,
+   "global_size": 14340
+  },
+  "RLB3": {
+   "opta_league": "German Regionalliga",
+   "country": "Germany",
+   "rating": 65.4,
+   "global_rank": 150,
+   "global_size": 14340
+  },
+  "SLO1": {
+   "opta_league": "Slovakia 1. liga",
+   "country": "Slovakia",
+   "rating": 75.0,
+   "global_rank": 50,
+   "global_size": 14340
+  },
+  "CDN1": {
+   "opta_league": "Canadian Premier League",
+   "country": "Canada",
+   "rating": 67.0,
+   "global_rank": 127,
+   "global_size": 14340
+  },
+  "URU2": {
+   "opta_league": "Segunda División",
+   "country": "Uruguay",
+   "rating": 67.4,
+   "global_rank": 118,
+   "global_size": 14340
+  },
+  "PVRR": {
+   "opta_league": "Serbian Super Liga",
+   "country": "Serbia",
+   "rating": 74.1,
+   "global_rank": 57,
+   "global_size": 14340
+  },
+  "UNG2": {
+   "opta_league": "NB II",
+   "country": "Hungary",
+   "rating": 67.1,
+   "global_rank": 124,
+   "global_size": 14340
+  },
+  "PN1C": {
+   "opta_league": "LPF",
+   "country": "Panama",
+   "rating": 68.9,
+   "global_rank": 99,
+   "global_size": 14340
+  },
+  "MOL1": {
+   "opta_league": "Moldovan Super Liga",
+   "country": "Moldova",
+   "rating": 66.1,
+   "global_rank": 136,
+   "global_size": 14340
+  },
+  "GRS2": {
+   "opta_league": "Super League 2",
+   "country": "Greece",
+   "rating": 62.2,
+   "global_rank": 189,
+   "global_size": 14340
+  },
+  "E4G1": {
+   "opta_league": "Spanish Segunda Division RFEF",
+   "country": "Spain",
+   "rating": 69.9,
+   "global_rank": 89,
+   "global_size": 14340
+  },
+  "GU1A": {
+   "opta_league": "Guatemala Liga Nacional",
+   "country": "Guatemala",
+   "rating": 73.6,
+   "global_rank": 59,
+   "global_size": 14340
+  },
+  "PVCR": {
+   "opta_league": "Serbian Super Liga",
+   "country": "Serbia",
+   "rating": 74.1,
+   "global_rank": 57,
+   "global_size": 14340
+  },
+  "SLAR": {
+   "opta_league": "Slovakia 1. liga",
+   "country": "Slovakia",
+   "rating": 75.0,
+   "global_rank": 50,
+   "global_size": 14340
+  },
+  "E4G2": {
+   "opta_league": "Spanish Segunda Division RFEF",
+   "country": "Spain",
+   "rating": 69.9,
+   "global_rank": 89,
+   "global_size": 14340
+  },
+  "SLMR": {
+   "opta_league": "Slovakia 1. liga",
+   "country": "Slovakia",
+   "rating": 75.0,
+   "global_rank": 50,
+   "global_size": 14340
+  },
+  "E4G3": {
+   "opta_league": "Spanish Segunda Division RFEF",
+   "country": "Spain",
+   "rating": 69.9,
+   "global_rank": 89,
+   "global_size": 14340
+  },
+  "SL1A": {
+   "opta_league": "El Salvador Primera Division",
+   "country": "El Salvador",
+   "rating": 68.6,
+   "global_rank": 102,
+   "global_size": 14340
+  },
+  "E4G5": {
+   "opta_league": "Spanish Segunda Division RFEF",
+   "country": "Spain",
+   "rating": 69.9,
+   "global_rank": 89,
+   "global_size": 14340
+  },
+  "HO1A": {
+   "opta_league": "Honduras Liga Nacional",
+   "country": "Honduras",
+   "rating": 73.0,
+   "global_rank": 64,
+   "global_size": 14340
+  },
+  "E4G4": {
+   "opta_league": "Spanish Segunda Division RFEF",
+   "country": "Spain",
+   "rating": 69.9,
+   "global_rank": 89,
+   "global_size": 14340
+  },
+  "SL1": {
+   "opta_league": "Slovenia PrvaLiga",
+   "country": "Slovenia",
+   "rating": 73.2,
+   "global_rank": 63,
+   "global_size": 14340
+  },
+  "VZ1L": {
+   "opta_league": "Venezuela Primera División",
+   "country": "Venezuela",
+   "rating": 75.4,
+   "global_rank": 48,
+   "global_size": 14340
+  },
+  "B1AP": {
+   "opta_league": "Bolivia Primera División",
+   "country": "Bolivia",
+   "rating": 75.5,
+   "global_rank": 46,
+   "global_size": 14340
+  }
+ }
+}

@@ -1,3 +1,4 @@
+import { useRef, useState } from "react";
 import type { FotmobMatchShot } from "../api";
 
 const LINE = "var(--chart-line-soft)";
@@ -10,7 +11,7 @@ const L = 105;
 const W = 68;
 const MID_Y = W / 2;
 
-function Pitch() {
+export function Pitch() {
   const end = (left: boolean) => {
     const x0 = left ? 0 : L;
     const dir = left ? 1 : -1;
@@ -53,12 +54,29 @@ function summary(shots: FotmobMatchShot[]) {
 }
 
 const EVENT_NL: Record<string, string> = { Goal: "Goal", AttemptSaved: "Gered", Miss: "Naast", Post: "Paal" };
+const SITUATION_NL: Record<string, string> = {
+  RegularPlay: "Open spel", FastBreak: "Counter", SetPiece: "Standaardsituatie", FromCorner: "Na hoekschop",
+  FreeKick: "Rechtstreekse vrije trap", Penalty: "Strafschop", ThrowInSetPiece: "Na inworp",
+};
+const SHOT_TYPE_NL: Record<string, string> = {
+  RightFoot: "Rechtervoet", LeftFoot: "Linkervoet", Header: "Kopbal", OtherBodyParts: "Ander lichaamsdeel",
+};
+
+interface Hover {
+  shot: FotmobMatchShot;
+  team: string;
+  color: string;
+  x: number;
+  y: number;
+}
 
 export default function TeamShotMap({
   groups,
 }: {
   groups: { shots: FotmobMatchShot[]; color: string; label: string }[];
 }) {
+  const [hover, setHover] = useState<Hover | null>(null);
+  const wrap = useRef<HTMLDivElement>(null);
   const hasShots = groups.some((g) => g.shots.length > 0);
   if (!hasShots) {
     return <div className="empty-state">Geen shotmap beschikbaar voor deze wedstrijd.</div>;
@@ -74,6 +92,7 @@ export default function TeamShotMap({
           </span>
         ))}
       </div>
+      <div className="team-shotmap-pitch" ref={wrap} onMouseLeave={() => setHover(null)}>
       <svg viewBox={`-3 -2 ${L + 6} ${W + 4}`} width="100%" style={{ display: "block" }}>
         <Pitch />
         {groups.map((g, gi) =>
@@ -87,25 +106,74 @@ export default function TeamShotMap({
               const cy = gi === 0 ? W - s.y : s.y;
               const isGoal = s.event_type === "Goal";
               const r = 0.9 + Math.sqrt(Math.max(s.expected_goals ?? 0, 0)) * 3.2;
+              const active = hover?.shot === s;
               return (
-                <circle
-                  key={`${g.label}-${i}`}
-                  cx={cx}
-                  cy={cy}
-                  r={r}
-                  fill={g.color}
-                  fillOpacity={isGoal ? 1 : 0.45}
-                  stroke={isGoal ? "#fff" : g.color}
-                  strokeWidth={isGoal ? 0.5 : 0.2}
-                >
-                  <title>
-                    {`${s.player_name} · ${s.minute}' · ${EVENT_NL[s.event_type] ?? s.event_type} · xG ${(s.expected_goals ?? 0).toFixed(2)}`}
-                  </title>
-                </circle>
+                <g key={`${g.label}-${i}`}>
+                  {active && <circle cx={cx} cy={cy} r={r + 1.4} fill="none" stroke="var(--text)" strokeWidth={0.45} />}
+                  <circle
+                    cx={cx}
+                    cy={cy}
+                    r={r}
+                    fill={g.color}
+                    fillOpacity={isGoal ? 1 : active ? 0.8 : 0.45}
+                    stroke={isGoal ? "#fff" : g.color}
+                    strokeWidth={isGoal ? 0.5 : 0.2}
+                    style={{ cursor: "pointer" }}
+                    onMouseEnter={(e) => {
+                      const box = wrap.current?.getBoundingClientRect();
+                      const dot = e.currentTarget.getBoundingClientRect();
+                      if (!box) return;
+                      setHover({
+                        shot: s,
+                        team: g.label,
+                        color: g.color,
+                        x: Math.min(Math.max(dot.left + dot.width / 2 - box.left, 120), box.width - 120),
+                        y: dot.bottom - box.top + 8,
+                      });
+                    }}
+                  />
+                </g>
               );
             }),
         )}
       </svg>
+      {hover && (
+        <div className="chart-tip team-shot-tip" style={{ left: hover.x, top: hover.y }}>
+          <div className="shot-tip-head" style={{ gap: 12 }}>
+            <strong>{hover.shot.player_name}</strong>
+            <span className="muted">{hover.shot.minute}'</span>
+          </div>
+          <dl className="shot-tip-rows">
+            <div>
+              <dt>Ploeg</dt>
+              <dd style={{ color: hover.color, fontWeight: 700 }}>{hover.team}</dd>
+            </div>
+            <div>
+              <dt>Resultaat</dt>
+              <dd style={{ fontWeight: 700 }}>
+                {hover.shot.event_type === "Goal" && hover.shot.is_own_goal ? "Eigen doelpunt" : EVENT_NL[hover.shot.event_type] ?? hover.shot.event_type}
+              </dd>
+            </div>
+            <div>
+              <dt>xG</dt>
+              <dd>{(hover.shot.expected_goals ?? 0).toFixed(2)}</dd>
+            </div>
+            {hover.shot.situation && (
+              <div>
+                <dt>Situatie</dt>
+                <dd>{SITUATION_NL[hover.shot.situation] ?? hover.shot.situation}</dd>
+              </div>
+            )}
+            {hover.shot.shot_type && (
+              <div>
+                <dt>Schot</dt>
+                <dd>{SHOT_TYPE_NL[hover.shot.shot_type] ?? hover.shot.shot_type}</dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      )}
+      </div>
       <div className="team-shotmap-summary">
         {groups.map((g, gi) => {
           const s = summary(g.shots);

@@ -1,8 +1,9 @@
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { Valuation } from "../api";
-import { sharpImage } from "../format";
+import type { Transfer, Valuation } from "../api";
+import { formatDate, formatMoney, sharpImage, transferFeeText } from "../format";
 import { useNavigate } from "react-router-dom";
 import { useLinkPaths } from "./EntityLinks";
+import { LOCALE } from "../i18n";
 
 function formatCompact(value: number): string {
   if (value >= 1_000_000) return `€${(value / 1_000_000).toFixed(0)}m`;
@@ -53,16 +54,93 @@ function TransferDot(props: {
   );
 }
 
-export default function MarketValueChart({ valuations, source }: { valuations: Valuation[]; source?: "fotmob" }) {
+const DAY = 86_400_000;
+
+// De transfer die bij een clubwissel in het waardeverloop hoort: de laatste
+// transfer (geen einde huur) tussen de vorige waardering en deze (+ 45 dagen
+// marge, want Transfermarkt registreert soms iets later).
+function findTransfer(transfers: Transfer[], prevDate: string | null, date: string): Transfer | null {
+  const from = prevDate ? new Date(prevDate).getTime() - 45 * DAY : -Infinity;
+  const to = new Date(date).getTime() + 45 * DAY;
+  const hits = transfers
+    .filter((t) => t.transfer_type !== "loan_end")
+    .filter((t) => {
+      const ts = new Date(t.transfer_date).getTime();
+      return ts > from && ts <= to;
+    })
+    .sort((a, b) => b.transfer_date.localeCompare(a.transfer_date));
+  return hits[0] ?? null;
+}
+
+interface Point {
+  date: string;
+  fullDate: string;
+  value: number;
+  club: string | null | undefined;
+  crest: string | null;
+  isTransfer: boolean;
+  transfer: Transfer | null;
+}
+
+function ChartTip({ active, payload }: { active?: boolean; payload?: { payload: Point }[] }) {
+  const p = active ? payload?.[0]?.payload : undefined;
+  if (!p) return null;
+  const t = p.transfer;
+  return (
+    <div className="chart-tip" style={{ position: "static", display: "block", minWidth: 210 }}>
+      <div className="shot-tip-head" style={{ gap: 12 }}>
+        <strong>{p.club ?? ""}</strong>
+        <span className="muted">{formatDate(p.fullDate)}</span>
+      </div>
+      <dl className="shot-tip-rows">
+        <div>
+          <dt>Marktwaarde</dt>
+          <dd>{formatMoney(p.value)}</dd>
+        </div>
+        {t && (
+          <>
+            <div>
+              <dt>{t.transfer_type === "loan" ? "Gehuurd van" : "Gekocht van"}</dt>
+              <dd>{t.from_club_name}</dd>
+            </div>
+            <div>
+              <dt>Transferbedrag</dt>
+              <dd style={{ fontWeight: 700 }}>{transferFeeText(t.transfer_fee, t.transfer_type)}</dd>
+            </div>
+            <div>
+              <dt>Transferdatum</dt>
+              <dd>{formatDate(t.transfer_date)}</dd>
+            </div>
+          </>
+        )}
+      </dl>
+    </div>
+  );
+}
+
+export default function MarketValueChart({
+  valuations,
+  transfers = [],
+  source,
+}: {
+  valuations: Valuation[];
+  transfers?: Transfer[];
+  source?: "fotmob";
+}) {
   if (valuations.length < 2) return null;
 
-  const data = valuations.map((v, i) => ({
-    date: new Date(v.date).toLocaleDateString("nl-BE", { month: "short", year: "numeric" }),
-    value: v.market_value_in_eur,
-    club: v.club_name,
-    crest: sharpImage(v.club_crest_url),
-    isTransfer: i === 0 || v.club_name !== valuations[i - 1].club_name,
-  }));
+  const data: Point[] = valuations.map((v, i) => {
+    const isTransfer = i === 0 || v.club_name !== valuations[i - 1].club_name;
+    return {
+      date: new Date(v.date).toLocaleDateString(LOCALE, { month: "short", year: "numeric" }),
+      fullDate: v.date,
+      value: v.market_value_in_eur,
+      club: v.club_name,
+      crest: sharpImage(v.club_crest_url),
+      isTransfer,
+      transfer: isTransfer && i > 0 ? findTransfer(transfers, valuations[i - 1].date, v.date) : null,
+    };
+  });
 
   return (
     <div className="card">
@@ -74,7 +152,7 @@ export default function MarketValueChart({ valuations, source }: { valuations: V
             Transfermarkt) · clublogo = andere club
           </>
         ) : (
-          "Clublogo = moment van transfer (klik voor de club)"
+          "Clublogo = moment van transfer: beweeg erover voor het transferbedrag, klik voor de club"
         )}
       </p>
       <ResponsiveContainer width="100%" height={240}>
@@ -99,19 +177,7 @@ export default function MarketValueChart({ valuations, source }: { valuations: V
             tickLine={false}
             width={48}
           />
-          <Tooltip
-            formatter={(v) => formatCompact(Number(v))}
-            labelFormatter={(label, items) => {
-              const club = (items?.[0]?.payload as { club?: string })?.club;
-              return club ? `${label} · ${club}` : label;
-            }}
-            contentStyle={{
-              background: "var(--surface-raised)",
-              border: "1px solid var(--border)",
-              borderRadius: 8,
-              fontSize: "0.8rem",
-            }}
-          />
+          <Tooltip content={<ChartTip />} />
           <Area
             type="monotone"
             dataKey="value"

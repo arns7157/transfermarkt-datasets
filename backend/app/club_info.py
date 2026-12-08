@@ -413,6 +413,27 @@ def attach_loan_info(con, rows):
     if "current_club_id" in rows.columns:
         current = dict(zip(rows["player_id"], rows["current_club_id"]))
         loans = {p: l for p, l in loans.items() if l["parent_club_id"] is None or l["parent_club_id"] != current.get(p)}
+    # Achterhaalde huur: de speler kwam bij zijn huidige club ná die huurdeal,
+    # bv. een recentere overgang volgens FotMob. Een "geplande terugkeer" in de
+    # Transfermarkt-data is dan ook verouderd (Yarlen: huur bij América-MG
+    # afgebroken op 17/07/2026, op 20/07/2026 definitief naar Athletic Club MG).
+    if loans:
+        marks = ",".join("?" for _ in loans)
+        joined = dict(con.execute(
+            f"""SELECT player_id, try_strptime(trim(joined), '%d/%m/%Y')::DATE FROM tm_players
+                WHERE player_id IN ({marks})""",
+            list(loans),
+        ).fetchall())
+        last_transfer = dict(con.execute(
+            f"""SELECT player_id, max(transfer_date) FROM tm_transfers
+                WHERE transfer_date <= current_date AND player_id IN ({marks}) GROUP BY 1""",
+            list(loans),
+        ).fetchall())
+        def outdated(p, loan):
+            j = joined.get(p)
+            ref = loan["loan_since"] or (str(last_transfer[p])[:10] if last_transfer.get(p) else None)
+            return j is not None and ref is not None and str(j)[:10] > ref
+        loans = {p: l for p, l in loans.items() if not outdated(p, l)}
     if loans:
         loaned = rows["player_id"].isin(loans.keys())
         rows["on_loan"] = loaned

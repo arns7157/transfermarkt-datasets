@@ -1,5 +1,7 @@
-import { useState } from "react";
-import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { ChevronDown } from "lucide-react";
+import { Fragment, useState, type ReactElement } from "react";
+import PlayerMatchPanel from "./PlayerMatchPanel";
+import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, usePlotArea } from "recharts";
 import type { MatchLog, MatchLogEntry } from "../api";
 import { dateKey, formatDate, sharpImage } from "../format";
 import { useNavigate } from "react-router-dom";
@@ -77,6 +79,143 @@ interface ChartPoint {
   minuten: number;
   rating: number | null;
   match: MatchLogEntry;
+  cleanSheet: boolean;
+}
+
+// Clean sheet: geen tegendoelpunt en minstens 60 minuten gespeeld (zoals bij
+// fantasy football); enkel getoond voor keepers en verdedigers.
+const CLEAN_SHEET_MINUTES = 60;
+
+function isCleanSheet(m: MatchLogEntry): boolean {
+  return m.goals_against === 0 && m.minutes >= CLEAN_SHEET_MINUTES;
+}
+
+const ICON = 12;
+
+/* Kleine icoontjes boven de balk (SVG, ICON x ICON, linksboven = x,y). */
+const BALL_PANELS = (() => {
+  // Witte vlakken rond een zwarte vijfhoek; de zwarte naden zijn de achtergrond.
+  const pt = (r: number, deg: number) => {
+    const a = (deg * Math.PI) / 180;
+    return `${256 + Math.cos(a) * r},${256 + Math.sin(a) * r}`;
+  };
+  return Array.from({ length: 5 }, (_, i) => {
+    const a0 = -90 + i * 72;
+    const a1 = a0 + 72;
+    const mid = a0 + 36;
+    return [pt(112, a0 + 6), pt(112, a1 - 6), pt(176, a1 - 4), pt(236, mid + 17), pt(236, mid - 17), pt(176, a0 + 4)].join(" ");
+  });
+})();
+const BALL_CENTER = Array.from({ length: 5 }, (_, i) => {
+  const a = ((-90 + i * 72) * Math.PI) / 180;
+  return `${256 + Math.cos(a) * 96},${256 + Math.sin(a) * 96}`;
+}).join(" ");
+
+function BallIcon({ x, y }: { x: number; y: number }) {
+  return (
+    <svg x={x} y={y} width={ICON} height={ICON} viewBox="0 0 512 512" overflow="visible">
+      <circle cx={256} cy={256} r={244} fill="#111" />
+      {BALL_PANELS.map((pts, i) => (
+        <polygon key={i} points={pts} fill="#fff" stroke="#fff" strokeWidth={6} strokeLinejoin="round" />
+      ))}
+      <polygon points={BALL_CENTER} fill="#111" />
+      <circle cx={256} cy={256} r={232} fill="none" stroke="#111" strokeWidth={26} />
+    </svg>
+  );
+}
+
+function BootIcon({ x, y }: { x: number; y: number }) {
+  // Breder dan hoog: in de hoogte van een icoon, iets breder dan het vak.
+  return (
+    <svg x={x - ICON * 0.3} y={y} width={ICON * 1.6} height={ICON} viewBox="0 120 512 270" overflow="visible">
+      <path
+        d="M22 158 Q40 168 56 186 Q100 208 176 190 L156 170 L184 128 Q236 160 312 200 Q430 232 478 262 Q506 284 496 318 Q486 346 446 348 L64 348 Q24 346 18 306 Z"
+        fill="#111"
+      />
+      <path d="M130 306 L252 198 L292 198 L172 306 Z M206 306 L328 198 L368 198 L248 306 Z" fill="#fff" />
+      <rect x={70} y={344} width={34} height={38} rx={6} fill="#111" />
+      <rect x={130} y={344} width={34} height={38} rx={6} fill="#111" />
+      <rect x={328} y={344} width={34} height={38} rx={6} fill="#111" />
+      <rect x={392} y={344} width={34} height={38} rx={6} fill="#111" />
+    </svg>
+  );
+}
+
+function CleanSheetIcon({ x, y }: { x: number; y: number }) {
+  return (
+    <svg x={x} y={y} width={ICON} height={ICON} viewBox="0 0 24 24" overflow="visible">
+      <path
+        d="M12 3a12 12 0 0 0 8.5 3a12 12 0 0 1 -8.5 15a12 12 0 0 1 -8.5 -15a12 12 0 0 0 8.5 -3"
+        fill="#16a34a"
+        stroke="#15803d"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <text x={12} y={15.4} textAnchor="middle" fontSize={10} fontWeight={800} fill="#fff">
+        0
+      </text>
+    </svg>
+  );
+}
+
+const ROW_H = 20; // hoogte van 1 rij in de strook onder de grafiek
+const STRIP_GAP = 8; // ruimte tussen de balkjes en de strook
+
+type IconKind = "goal" | "assist" | "cs";
+const ROW_ICON: Record<IconKind, (p: { x: number; y: number }) => ReactElement> = {
+  goal: BallIcon,
+  assist: BootIcon,
+  cs: CleanSheetIcon,
+};
+
+/** Strook onder de grafiek: per soort (goals, assists, clean sheets) een
+ * rij, per wedstrijd het icoon onder zijn balkje, met het aantal bij 2+. */
+function MatchEventStrip({ points, rows }: { points: ChartPoint[]; rows: IconKind[] }) {
+  const plot = usePlotArea();
+  if (!plot || !rows.length || !points.length) return null;
+  const col = plot.width / points.length;
+  const top = plot.y + plot.height + STRIP_GAP;
+  return (
+    <g pointerEvents="none">
+      {rows.map((kind, r) => {
+        const y = top + r * ROW_H;
+        const Icon = ROW_ICON[kind];
+        return (
+          <g key={kind}>
+            <rect x={plot.x} y={y} width={plot.width} height={ROW_H - 2} rx={4} fill="var(--surface-sunken, #f1f3f6)" />
+            <Icon x={plot.x - ICON - 10} y={y + (ROW_H - 2 - ICON) / 2} />
+            {points.map((pt, i) => {
+              const n = kind === "goal" ? pt.match.goals : kind === "assist" ? pt.match.assists : pt.cleanSheet ? 1 : 0;
+              if (!n) return null;
+              const cx = plot.x + col * (i + 0.5);
+              const iy = y + (ROW_H - 2 - ICON) / 2;
+              return (
+                <g key={i}>
+                  <Icon x={cx - ICON / 2} y={iy} />
+                  {n > 1 && (
+                    <g>
+                      <circle cx={cx + ICON / 2 + 2} cy={iy + 1} r={5.2} fill="var(--text)" />
+                      <text
+                        x={cx + ICON / 2 + 2}
+                        y={iy + 3.6}
+                        textAnchor="middle"
+                        fontSize={7.5}
+                        fontWeight={700}
+                        fill="var(--surface)"
+                      >
+                        {n}
+                      </text>
+                    </g>
+                  )}
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </g>
+  );
 }
 
 function ChartTooltip({ active, payload }: { active?: boolean; payload?: { payload: ChartPoint }[] }) {
@@ -98,6 +237,7 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
         {m.goals > 0 && ` · ${m.goals} goal${m.goals > 1 ? "s" : ""}`}
         {m.assists > 0 && ` · ${m.assists} assist${m.assists > 1 ? "s" : ""}`}
       </div>
+      {payload[0].payload.cleanSheet && <div>Clean sheet (geen tegendoelpunt)</div>}
       {(m.rating != null || m.xg != null) && (
         <div>
           {m.rating != null && `Cijfer ${m.rating.toFixed(1)}`}
@@ -160,14 +300,34 @@ const MATCH_KEYS: SortKeys<MatchLogEntry> = {
 };
 const TEXT_SORTS = ["name", "competition", "opponent", "source"];
 
-export default function FormCurve({ log }: { log: MatchLog }) {
+export default function FormCurve({
+  log,
+  position,
+  playerId,
+}: {
+  log: MatchLog;
+  position?: string | null;
+  playerId?: number;
+}) {
   if (log.matches.length === 0) {
     return <div className="empty-state">Geen wedstrijdgegevens beschikbaar voor deze speler.</div>;
   }
-  return <FormCurveBody log={log} />;
+  return (
+    <FormCurveBody log={log} playerId={playerId} showCleanSheets={position === "Goalkeeper" || position === "Defender"} />
+  );
 }
 
-function FormCurveBody({ log }: { log: MatchLog }) {
+function FormCurveBody({
+  log,
+  showCleanSheets,
+  playerId,
+}: {
+  log: MatchLog;
+  showCleanSheets: boolean;
+  playerId?: number;
+}) {
+  // Opengeklapte wedstrijd: al zijn cijfers uit die wedstrijd (PlayerMatchPanel).
+  const [openKey, setOpenKey] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const navigate = useNavigate();
   const all = log.matches;
@@ -229,7 +389,17 @@ function FormCurveBody({ log }: { log: MatchLog }) {
     minuten: m.minutes,
     rating: m.rating,
     match: m,
+    cleanSheet: showCleanSheets && isCleanSheet(m),
   }));
+  const hasGoals = season.some((m) => m.goals > 0);
+  const hasAssists = season.some((m) => m.assists > 0);
+  const hasCleanSheets = chartData.some((p) => p.cleanSheet);
+  // Enkel de rijen die dit seizoen iets bevatten, altijd in dezelfde volgorde.
+  const iconRows: IconKind[] = [
+    ...(hasGoals ? (["goal"] as const) : []),
+    ...(hasAssists ? (["assist"] as const) : []),
+    ...(hasCleanSheets ? (["cs"] as const) : []),
+  ];
   const hasRatings = season.some((m) => m.rating != null);
 
   const newestFirst = [...all].reverse();
@@ -315,16 +485,40 @@ function FormCurveBody({ log }: { log: MatchLog }) {
           <div className="card" style={{ marginBottom: 16 }}>
             <div className="chart-legend muted">
               <span>
-                <i style={{ background: "var(--pos-defender)" }} /> Minuten
+                <i style={{ background: "var(--chart-navy)" }} /> Minuten
               </span>
               {hasRatings && (
                 <span>
-                  <i style={{ background: "var(--pos-attack)" }} /> Rapportcijfer (FotMob)
+                  <i style={{ background: "var(--accent)" }} /> Rapportcijfer (FotMob)
+                </span>
+              )}
+              {hasGoals && (
+                <span className="chart-legend-icon">
+                  <svg width={ICON} height={ICON} aria-hidden="true">
+                    <BallIcon x={0} y={0} />
+                  </svg>{" "}
+                  Goal
+                </span>
+              )}
+              {hasAssists && (
+                <span className="chart-legend-icon">
+                  <svg width={ICON * 1.6} height={ICON} aria-hidden="true">
+                    <BootIcon x={ICON * 0.3} y={0} />
+                  </svg>{" "}
+                  Assist
+                </span>
+              )}
+              {hasCleanSheets && (
+                <span className="chart-legend-icon" title={`Geen tegendoelpunt, minstens ${CLEAN_SHEET_MINUTES} minuten gespeeld`}>
+                  <svg width={ICON} height={ICON} aria-hidden="true">
+                    <CleanSheetIcon x={0} y={0} />
+                  </svg>{" "}
+                  Clean sheet
                 </span>
               )}
             </div>
-            <ResponsiveContainer width="100%" height={230}>
-              <ComposedChart data={chartData} margin={{ top: 10, right: 4, left: 0, bottom: 0 }}>
+            <ResponsiveContainer width="100%" height={230 + (iconRows.length ? iconRows.length * ROW_H + STRIP_GAP : 0)}>
+              <ComposedChart data={chartData} margin={{ top: 10, right: 4, left: iconRows.length ? 10 : 0, bottom: 0 }}>
                 <CartesianGrid stroke="var(--border)" vertical={false} />
                 <XAxis
                   dataKey="label"
@@ -332,6 +526,9 @@ function FormCurveBody({ log }: { log: MatchLog }) {
                   interval="preserveStartEnd"
                   tickLine={false}
                   axisLine={{ stroke: "var(--border)" }}
+                  // datums onder de strook met goals/assists/clean sheets
+                  tickMargin={iconRows.length ? iconRows.length * ROW_H + STRIP_GAP + 4 : 2}
+                  height={iconRows.length ? iconRows.length * ROW_H + STRIP_GAP + 22 : 30}
                 />
                 <YAxis
                   yAxisId="min"
@@ -358,7 +555,7 @@ function FormCurveBody({ log }: { log: MatchLog }) {
                 <Bar
                   yAxisId="min"
                   dataKey="minuten"
-                  fill="var(--pos-defender)"
+                  fill="var(--chart-navy)"
                   radius={[2, 2, 0, 0]}
                   isAnimationActive={false}
                   cursor="pointer"
@@ -372,13 +569,14 @@ function FormCurveBody({ log }: { log: MatchLog }) {
                     yAxisId="rating"
                     type="monotone"
                     dataKey="rating"
-                    stroke="var(--pos-attack)"
+                    stroke="var(--accent)"
                     strokeWidth={2}
                     dot={{ r: 3 }}
                     connectNulls
                     isAnimationActive={false}
                   />
                 )}
+                <MatchEventStrip points={chartData} rows={iconRows} />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
@@ -393,6 +591,7 @@ function FormCurveBody({ log }: { log: MatchLog }) {
             <tr>
               {matchSort.header("Datum", "date")}
               {matchSort.header("Competitie", "competition")}
+              <th>Ploeg</th>
               {matchSort.header("Tegenstander", "opponent")}
               {matchSort.header("Uitslag", "result", true)}
               {matchSort.header("Min.", "minutes", true)}
@@ -403,11 +602,22 @@ function FormCurveBody({ log }: { log: MatchLog }) {
               {matchSort.header("xA", "xa", true)}
               {matchSort.header("Kaarten", "cards", true)}
               {matchSort.header("Bron", "source")}
+              <th aria-label="Details"></th>
             </tr>
           </thead>
           <tbody>
-            {recent.map((m) => (
-              <tr key={m.key}>
+            {recent.map((m) => {
+              const canOpen = m.source === "fotmob" && !!m.league_key && m.match_id != null && playerId != null;
+              const open = openKey === m.key;
+              return (
+              <Fragment key={m.key}>
+              <tr
+                className={canOpen ? (open ? "pm-row open" : "pm-row") : undefined}
+                onClick={canOpen ? (e) => {
+                  if ((e.target as HTMLElement).closest("a")) return; // links (wedstrijd, club) gewoon volgen
+                  setOpenKey(open ? null : m.key);
+                } : undefined}
+              >
                 <td className="muted">
                   <MatchLink leagueKey={m.league_key} matchId={m.match_id} externalUrl={m.match_url}>
                     {formatDate(m.date)}
@@ -415,6 +625,21 @@ function FormCurveBody({ log }: { log: MatchLog }) {
                 </td>
                 <td>
                   <Competition m={m} />
+                </td>
+                <td className="match-own-team">
+                  {m.team_logo ? (
+                    <ClubLink clubId={m.team_club_id} crestUrl={m.team_logo} teamId={m.team_id} className="match-comp">
+                      <img
+                        className="crest"
+                        src={sharpImage(m.team_logo) ?? m.team_logo}
+                        alt={m.team_name ?? ""}
+                        title={m.team_name ?? undefined}
+                        loading="lazy"
+                      />
+                    </ClubLink>
+                  ) : (
+                    <span className="muted">-</span>
+                  )}
                 </td>
                 <td>
                   {m.opponent_name ? (
@@ -458,8 +683,29 @@ function FormCurveBody({ log }: { log: MatchLog }) {
                 <td>
                   <SourceBadge source={m.source} short />
                 </td>
+                <td>
+                  {canOpen && (
+                    <button
+                      type="button"
+                      className={open ? "pm-toggle open" : "pm-toggle"}
+                      aria-expanded={open}
+                      title="Al zijn cijfers uit deze wedstrijd"
+                    >
+                      <ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : undefined }} />
+                    </button>
+                  )}
+                </td>
               </tr>
-            ))}
+              {open && canOpen && (
+                <tr className="pm-detail-row">
+                  <td colSpan={14}>
+                    <PlayerMatchPanel leagueKey={m.league_key!} matchId={m.match_id!} playerId={playerId!} />
+                  </td>
+                </tr>
+              )}
+              </Fragment>
+              );
+            })}
           </tbody>
         </table>
       </div>

@@ -1,17 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { CartesianGrid, Line, LineChart, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { usePageState } from "../pageMemory";
 import { comparePlayers, searchPlayers, type CompareResult, type PlayerSummary } from "../api";
 import ClubLabel from "../components/ClubLabel";
 import { ClubLink, NationalityLink, PlayerLink } from "../components/EntityLinks";
 import MarketValue from "../components/MarketValue";
 import { formatDate, formatValue, sharpImage } from "../format";
 
-const LINE_COLORS = ["#22C55E", "#3B82F6", "#F59E0B", "#EF4444"];
+// Huisstijl, gecontroleerd op kleurenblindheid (dataviz validate_palette.js).
+const LINE_COLORS = ["#2f5fb3", "#b8892e", "#1a9cb0", "#b5523a"];
 
 export default function ComparePage() {
   const [query, setQuery] = useState("");
   const [suggestions, setSuggestions] = useState<PlayerSummary[]>([]);
-  const [selected, setSelected] = useState<PlayerSummary[]>([]);
+  const [selected, setSelected] = usePageState<PlayerSummary[]>("compare-selected", []);
   const [result, setResult] = useState<CompareResult | null>(null);
   const [error, setError] = useState<string | null>(null);
 

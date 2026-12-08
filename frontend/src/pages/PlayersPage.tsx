@@ -1,4 +1,6 @@
 import { Check, Download, Search, X } from "lucide-react";
+import LevelBadge, { weightedGA } from "../components/LevelBadge";
+import PlayerClubCell from "../components/PlayerClubCell";
 import { playerColumns } from "../exportColumns";
 import { downloadXlsx } from "../xlsx";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
@@ -14,8 +16,6 @@ import {
   type PlayerSummary,
 } from "../api";
 import { AvailabilityIcon } from "../components/AvailabilityBadge";
-import ClubLabel from "../components/ClubLabel";
-import CompetitionLabel from "../components/CompetitionLabel";
 import { NationalityLink, PlayerLink } from "../components/EntityLinks";
 import FilterPopover from "../components/FilterPopover";
 import MultiSelect from "../components/MultiSelect";
@@ -28,6 +28,7 @@ import Skeleton from "../components/Skeleton";
 import { sortParam, useSortState, type SortSpec } from "../components/SortHeader";
 import { FOOT_NL, formatContract, formatDate, sharpImage } from "../format";
 import { useRemember, useRemembered, useScrollMemory } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 const POSITIONS = ["Goalkeeper", "Defender", "Midfield", "Attack"];
 const POSITION_NL: Record<string, string> = {
@@ -235,6 +236,11 @@ export default function PlayersPage() {
           { header: "Minuten", value: (p) => p.season_minutes ?? 0 },
           { header: "Goals", value: (p) => p.season_goals ?? 0 },
           { header: "Assists", value: (p) => p.season_assists ?? 0 },
+          { header: "Niveau competitie (Opta)", value: (p) => p.level_rating ?? "" },
+          {
+            header: "G+A gewogen",
+            value: (p) => Math.round(weightedGA(p.season_goals, p.season_assists, p.level_factor) * 10) / 10,
+          },
           { header: "Wedstrijden elders", value: (p) => p.season_other_matches ?? 0 },
         ]),
         "Spelers",
@@ -288,8 +294,8 @@ export default function PlayersPage() {
     <div className="page-wide">
       <h1>Spelers zoeken</h1>
       <p className="subtitle">
-        Doorzoek de volledige Transfermarkt-dataset
-        {total > 0 && `: ${total.toLocaleString("nl-BE")} spelers over alle gevolgde competities`}.
+        Doorzoek alle spelers uit Transfermarkt en FotMob
+        {total > 0 && `: ${total.toLocaleString(LOCALE)} spelers over alle gevolgde competities`}.
       </p>
 
       <div className="filter-toolbar">
@@ -400,7 +406,7 @@ export default function PlayersPage() {
             className="filter-pill export-button"
             disabled={exporting || total === 0}
             onClick={exportAll}
-            title={`Download alle ${Math.min(total, EXPORT_MAX).toLocaleString("nl-BE")} spelers met deze filters als Excel (.xlsx)`}
+            title={`Download alle ${Math.min(total, EXPORT_MAX).toLocaleString(LOCALE)} spelers met deze filters als Excel (.xlsx)`}
           >
             <Download size={14} />
             {exporting ? "Bezig..." : "Excel"}
@@ -449,11 +455,13 @@ export default function PlayersPage() {
                   ])}
                   {h("Nationaliteit", "nationality")}
                   {h("Club / competitie", "club", false, "Sorteer op club")}
+                  {h("Niveau", "level", true, "Sterkte van de competitie volgens de Opta Power Rankings (0-100)")}
                   {h("Contract", "contract", false, "Sorteer op contracteinde (eerst aflopend contract)")}
                   {h("Wed.", "matches", true, "Wedstrijden met speeltijd dit seizoen")}
                   {h("Min.", "minutes", true, "Speelminuten dit seizoen")}
                   {h("G", "goals", true, "Goals dit seizoen")}
                   {h("A", "assists", true, "Assists dit seizoen")}
+                  {h("G+A gew.", "weighted_ga", true, "Goals + assists, gewogen naar het niveau van de competitie: 10 goals in 2e klasse tellen minder dan 10 in 1e klasse")}
                   {h("Waarde", "market_value", true, "Sorteer op marktwaarde")}
                 </tr>
               </thead>
@@ -485,47 +493,32 @@ export default function PlayersPage() {
                       </NationalityLink>
                     </td>
                     <td>
-                      <ClubLabel
-                        name={p.current_club_name}
-                        crestUrl={p.current_club_crest_url}
-                        clubId={p.current_club_id}
-                        loan={p}
-                        playing={p}
-                      />
-                      {p.playing_competition_name ? (
-                        // Speelt elders (B-ploeg e.d.): de competitie waar hij echt speelt.
-                        <div className="club-competition">
-                          <CompetitionLabel
-                            name={p.playing_competition_name}
-                            logoUrl={p.playing_competition_logo_url}
-                            flagUrl={p.playing_competition_flag_url}
-                            country={p.playing_competition_country}
-                            link={{ competitionId: p.playing_competition_id }}
-                            suffix={
-                              p.playing_competition_tier && (
-                                <span className="muted potential-tier"> · {p.playing_competition_tier}</span>
-                              )
+                      {(() => {
+                        const comp = competitionByCode.get(p.current_club_domestic_competition_id ?? "");
+                        return (
+                          <PlayerClubCell
+                            name={p.current_club_name}
+                            crestUrl={p.current_club_crest_url}
+                            clubId={p.current_club_id}
+                            loan={p}
+                            playing={p}
+                            competition={
+                              comp && {
+                                id: comp.competition_id,
+                                name: comp.name,
+                                flagUrl: comp.flag_url,
+                                country: comp.country,
+                                tier: comp.tier_label ?? comp.tier,
+                                levelRating: p.level_rating,
+                                levelRank: p.level_rank,
+                              }
                             }
                           />
-                        </div>
-                      ) : (
-                        (() => {
-                          const comp = competitionByCode.get(p.current_club_domestic_competition_id ?? "");
-                          return (
-                            comp && (
-                              <div className="club-competition">
-                                <CompetitionLabel
-                                  name={comp.name}
-                                  logoUrl={comp.logo_url}
-                                  flagUrl={comp.flag_url}
-                                  country={comp.country}
-                                  link={{ competitionId: comp.competition_id }}
-                                />
-                              </div>
-                            )
-                          );
-                        })()
-                      )}
+                        );
+                      })()}
+                    </td>
+                    <td className="num">
+                      <LevelBadge level={p} />
                     </td>
                     <td className="muted" title={formatDate(p.contract_expiration_date)}>
                       {formatContract(p.contract_expiration_date)}
@@ -541,11 +534,17 @@ export default function PlayersPage() {
                     <td className="num">{p.season_minutes || <span className="muted">0</span>}</td>
                     <td className="num">{p.season_goals || <span className="muted">0</span>}</td>
                     <td className="num">{p.season_assists || <span className="muted">0</span>}</td>
+                    <td className="num" title={p.level_factor != null ? `(${p.season_goals ?? 0} + ${p.season_assists ?? 0}) x ${p.level_factor.toLocaleString(LOCALE)}` : undefined}>
+                      {(() => {
+                        const w = weightedGA(p.season_goals, p.season_assists, p.level_factor);
+                        return w ? w.toLocaleString(LOCALE, { maximumFractionDigits: 1 }) : <span className="muted">0</span>;
+                      })()}
+                    </td>
                     <td className="num badge-value">
                       <MarketValue player={p} stacked />
                     </td>
                   </tr>
-                  {expanded.has(p.player_id) && <TeamBreakdownRow playerId={p.player_id} colSpan={12} />}
+                  {expanded.has(p.player_id) && <TeamBreakdownRow playerId={p.player_id} colSpan={14} />}
                   </Fragment>
                 ))}
               </tbody>
@@ -559,7 +558,7 @@ export default function PlayersPage() {
                 Meer spelers laden
               </button>
             ) : (
-              players.length > PAGE_SIZE && <span className="muted">Alle {total.toLocaleString("nl-BE")} spelers geladen</span>
+              players.length > PAGE_SIZE && <span className="muted">Alle {total.toLocaleString(LOCALE)} spelers geladen</span>
             )}
           </div>
         </>

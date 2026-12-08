@@ -25,6 +25,7 @@ import { positionKey, useSortable, type SortKeys, type SortSpec } from "../compo
 import StickyTable from "../components/StickyTable";
 import { dateKey, formatDate, formatValue, sharpImage } from "../format";
 import { useRemember, useRemembered, useScrollMemory } from "../pageMemory";
+import { LOCALE } from "../i18n";
 
 type Tab = "contracts" | "value";
 type ValueSort = "abs" | "pct";
@@ -254,8 +255,8 @@ function ContractsTable({
       </StickyTable>
       <div ref={sentinel} className="load-more muted">
         {hasMore
-          ? `${shown} van ${sorted.length.toLocaleString("nl-BE")} spelers - scroll voor meer`
-          : `${sorted.length.toLocaleString("nl-BE")} spelers`}
+          ? `${shown} van ${sorted.length.toLocaleString(LOCALE)} spelers - scroll voor meer`
+          : `${sorted.length.toLocaleString(LOCALE)} spelers`}
       </div>
     </>
   );

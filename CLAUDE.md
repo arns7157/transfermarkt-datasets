@@ -45,6 +45,17 @@ To query the prepared CSV files directly (no build required):
 .venv/bin/python -c "import duckdb; print(duckdb.sql(\"SELECT * FROM read_csv_auto('data/prep/games.csv.gz') LIMIT 10\").fetchdf().to_markdown(index=False))"
 ```
 
+## Weekly FotMob update (MyScout site)
+
+```sh
+python scripts/fotmob_weekly.py               # fetch + load + fill + swap into data/fotmob.duckdb
+python scripts/fotmob_weekly.py --skip-fetch  # only load what data/Fotmob/_bijgewerkt.txt lists
+python scripts/fotmob_weekly.py --full        # also slow player-info steps (~40 min extra)
+python scripts/fotmob_weekly.py --swap-only   # swap a prepared copy if the swap failed earlier
+```
+
+Fetching uses public FotMob pages (`fotmob_update_pages.py`); the FotMob API returns 401 and must not be bypassed. Loading happens on a copy in `%TEMP%/myscout-fotmob/`, the previous live db is kept there as `fotmob-vorige.duckdb`.
+
 ## Raw data format
 
 Transfermarkt uses **European date format** (DD/MM/YY). When parsing dates in base models, try `%d/%m/%y` before `%m/%d/%y` to avoid day/month swaps on ambiguous dates.
