@@ -1,5 +1,4 @@
 ' gespeeld	' joués	' played
-+{0} wedstrijd{1} buiten het eerste elftal (B-ploeg, jeugd, interlands) - klik voor alle ploegen en competities	+{0} match(s) hors équipe première (équipe B, jeunes, sélections) - cliquez pour toutes les équipes et compétitions	+{0} match{1} outside the first team (B team, youth, internationals) - click for all teams and competitions
 - hoofdpositie volgens Transfermarkt	- poste principal selon Transfermarkt	- main position according to Transfermarkt
 - niet gespeeld	- pas joué	- did not play
 - {0} clubs	- {0} clubs	- {0} clubs
@@ -892,7 +891,6 @@ op doel ·	cadrés ·	on target ·
 op het blad	sur la feuille	on the sheet
 open spel	jeu ouvert	open play
 over {0} dagen	dans {0} jours	in {0} days
-over {0} maand{1}	dans {0} mois	in {0} month{1}
 per 90 minuten	par 90 minutes	per 90 minutes
 ploegen: filter op provincie, niveau, regio of jeugdlabel en sorteer op elke kolom (klik een tweede kolom om erbij te sorteren).	équipes : filtrez par province, niveau, région ou label jeunes et triez sur chaque colonne (cliquez une deuxième colonne pour l'ajouter au tri).	teams: filter by province, level, region or youth label and sort on any column (click a second column to add it to the sort).
 provinciaal of prof	provincial ou pro	provincial or pro
@@ -968,7 +966,6 @@ zit niet in de FotMob-data: die competitie wordt (nog) niet opgehaald.	n'est pas
 · {0} internationals	· {0} internationaux	· {0} internationals
 · {0} jeugd	· {0} jeunes	· {0} youth
 · {0} plaatsen	· {0} places	· {0} places
-· {0} strafschop{1}	· {0} penalty{1}	· {0} penalt{1}
 · {0} vrouwen	· {0} femmes	· {0} women
 · {0}/{1} wedstrijden gespeeld	· {0}/{1} matchs joués	· {0}/{1} matches played
 {0}/{1} gespeeld	{0}/{1} joués	{0}/{1} played
@@ -1209,3 +1206,36 @@ Hoofdpositie	Poste principal	Main position
 Hoofdpositie (Transfermarkt)	Poste principal (Transfermarkt)	Main position (Transfermarkt)
 nu (nog geblesseerd)	maintenant (toujours blessé)	now (still injured)
 nog geblesseerd	toujours blessé	still injured
+Niet ingevallen	Pas entré en jeu	Unused
+Speler van de wedstrijd	Homme du match	Player of the match
+Klik voor de spelerspagina	Cliquez pour la page du joueur	Click for the player page
+Trainer: {0}	Entraîneur : {0}	Coach: {0}
+Marktwaarde {0}	Valeur marchande {0}	Market value {0}
+{0} ingevallen	{0} entrés en jeu	{0} came on
+1 doelpunt	1 but	1 goal
+1 assist	1 passe décisive	1 assist
+{0} assists	{0} passes décisives	{0} assists
+Wissels	Remplacements	Substitutions
+Wissel	Remplacement	Substitution
+Doelpunt (penalty)	But (penalty)	Goal (penalty)
+Assist: {0}	Passe décisive : {0}	Assist: {0}
+{0} (boven)	{0} (en haut)	{0} (top)
+{0} (onder)	{0} (en bas)	{0} (bottom)
+Evenwicht	Équilibre	Balanced
+{0} drukt ({1})	{0} domine ({1})	{0} on top ({1})
+Alle schoten	Tous les tirs	All shots
+Op doel	Cadrés	On target
+Naast of paal	Non cadrés ou poteau	Off target or post
+In de zestien	Dans la surface	Inside the box
+xG per schot	xG par tir	xG per shot
+{0} schoten	{0} tirs	{0} shots
+Afstand	Distance	Distance
+Grootte = xG van het schot	Taille = xG du tir	Size = xG of the shot
+Volgens de FotMob-loopbaan	Selon la carrière FotMob	According to the FotMob career
+Niet bekend	Inconnu	Unknown
+Transfermarkt geeft geen debuutdatum; het seizoen komt uit de FotMob-loopbaan	Transfermarkt ne donne pas de date de début ; la saison vient de la carrière FotMob	Transfermarkt gives no debut date; the season comes from the FotMob career
+over 1 maand	dans 1 mois	in 1 month
+over {0} maanden	dans {0} mois	in {0} months
++1 wedstrijd buiten het eerste elftal (B-ploeg, jeugd, interlands) - klik voor alle ploegen en competities	+1 match hors équipe première (équipe B, jeunes, sélections) - cliquez pour toutes les équipes et compétitions	+1 match outside the first team (B team, youth, internationals) - click for all teams and competitions
+· 1 strafschop	· 1 penalty	· 1 penalty
+· {0} strafschoppen	· {0} penalties	· {0} penalties

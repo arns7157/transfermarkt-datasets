@@ -911,6 +911,7 @@ def _attach_goal_scores(con, shots) -> None:
 
 
 FOTMOB_IMAGES = "https://images.fotmob.com/image_resources/logo"
+FOTMOB_PLAYER_IMAGES = "https://images.fotmob.com/image_resources/playerimages"
 # Europese toernooien krijgen de EU-vlag, andere internationale een wereldbol.
 _EUROPEAN_LEAGUES = re.compile(r"^INTL_(Champions_League|Europa_League|Conference_League|Nations_League|EURO)")
 _details_cache: dict = {}
@@ -1333,6 +1334,26 @@ def list_matches(league_key: str):
         con.close()
 
 
+# Opstelling: rol (FotMob usualPlayingPositionId) en de kerncijfers voor de hover.
+_ROLE = {0: "Doelman", 1: "Verdediger", 2: "Middenvelder", 3: "Aanvaller"}
+_LINEUP_STATS = [
+    ("minutes_played", "Minuten"),
+    ("saves", "Reddingen"),
+    ("goals_conceded", "Tegendoelpunten"),
+    ("goals_prevented", "Doelpunten voorkomen"),
+    ("expected_goals", "xG"),
+    ("expected_assists", "xA"),
+    ("total_shots", "Schoten"),
+    ("chances_created", "Kansen gecreëerd"),
+    ("accurate_passes", "Geslaagde passes"),
+    ("dribbles_succeeded", "Geslaagde dribbels"),
+    ("touches", "Balcontacten"),
+    ("duel_won", "Duels gewonnen"),
+    ("defensive_actions", "Verdedigende acties"),
+    ("recoveries", "Balrecuperaties"),
+]
+
+
 def _truncate(text, max_len: int) -> str:
     if not isinstance(text, str):
         return text
@@ -1437,30 +1458,100 @@ def get_match_detail(league_key: str, match_id: int):
         except (TypeError, ValueError):
             return None
 
+    player_stats = content.get("playerStats") or {}
+
+    def _key_stats(fotmob_id) -> list[dict]:
+        """Enkele kerncijfers van de speler in deze wedstrijd (voor de hover op het veld)."""
+        found: dict[str, dict] = {}
+        for group in (player_stats.get(str(fotmob_id)) or {}).get("stats") or []:
+            for s in (group.get("stats") or {}).values():
+                k = s.get("key")
+                if k and k not in found:
+                    found[k] = s.get("stat") or {}
+        out = []
+        for key, label in _LINEUP_STATS:
+            st = found.get(key)
+            if not st or st.get("value") is None:
+                continue
+            out.append({"label": label, "value": st.get("value"), "total": st.get("total")})
+        return out
+
+    def _player(p: dict, starter: bool) -> dict:
+        perf = p.get("performance") or {}
+        events = [e.get("type") for e in perf.get("events") or []]
+        subs_ev = perf.get("substitutionEvents") or []
+        sub_in = next((e.get("time") for e in subs_ev if e.get("type") == "subIn"), None)
+        sub_out = next((e.get("time") for e in subs_ev if e.get("type") == "subOut"), None)
+        row = {
+            "shirt_number": p.get("shirtNumber"),
+            "name": p.get("name", ""),
+            "player_id": _page(p.get("id")),
+            "fotmob_id": p.get("id"),
+            "rating": perf.get("rating"),
+            "age": p.get("age"),
+            "country": p.get("countryName"),
+            "role": _ROLE.get(p.get("usualPlayingPositionId")),
+            "market_value": p.get("marketValue"),
+            "goals": events.count("goal"),
+            "assists": events.count("assist"),
+            "own_goals": events.count("ownGoal"),
+            "yellow": events.count("yellowCard"),
+            "red": events.count("redCard") + events.count("yellowRedCard"),
+            "sub_in": sub_in,
+            "sub_out": sub_out,
+            "potm": bool(perf.get("playerOfTheMatch")),
+            "stats": _key_stats(p.get("id")),
+        }
+        if starter:
+            # plaats in de formatie (FotMob): x = van eigen doel (0) naar middenlijn (1), y = breedte
+            row["x"] = (p.get("horizontalLayout") or {}).get("x")
+            row["y"] = (p.get("horizontalLayout") or {}).get("y")
+        return row
+
+    def _add_photos(team: dict) -> dict:
+        """Foto per speler: Transfermarkt (gekoppelde speler), anders FotMob."""
+        rows = team["starters"] + team["subs"]
+        ids = [r["player_id"] for r in rows if r.get("player_id")]
+        photos: dict = {}
+        if ids:
+            c = get_connection()
+            try:
+                photos = dict(
+                    c.execute(
+                        "SELECT player_id, image_url FROM tm_players WHERE player_id IN (SELECT unnest(?))", [ids]
+                    ).fetchall()
+                )
+            finally:
+                c.close()
+        for r in rows:
+            tm = photos.get(r.get("player_id"))
+            if tm and "default" not in str(tm):
+                r["photo_url"] = tm
+            elif r.get("fotmob_id"):
+                r["photo_url"] = f"{FOTMOB_PLAYER_IMAGES}/{r['fotmob_id']}.png"
+            else:
+                r["photo_url"] = None
+        return team
+
     def _team_lineup(side: str):
         team = lineup.get(side) or {}
-        starters = [
-            {
-                "shirt_number": p.get("shirtNumber"),
-                "name": _truncate(p.get("name", ""), 22),
-                "player_id": _page(p.get("id")),
-                "rating": (p.get("performance") or {}).get("rating"),
-                # plaats in de formatie (FotMob): x = van eigen doel (0) naar middenlijn (1), y = breedte
-                "x": (p.get("horizontalLayout") or {}).get("x"),
-                "y": (p.get("horizontalLayout") or {}).get("y"),
-            }
-            for p in team.get("starters") or []
-        ]
-        subs = [
-            {"name": _truncate(p.get("name", ""), 20), "player_id": _page(p.get("id"))} for p in team.get("subs") or []
-        ]
-        return {"name": team.get("name", "-"), "formation": team.get("formation", "?"), "starters": starters, "subs": subs}
+        starters = [_player(p, True) for p in team.get("starters") or []]
+        subs = [_player(p, False) for p in team.get("subs") or []]
+        coach = (team.get("coach") or {}).get("name")
+        return {
+            "name": team.get("name", "-"),
+            "formation": team.get("formation", "?"),
+            "coach": coach,
+            "starters": starters,
+            "subs": subs,
+        }
 
     con = get_connection()
     try:
         shots = con.execute(
             """
-            SELECT x, y, player_id, player_name, team_id, event_type, expected_goals, minute, situation, shot_type
+            SELECT x, y, player_id, player_name, team_id, event_type, expected_goals, minute, situation, shot_type,
+                   expected_goals_on_target, is_on_target, is_own_goal
             FROM shots WHERE league_key = ? AND match_id = ?
             """,
             [league_key, match_id],
@@ -1557,7 +1648,7 @@ def get_match_detail(league_key: str, match_id: int):
         "status_reason": (header["status"].get("reason") or {}).get("long", ""),
         "top_stats": top_stats,
         "momentum": momentum,
-        "lineup": {"home": _team_lineup("homeTeam"), "away": _team_lineup("awayTeam")},
+        "lineup": {"home": _add_photos(_team_lineup("homeTeam")), "away": _add_photos(_team_lineup("awayTeam"))},
         "shots": to_records(shots),
         "timeline": timeline,
     }
@@ -1759,6 +1850,39 @@ def latest_results(days: int = Query(10, ge=1, le=60)):
 
 _PM_GROUP_ORDER = ["Top stats", "Attack", "Passes", "Defense", "Duels", "Physical metrics", "Goalkeeping", "Discipline"]
 _PM_SKIP = {"Shotmap", "Fantasy assists", "Fantasy points", "xG + xA", "Shot accuracy"}
+# FotMob zet bij doelmannen bijna alles onder "Top stats": verdelen over rubrieken.
+_PM_KEEPER_TOP = {"FotMob rating", "Minutes played", "Saves", "Goals conceded", "Goals prevented", "xGOT faced"}
+_PM_KEEPER_GROUP = {
+    "Saves inside box": "Goalkeeping",
+    "Diving save": "Goalkeeping",
+    "High claim": "Goalkeeping",
+    "Punches": "Goalkeeping",
+    "Acted as sweeper": "Goalkeeping",
+    "Errors led to shot": "Goalkeeping",
+    "Throws": "Passes",
+    "Accurate passes": "Passes",
+    "Accurate long balls": "Passes",
+    "Passes into final third": "Passes",
+    "Line breaking passes": "Passes",
+    "Expected assists (xA)": "Passes",
+    "Touches": "Passes",
+    "Defensive actions": "Defense",
+    "Tackles": "Defense",
+    "Interceptions": "Defense",
+    "Clearances": "Defense",
+    "Recoveries": "Defense",
+    "Blocks": "Defense",
+    "Fouls committed": "Discipline",
+    "Was fouled": "Discipline",
+}
+_PM_KEEPER_STAT_ORDER = [
+    "FotMob rating", "Minutes played", "Saves", "Goals conceded", "xGOT faced", "Goals prevented",
+    "Saves inside box", "Diving save", "High claim", "Punches", "Acted as sweeper", "Errors led to shot",
+    "Accurate passes", "Accurate long balls", "Throws", "Passes into final third", "Line breaking passes", "Touches",
+    "Defensive actions", "Recoveries", "Clearances", "Interceptions", "Tackles", "Blocks",
+    "Fouls committed", "Was fouled",
+]
+_PM_KEEPER_ORDER = ["Top stats", "Goalkeeping", "Passes", "Defense", "Duels", "Attack", "Physical metrics", "Discipline"]
 
 
 @router.get("/match-player/{league_key}/{match_id}/{player_id}")
@@ -1797,8 +1921,15 @@ def match_player_stats(league_key: str, match_id: int, player_id: int):
     if not rows:
         return {"matched": True, "has_stats": False}
     seen, groups = set(), {}
-    # dezelfde statistiek staat soms in 2 rubrieken: enkel de eerste (Top stats) tonen
-    for group, name, value, total in sorted(rows, key=lambda r: (_PM_GROUP_ORDER.index(r[0]) if r[0] in _PM_GROUP_ORDER else 99)):
+    keeper = any(r[1] in ("Saves", "Goals conceded", "xGOT faced") for r in rows)
+    order = _PM_KEEPER_ORDER if keeper else _PM_GROUP_ORDER
+    if keeper:
+        rows = [
+            ((_PM_KEEPER_GROUP.get(name, g) if name not in _PM_KEEPER_TOP else g) if g == "Top stats" else g, name, v, t)
+            for g, name, v, t in rows
+        ]
+    # dezelfde statistiek staat soms in 2 rubrieken: enkel de eerste tonen
+    for group, name, value, total in sorted(rows, key=lambda r: (order.index(r[0]) if r[0] in order else 99)):
         if name in _PM_SKIP or name in seen:
             continue
         seen.add(name)
@@ -1813,6 +1944,13 @@ def match_player_stats(league_key: str, match_id: int, player_id: int):
         "match": {"date": f"{match[0].isoformat()}Z" if match and match[0] else None,
                   "home": match[1] if match else None, "away": match[2] if match else None,
                   "score": match[3] if match else None},
-        "groups": [{"group": g, "stats": groups[g]} for g in sorted(groups, key=lambda g: _PM_GROUP_ORDER.index(g) if g in _PM_GROUP_ORDER else 99)],
+        "groups": [
+            {
+                "group": g,
+                "stats": sorted(groups[g], key=lambda st: _PM_KEEPER_STAT_ORDER.index(st["name"]) if st["name"] in _PM_KEEPER_STAT_ORDER else 99)
+                if keeper else groups[g],
+            }
+            for g in sorted(groups, key=lambda g: order.index(g) if g in order else 99)
+        ],
         "shots": to_records(shots),
     }

@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
 import { Fragment, useState } from "react";
 import PlayerMatchPanel from "./PlayerMatchPanel";
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { FotmobMatchDetail, FotmobMatchTopStat, MatchScorer } from "../api";
+import type { FotmobLineupPlayer, FotmobMatchDetail, FotmobMatchTopStat, MatchScorer } from "../api";
 import { ClubLink, CompetitionLink, PlayerLink } from "./EntityLinks";
-import LineupPitch from "./LineupPitch";
+import LineupPitch, { EventIcons, PlayerPhoto } from "./LineupPitch";
 import MatchTimeline from "./MatchTimeline";
+import MomentumChart from "./MomentumChart";
 import TeamShotMap from "./TeamShotMap";
 import { usePageState } from "../pageMemory";
 import { LOCALE } from "../i18n";
@@ -51,7 +51,73 @@ function TeamLogo({ team }: { team: FotmobMatchDetail["home"] }) {
 
 export default function MatchDetailView({ detail, matchId }: { detail: FotmobMatchDetail; matchId?: number }) {
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
+  const [openBench, setOpenBench] = useState<Record<number, boolean>>({});
   const { home, away, score_str, status_reason, top_stats, momentum, lineup, shots, info } = detail;
+
+  // 1 rij in de opstellingslijst (basis of bank); klik klapt de spelerscijfers open.
+  const renderRow = (p: FotmobLineupPlayer, key: string, color: string) => {
+    const canOpen = p.player_id != null && matchId != null && !!info?.league_key;
+    const open = openPlayer === key;
+    const benchUnused = p.x === undefined && p.sub_in == null;
+    return (
+      <Fragment key={key}>
+        <tr
+          className={[canOpen ? (open ? "pm-row open" : "pm-row") : "", benchUnused ? "lineup-unused" : ""].join(" ").trim() || undefined}
+          onClick={
+            canOpen
+              ? (e) => {
+                  if ((e.target as HTMLElement).closest("a")) return;
+                  setOpenPlayer(open ? null : key);
+                }
+              : undefined
+          }
+        >
+          <td style={{ width: 48 }}>
+            <PlayerPhoto p={p} color={color} size={38} />
+          </td>
+          <td>
+            <div className="lineup-player">
+              <PlayerLink playerId={p.player_id}>{p.name}</PlayerLink>
+              {p.potm && (
+                <span className="lp-potm-tag" title="Speler van de wedstrijd">
+                  ★
+                </span>
+              )}
+              <EventIcons p={p} />
+            </div>
+            {(p.role || p.age != null) && (
+              <div className="lineup-sub muted">
+                {[p.role, p.age != null ? `${p.age} jaar` : null, p.country].filter(Boolean).join(" · ")}
+              </div>
+            )}
+          </td>
+          <td className="num">
+            {p.rating != null ? (
+              <span className="rating-badge" style={{ background: ratingColor(Number(p.rating)) }}>
+                {Number(p.rating).toFixed(1)}
+              </span>
+            ) : (
+              <span className="muted">-</span>
+            )}
+          </td>
+          <td style={{ width: 28 }}>
+            {canOpen && (
+              <button type="button" className={open ? "pm-toggle open" : "pm-toggle"} title="Al zijn cijfers uit deze wedstrijd">
+                <ChevronDown size={15} style={{ transform: open ? "rotate(180deg)" : undefined }} />
+              </button>
+            )}
+          </td>
+        </tr>
+        {open && canOpen && (
+          <tr className="pm-detail-row">
+            <td colSpan={4}>
+              <PlayerMatchPanel leagueKey={info!.league_key} matchId={matchId!} playerId={p.player_id!} />
+            </td>
+          </tr>
+        )}
+      </Fragment>
+    );
+  };
   const date = info?.date ? new Date(info.date) : null;
   // Nog niet gespeeld (of geen details bij FotMob): enkel het scorebord.
   const hasDetail =
@@ -204,24 +270,14 @@ export default function MatchDetailView({ detail, matchId }: { detail: FotmobMat
             <div className="muted">Geen momentum-data beschikbaar.</div>
           ) : (
             <>
-              <ResponsiveContainer width="100%" height={200}>
-                <BarChart data={momentum} margin={{ top: 6, right: 6, left: 0, bottom: 0 }}>
-                  <XAxis dataKey="minute" tick={{ fill: "var(--text-faint)", fontSize: 10 }} tickLine={false} axisLine={{ stroke: "var(--border)" }} />
-                  <YAxis hide />
-                  <Tooltip
-                    contentStyle={{ background: "var(--surface-raised)", border: "1px solid var(--border)", borderRadius: 8, fontSize: "0.8rem" }}
-                    labelFormatter={(m) => `Minuut ${m}`}
-                  />
-                  <Bar dataKey="value" isAnimationActive={false}>
-                    {momentum.map((m, i) => (
-                      <Cell key={i} fill={m.value >= 0 ? home.color : away.color} />
-                    ))}
-                  </Bar>
-                </BarChart>
-              </ResponsiveContainer>
-              <p className="muted" style={{ textAlign: "center", fontSize: "0.76rem", margin: "6px 0 0" }}>
-                Boven = {home.name} · onder = {away.name}
-              </p>
+              <MomentumChart
+                momentum={momentum}
+                events={detail.timeline ?? []}
+                homeName={home.name}
+                awayName={away.name}
+                homeColor={home.color}
+                awayColor={away.color}
+              />
             </>
           )}
         </div>
@@ -242,70 +298,42 @@ export default function MatchDetailView({ detail, matchId }: { detail: FotmobMat
                   <span className="muted">{team.formation}</span>
                 </div>
                 <table className="data compact lineup-table">
-                  <tbody>
-                    {team.starters.map((p, j) => {
-                      const key = `${i}-${p.name}-${j}`;
-                      const canOpen = p.player_id != null && matchId != null && !!info?.league_key;
-                      const open = openPlayer === key;
-                      return (
-                        <Fragment key={key}>
-                          <tr
-                            className={canOpen ? (open ? "pm-row open" : "pm-row") : undefined}
-                            onClick={
-                              canOpen
-                                ? (e) => {
-                                    if ((e.target as HTMLElement).closest("a")) return;
-                                    setOpenPlayer(open ? null : key);
-                                  }
-                                : undefined
-                            }
-                          >
-                            <td className="num muted" style={{ width: 30 }}>
-                              {p.shirt_number}
-                            </td>
-                            <td>
-                              <PlayerLink playerId={p.player_id}>{p.name}</PlayerLink>
-                            </td>
-                            <td className="num">
-                              {p.rating != null ? (
-                                <span className="rating-badge" style={{ background: ratingColor(Number(p.rating)) }}>
-                                  {Number(p.rating).toFixed(1)}
-                                </span>
-                              ) : (
-                                <span className="muted">-</span>
-                              )}
-                            </td>
-                            <td style={{ width: 28 }}>
-                              {canOpen && (
-                                <button type="button" className={open ? "pm-toggle open" : "pm-toggle"} title="Al zijn cijfers uit deze wedstrijd">
-                                  <ChevronDown size={15} style={{ transform: open ? "rotate(180deg)" : undefined }} />
-                                </button>
-                              )}
-                            </td>
-                          </tr>
-                          {open && canOpen && (
-                            <tr className="pm-detail-row">
-                              <td colSpan={4}>
-                                <PlayerMatchPanel leagueKey={info!.league_key} matchId={matchId!} playerId={p.player_id!} />
-                              </td>
-                            </tr>
-                          )}
-                        </Fragment>
-                      );
-                    })}
-                  </tbody>
+                  <tbody>{team.starters.map((p, j) => renderRow(p, `${i}-s-${j}`, meta.color))}</tbody>
                 </table>
-                {team.subs.length > 0 && (
-                  <p className="muted" style={{ fontSize: "0.78rem", margin: "8px 0 0" }}>
-                    Bank:{" "}
-                    {team.subs.map((p, j) => (
-                      <span key={`${p.name}-${j}`}>
-                        {j > 0 && ", "}
-                        <PlayerLink playerId={p.player_id}>{p.name}</PlayerLink>
-                      </span>
-                    ))}
-                  </p>
-                )}
+                {team.subs.length > 0 && (() => {
+                  const played = team.subs.filter((p) => p.sub_in != null).sort((a, b) => (a.sub_in ?? 0) - (b.sub_in ?? 0));
+                  const unused = team.subs.filter((p) => p.sub_in == null);
+                  const benchOpen = openBench[i];
+                  return (
+                    <div className={benchOpen ? "lineup-bench open" : "lineup-bench"}>
+                      <button
+                        type="button"
+                        className="lineup-bench-toggle"
+                        onClick={() => setOpenBench((b) => ({ ...b, [i]: !b[i] }))}
+                        aria-expanded={benchOpen}
+                      >
+                        <ChevronDown size={16} style={{ transform: benchOpen ? "rotate(180deg)" : undefined }} />
+                        <strong>Bank</strong>
+                        <span className="muted">
+                          {`${team.subs.length} spelers · ${played.length} ingevallen`}
+                        </span>
+                      </button>
+                      {benchOpen && (
+                        <table className="data compact lineup-table bench">
+                          <tbody>
+                            {played.map((p, j) => renderRow(p, `${i}-b-${j}`, meta.color))}
+                            {unused.length > 0 && played.length > 0 && (
+                              <tr className="lineup-bench-sep">
+                                <td colSpan={4}>Niet ingevallen</td>
+                              </tr>
+                            )}
+                            {unused.map((p, j) => renderRow(p, `${i}-u-${j}`, meta.color))}
+                          </tbody>
+                        </table>
+                      )}
+                    </div>
+                  );
+                })()}
               </div>
             );
           })}

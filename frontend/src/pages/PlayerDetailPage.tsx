@@ -345,7 +345,7 @@ export default function PlayerDetailPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             <div style={{ display: "flex", gap: 20, alignItems: "stretch", flexWrap: "wrap" }}>
               <div style={{ flex: 1, minWidth: 280, display: "flex", flexDirection: "column" }}>
-                <BioCard player={player} debut={data.debut} fotmobOnly={data.fotmob_only} />
+                <BioCard player={player} debut={data.debut} debutFotmob={data.debut_fotmob} fotmobOnly={data.fotmob_only} />
               </div>
               {data.positions && <PositionPitch positions={data.positions} />}
               {player.position === "Goalkeeper" && (

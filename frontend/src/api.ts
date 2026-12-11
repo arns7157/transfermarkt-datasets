@@ -315,6 +315,7 @@ export interface PlayerDetail {
   availability: Availability | null;
   positions?: PlayerPositions;
   debut?: DebutInfo | null;
+  debut_fotmob?: FotmobDebut | null;
 }
 
 export interface DebutInfo {
@@ -323,6 +324,14 @@ export interface DebutInfo {
   competition_logo_url: string | null;
   competition_flag_url: string | null;
   competition_country: string | null;
+}
+
+/** Debuut hoogste klasse volgens de FotMob-loopbaan (als Transfermarkt het niet geeft). */
+export interface FotmobDebut extends DebutInfo {
+  competition: string;
+  season: string | null;
+  club: string | null;
+  source: "fotmob";
 }
 
 export type FormResult = "W" | "D" | "L";
@@ -870,11 +879,32 @@ export interface FotmobMatchTopStat {
   group?: string;
 }
 
+export interface FotmobLineupStat {
+  label: string;
+  value: number | string;
+  total?: number | null;
+}
+
 export interface FotmobLineupPlayer {
-  shirt_number: number | null;
+  shirt_number: number | string | null;
   name: string;
   player_id: number | null;
+  fotmob_id?: number | null;
+  photo_url?: string | null;
   rating: number | null;
+  age?: number | null;
+  country?: string | null;
+  role?: string | null;
+  market_value?: number | null;
+  goals?: number;
+  assists?: number;
+  own_goals?: number;
+  yellow?: number;
+  red?: number;
+  sub_in?: number | null;
+  sub_out?: number | null;
+  potm?: boolean;
+  stats?: FotmobLineupStat[];
   /** Plaats in de formatie (0-1): x = eigen doel -> middenlijn, y = breedte. */
   x?: number | null;
   y?: number | null;
@@ -883,8 +913,9 @@ export interface FotmobLineupPlayer {
 export interface FotmobLineupTeam {
   name: string;
   formation: string;
+  coach?: string | null;
   starters: FotmobLineupPlayer[];
-  subs: { name: string; player_id: number | null }[];
+  subs: FotmobLineupPlayer[];
 }
 
 export interface FotmobMatchShot extends FotmobShot {

@@ -4204,11 +4204,6 @@ img.crest-sm[src*="/flagge/"] {
 }
 
 /* Shotmap-tab: niet breder dan nodig */
-.match-shotmap-card svg {
-  display: block;
-  max-width: 860px;
-  margin: 0 auto;
-}
 
 .match-tabs {
   margin: 18px 0 12px;
@@ -4233,30 +4228,447 @@ img.crest-sm[src*="/flagge/"] {
   border-top: 1px solid var(--border);
 }
 
-.lineup-pitch svg {
-  max-width: 980px;
-  margin: 0 auto;
-}
-
 .lineup-pitch-head {
   display: flex;
   justify-content: space-between;
-  font-weight: 700;
-  font-size: 0.9rem;
-  margin-bottom: 8px;
+  gap: 12px;
+  max-width: 1040px;
+  margin: 0 auto 10px;
 }
 
-.lineup-pitch-head span {
+.lineup-pitch-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.lineup-pitch-head > div.right {
+  align-items: flex-end;
+}
+
+.lp-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.lp-team i {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--border);
+}
+
+.lp-formation {
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+}
+
+.lp-coach {
+  font-size: 0.78rem;
+}
+
+.lp-pitch {
+  position: relative;
+  max-width: 1040px;
+  margin: 0 auto;
+  aspect-ratio: 105 / 68;
+  border-radius: 14px;
+  overflow: visible;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.18);
+}
+
+.lp-field {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  display: block;
+}
+
+.lp-player {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  z-index: 1;
+  outline: none;
+  transition: opacity 0.15s;
+}
+
+.lp-player.link {
+  cursor: pointer;
+}
+
+.lp-pitch.has-hover .lp-player:not(.active) {
+  opacity: 0.7;
+}
+
+.lp-player.active {
+  z-index: 3;
+}
+
+.lp-dot {
+  position: relative;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.95rem;
+  border: 2px solid #fff;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  transition: transform 0.15s;
+}
+
+.lp-player.active .lp-dot {
+  transform: scale(1.15);
+}
+
+.lp-rating {
+  position: absolute;
+  top: -9px;
+  right: -22px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 800;
+  line-height: 1.35;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.lp-dot > .lp-events {
+  position: absolute;
+  bottom: -7px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.lp-events {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.lp-ev {
+  display: inline-grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  line-height: 1;
+  height: 15px;
+  min-width: 15px;
+  border-radius: 999px;
+  background: #fff;
+  color: #111827;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  font-style: normal;
+}
+
+.lp-ev.goal {
+  font-size: 0.72rem;
+}
+
+.lp-ev.goal.own {
+  background: #fee2e2;
+}
+
+.lp-ev.assist {
+  background: #e0e7ff;
+  color: #3730a3;
+}
+
+.lp-ev.lp-yc,
+.lp-ev.lp-rc {
+  min-width: 10px;
+  width: 10px;
+  height: 14px;
+  border-radius: 2px;
+}
+
+.lp-ev.lp-yc {
+  background: #facc15;
+}
+
+.lp-ev.lp-rc {
+  background: #dc2626;
+}
+
+.lp-ev.sub {
+  padding: 0 4px;
+  font-size: 0.6rem;
+}
+
+.lp-ev.sub.out {
+  color: #b91c1c;
+}
+
+.lp-ev.sub.in {
+  color: #15803d;
+}
+
+.lp-name {
+  max-width: 110px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: rgba(15, 23, 42, 0.72);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 4px;
+}
+
+/* Spelersfoto met rugnummer (hoverkaart en opstellingslijst) */
+.lp-photo {
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 2px solid;
+  background: var(--surface-sunken);
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.lp-photo.empty {
+  border: 0;
+}
+
+.lp-photo img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  object-position: top;
+}
+
+.lp-photo-num {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 3px;
+  border-radius: 999px;
+  display: grid;
+  place-items: center;
+  font-size: 0.62rem;
+  font-weight: 800;
+  border: 1.5px solid var(--surface-raised);
+}
+
+/* Hoverkaart met de cijfers van de speler */
+.lp-card {
+  position: absolute;
+  z-index: 10;
+  width: 260px;
+  background: var(--surface-raised);
+  color: var(--text);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.28);
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  pointer-events: none;
+  font-size: 0.8rem;
+}
+
+.lp-card-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding-bottom: 8px;
+  margin-bottom: 6px;
+  border-bottom: 3px solid;
+}
+
+.lp-card-num {
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+}
+
+.lp-card-title {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.lp-card-title strong {
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+.lp-card-title span {
+  font-size: 0.74rem;
+}
+
+.lp-card-rating {
+  flex: none;
+  padding: 3px 7px;
+  border-radius: 7px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.85rem;
+}
+
+.lp-card-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 4px 0 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 6px;
+}
+
+.lp-card-events span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
 
-.lineup-pitch-head i {
-  display: inline-block;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
+.lp-potm {
+  color: #b45309;
+  font-weight: 700;
+}
+
+.lp-card-stats {
+  display: grid;
+  grid-template-columns: 1fr;
+  margin: 0;
+}
+
+.lp-card-stats > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 2px 0;
+}
+
+.lp-card-stats > div:nth-child(odd) {
+  background: var(--surface-sunken);
+  margin: 0 -6px;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.lp-card-stats dt {
+  color: var(--text-muted);
+}
+
+.lp-card-stats dd {
+  margin: 0;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.lp-card-foot {
+  margin-top: 6px;
+  font-size: 0.72rem;
+}
+
+@media (max-width: 720px) {
+  .lp-dot {
+    width: 28px;
+    height: 28px;
+    font-size: 0.75rem;
+  }
+  .lp-name {
+    max-width: 70px;
+    font-size: 0.62rem;
+  }
+  .lp-rating {
+    font-size: 0.6rem;
+    right: -18px;
+  }
+}
+
+/* Opstellingslijst: spelersregel en uitklapbare bank */
+.lineup-player {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.lineup-sub {
+  font-size: 0.72rem;
+  margin-top: 1px;
+}
+
+.lp-potm-tag {
+  color: #d97706;
+  font-weight: 800;
+}
+
+.lineup-unused td {
+  opacity: 0.7;
+}
+
+.lineup-bench {
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.lineup-bench-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--surface-sunken);
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+
+.lineup-bench-toggle:hover {
+  filter: brightness(0.97);
+}
+
+.lineup-bench-toggle .muted {
+  margin-left: auto;
+  font-size: 0.78rem;
+}
+
+.lineup-bench.open .lineup-bench-toggle {
+  border-bottom: 1px solid var(--border);
+}
+
+.lineup-bench-sep td {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--surface-sunken);
+  padding-top: 4px;
+  padding-bottom: 4px;
 }
 
 /* Wedstrijdstatistieken (MatchStatRow): volle breedte, grote cijfers naast de balken */
@@ -5505,4 +5917,385 @@ tbody.loading-rows {
 /* Loopbaan: tweede club in hetzelfde seizoen sluit aan bij de rij erboven */
 .amateur-career-same td {
   border-top-color: transparent;
+}
+
+/* Momentumgrafiek met gebeurtenissen (MomentumChart) */
+.mm-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.mm-legend {
+  display: flex;
+  gap: 14px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.mm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mm-legend i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+}
+
+.mm-filters {
+  display: flex;
+  gap: 8px;
+}
+
+.mm-filters label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  cursor: pointer;
+  color: var(--text-muted);
+  user-select: none;
+}
+
+.mm-filters label.on {
+  background: var(--surface-sunken);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.mm-filters input {
+  margin: 0;
+}
+
+.mm-wrap {
+  position: relative;
+}
+
+.mm-lane {
+  position: relative;
+}
+
+.mm-lane-name {
+  position: absolute;
+  left: 0;
+  font-size: 0.74rem;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.mm-lane.home .mm-lane-name {
+  top: 0;
+}
+
+.mm-lane.away .mm-lane-name {
+  bottom: 0;
+}
+
+.mm-marker {
+  position: absolute;
+  transform: translateX(-50%);
+  z-index: 2;
+  cursor: default;
+  transition: transform 0.12s;
+}
+
+.mm-marker.active {
+  transform: translateX(-50%) scale(1.25);
+  z-index: 4;
+}
+
+.mm-goal,
+.mm-sub {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 2px solid;
+  background: var(--surface-raised);
+  font-size: 0.72rem;
+  line-height: 1;
+}
+
+.mm-goal.own {
+  background: #fee2e2;
+}
+
+.mm-sub {
+  width: 18px;
+  height: 18px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  border-width: 1.5px;
+  color: var(--text-muted);
+}
+
+.mm-card {
+  display: block;
+  width: 11px;
+  height: 15px;
+  border-radius: 2px;
+  margin-top: 2px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+}
+
+.mm-card.yellow {
+  background: #facc15;
+}
+
+.mm-card.red {
+  background: #dc2626;
+}
+
+.mm-card.yr {
+  background: linear-gradient(135deg, #facc15 50%, #dc2626 50%);
+}
+
+.mm-plot {
+  position: relative;
+  height: 200px;
+  border-top: 1px dashed var(--border);
+  border-bottom: 1px dashed var(--border);
+}
+
+.mm-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mm-ht {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px dashed var(--border-strong);
+  pointer-events: none;
+}
+
+.mm-ht span {
+  position: absolute;
+  top: 2px;
+  left: 4px;
+  font-size: 0.68rem;
+  color: var(--text-faint);
+}
+
+.mm-goal-line {
+  position: absolute;
+  width: 2px;
+  transform: translateX(-50%);
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.mm-goal-line.home {
+  top: 0;
+  height: 50%;
+}
+
+.mm-goal-line.away {
+  bottom: 0;
+  height: 50%;
+}
+
+.mm-axis {
+  position: relative;
+  height: 22px;
+}
+
+.mm-axis span {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: 0.7rem;
+  color: var(--text-faint);
+}
+
+.mm-tip {
+  position: absolute;
+  z-index: 10;
+  transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 150px;
+  max-width: 240px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-pop);
+  font-size: 0.78rem;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.mm-tip.bar {
+  top: 8px;
+}
+
+.mm-tip-min {
+  font-weight: 800;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.mm-in {
+  color: #15803d;
+}
+
+.mm-out {
+  color: #b91c1c;
+}
+
+/* Shotmap van een wedstrijd (TeamShotMap) */
+.tsm-filters {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.tsm-chip {
+  font: inherit;
+  font-size: 0.78rem;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.tsm-chip:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.tsm-chip.on {
+  background: var(--brand-ink);
+  border-color: var(--brand-ink);
+  color: #fff;
+}
+
+.tsm-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 380px) minmax(200px, 250px) minmax(0, 380px);
+  justify-content: center;
+  align-items: start;
+  gap: 22px;
+}
+
+.tsm-half-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 6px;
+  font-size: 0.86rem;
+}
+
+.tsm-half-head .muted {
+  margin-left: auto;
+  font-size: 0.76rem;
+}
+
+.tsm-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.tsm-pitch {
+  position: relative;
+}
+
+.tsm-tip {
+  position: absolute;
+  z-index: 5;
+  transform: translate(-50%, 14px);
+  pointer-events: none;
+  min-width: 170px;
+  white-space: nowrap;
+}
+
+.tsm-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding-top: 26px;
+}
+
+.tsm-row-vals {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.8rem;
+  margin-bottom: 3px;
+}
+
+.tsm-row-vals span {
+  color: var(--text-muted);
+  font-size: 0.74rem;
+}
+
+.tsm-row-vals strong {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tsm-row-vals strong.lead {
+  font-weight: 800;
+  color: var(--text);
+}
+
+.tsm-bar {
+  display: flex;
+  gap: 2px;
+  height: 5px;
+}
+
+.tsm-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  min-width: 2px;
+}
+
+.tsm-legend {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 12px;
+  font-size: 0.75rem;
+}
+
+.tsm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+@media (max-width: 900px) {
+  .tsm-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .tsm-compare {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding-top: 0;
+  }
 }

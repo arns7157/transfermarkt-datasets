@@ -1,6 +1,6 @@
 import { Calendar, Coins, Flag, LogIn, MapPin, RefreshCw, Shirt, Star, UserRound } from "lucide-react";
 import type { ComponentType, ReactNode } from "react";
-import type { DebutInfo } from "../api";
+import type { DebutInfo, FotmobDebut } from "../api";
 import { formatDate, formatValue, sharpImage } from "../format";
 import CompetitionLabel from "./CompetitionLabel";
 import { ClubLink, NationalityLink } from "./EntityLinks";
@@ -56,10 +56,12 @@ function WithImage({ src, children }: { src: string | null | undefined; children
 export default function BioCard({
   player,
   debut,
+  debutFotmob,
   fotmobOnly = false,
 }: {
   player: Record<string, unknown>;
   debut?: DebutInfo | null;
+  debutFotmob?: FotmobDebut | null;
   /** Profiel enkel uit FotMob: marktwaarde is een FotMob-schatting, link naar FotMob. */
   fotmobOnly?: boolean;
 }) {
@@ -149,9 +151,37 @@ export default function BioCard({
           <Field
             icon={Star}
             label="Debuut hoogste klasse"
-            value={<span className="muted" style={{ fontWeight: 500 }}>
-                {fotmobOnly ? "Volgt met de Transfermarkt-data" : "Nog niet opgehaald van Transfermarkt"}
-              </span>}
+            value={
+              debutFotmob ? (
+                <div className="bio-debut">
+                  <span title="Transfermarkt geeft geen debuutdatum; het seizoen komt uit de FotMob-loopbaan">
+                    {`Seizoen ${debutFotmob.season ?? "?"}`}
+                  </span>
+                  {debutFotmob.club && (
+                    <WithImage src={debutFotmob.club_crest_url}>{debutFotmob.club}</WithImage>
+                  )}
+                  <CompetitionLabel
+                    name={debutFotmob.competition}
+                    logoUrl={debutFotmob.competition_logo_url}
+                    flagUrl={debutFotmob.competition_flag_url}
+                    country={debutFotmob.competition_country}
+                    link={{ competitionId: debutFotmob.competition_id }}
+                    suffix={
+                      debutFotmob.competition_country && (
+                        <span className="muted"> · {debutFotmob.competition_country}</span>
+                      )
+                    }
+                  />
+                  <span className="muted" style={{ fontSize: "0.74rem", fontWeight: 500 }}>
+                    Volgens de FotMob-loopbaan
+                  </span>
+                </div>
+              ) : (
+                <span className="muted" style={{ fontWeight: 500 }}>
+                  {fotmobOnly ? "Volgt met de Transfermarkt-data" : "Niet bekend"}
+                </span>
+              )
+            }
           />
         </div>
       )}

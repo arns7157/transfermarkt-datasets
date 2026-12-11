@@ -20,6 +20,7 @@ from app.fotmob_history import player_history
 from app.links import fotmob_id_of
 from app.fotmob_only import is_fotmob_only
 from app.match_log import build_match_log
+from app.fotmob_debut import fotmob_debut
 from app.team_split import first_team_season_sql, team_breakdown
 from app.positions import player_positions
 from app.player_status import attach_status, player_status
@@ -300,6 +301,15 @@ def _debut_competition(con, competition, flag_id: str | None):
         firsts,
         key=lambda c: (SequenceMatcher(None, name.lower(), c[0].lower()).ratio(), c[2] is not None, -len(c[0])),
     )
+
+
+def _has_value(v) -> bool:
+    try:
+        import pandas as pd
+
+        return not pd.isna(v) and str(v).strip() != ""
+    except (TypeError, ValueError):
+        return v is not None
 
 
 def _debut_info(con, player_id: int, club, competition, debut_date) -> dict | None:
@@ -628,6 +638,10 @@ def get_player(player_id: int):
                 row["debut_highest_division_competition"].iloc[0],
                 row["debut_highest_division_date"].iloc[0],
             ),
+            # geen debuut bij Transfermarkt: eerste seizoen in een hoogste klasse volgens FotMob
+            "debut_fotmob": None
+            if _has_value(row["debut_highest_division_date"].iloc[0])
+            else fotmob_debut(con, match_log["fotmob_id"]),
         }
     finally:
         con.close()
