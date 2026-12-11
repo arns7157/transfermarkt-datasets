@@ -7,10 +7,9 @@ met de bron FotMob erbij. Is er geen bestand, dan None.
 """
 import json
 
-from app.db import FOTMOB_DIR
+from app.fotmob_raw import load_player
 from app.fotmob_only import FOTMOB_ID_OFFSET
 
-PLAYERS_DIR = FOTMOB_DIR / "players"
 TEAM_LOGO = "https://images.fotmob.com/image_resources/logo/teamlogo/{}_small.png"
 
 # FotMob-transfertype -> eigen soort (zelfde als bij Transfermarkt waar het kan)
@@ -99,10 +98,8 @@ def _traits(raw: dict) -> dict | None:
 def player_history(con, fotmob_id: int | None) -> dict | None:
     if not fotmob_id:
         return None
-    path = PLAYERS_DIR / f"{int(fotmob_id)}.json"
-    try:
-        raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    raw = load_player(fotmob_id, con)
+    if not raw:
         return None
     from app.links import link_index
 

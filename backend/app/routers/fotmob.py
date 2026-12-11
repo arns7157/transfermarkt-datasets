@@ -14,7 +14,8 @@ import unicodedata
 
 from fastapi import APIRouter, HTTPException, Query
 
-from app.db import DB_PATH, FOTMOB_DIR, get_connection, to_records
+from app.fotmob_raw import load_league, load_match, load_player
+from app.db import DB_PATH, get_connection, to_records
 from app.fotmob_only import FOTMOB_ID_OFFSET
 
 router = APIRouter(prefix="/api/fotmob", tags=["fotmob"])
@@ -922,23 +923,14 @@ PAGE_ONLY_STATS = ("Possession won final 3rd", "Clean sheets", "Goals conceded w
 
 
 def _league_details(league_key: str) -> dict:
-    path = FOTMOB_DIR / league_key / "details.json"
-    try:
-        with open(path, encoding="utf-8") as f:
-            return json.load(f) or {}
-    except (OSError, ValueError):
-        return {}
+    return load_league(league_key)
 
 
 def _page_season_stats(fm_id: int, league_key: str) -> dict:
     """{statistiek: (waarde, percentiel totaal, percentiel per 90)} van de
     FotMob-spelerspagina, als die pagina's hoofdcompetitie + seizoen deze
     competitie is (data/Fotmob/players/<id>.json, scripts/fotmob_fetch_players.py)."""
-    try:
-        with open(FOTMOB_DIR / "players" / f"{int(fm_id)}.json", encoding="utf-8") as f:
-            page = json.load(f) or {}
-    except (OSError, ValueError, TypeError):
-        return {}
+    page = load_player(fm_id) or {}
     main = page.get("mainLeague") or {}
     details = _league_details(league_key)
     norm = lambda v: str(v or "").replace("/", "-").strip()  # noqa: E731
@@ -968,11 +960,7 @@ def _competition_images(league_key: str) -> dict:
     """Logo van de competitie + vlag van het land (of EU-vlag/wereldbol),
     uit details.json (FotMob-competitie-id en landcode)."""
     if league_key not in _details_cache:
-        path = FOTMOB_DIR / league_key / "details.json"
-        details = {}
-        if path.exists():
-            with open(path, encoding="utf-8") as f:
-                details = json.load(f) or {}
+        details = load_league(league_key)
         league_id, country = details.get("id"), (details.get("country") or "").lower()
         if country == "int":
             flag = "eur" if _EUROPEAN_LEAGUES.match(league_key) else "int"
@@ -1407,16 +1395,12 @@ def _basic_match(league_key: str, match_id: int) -> dict:
 
 @router.get("/leagues/{league_key}/matches/{match_id}")
 def get_match_detail(league_key: str, match_id: int):
-    """Wedstrijddetail (topstatistieken, momentum, opstellingen) - gelezen
-    rechtstreeks uit de ruwe FotMob-JSON (data/Fotmob/<league>/matches/),
-    want lineup/momentum zitten bewust niet in de DuckDB-tabellen (zie
-    scripts/fotmob_to_duckdb.py). Schoten komen wel uit DuckDB (shots-tabel),
-    die is daar al wel voor gevuld."""
-    path = FOTMOB_DIR / league_key / "matches" / f"{match_id}.json"
-    if not path.exists():
+    """Wedstrijddetail (topstatistieken, momentum, opstellingen) uit de ruwe
+    FotMob-JSON in de tabel raw_match (app/fotmob_raw.py). Schoten komen uit
+    de shots-tabel."""
+    match = load_match(league_key, match_id)
+    if match is None:
         return _basic_match(league_key, match_id)
-    with open(path, encoding="utf-8") as f:
-        match = json.load(f)
 
     payload = match.get("payload") or {}
     if "general" not in payload or "header" not in payload:

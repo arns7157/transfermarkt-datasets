@@ -12,6 +12,9 @@ Wekelijkse FotMob-update van MyScout in 1 commando:
                  fill_market_values en de vlaggen. De trage spelersinfo-stappen
                  (fill_player_info, fix_current_club_from_fotmob: ~40 min) enkel
                  met --full; anders worden die velden overgenomen uit de live db.
+                 Daarna gaan nieuwe/gewijzigde JSON-bestanden (wedstrijddetails,
+                 spelerspagina's, competities) gecomprimeerd in de raw_*-tabellen
+                 (fotmob_raw_to_duckdb.py): de site heeft data/Fotmob niet nodig.
   4. omwisselen - reservekopie van de live database, daarna de kopie in de plaats
                  zetten (niet als de live database intussen gewijzigd is).
 
@@ -20,6 +23,7 @@ Wekelijkse FotMob-update van MyScout in 1 commando:
     python scripts/fotmob_weekly.py --only NIR_Premiership,Premier_League
     python scripts/fotmob_weekly.py --full          # ook de trage spelersinfo-stappen
     python scripts/fotmob_weekly.py --no-swap       # kopie klaarzetten, niet omwisselen
+    python scripts/fotmob_weekly.py --raw-only      # enkel de JSON-bestanden in de database zetten
 
 De backend hoeft niet te stoppen: hij leest de database telkens opnieuw. Lukt
 het omwisselen niet (bestand in gebruik), dan blijft de kopie staan en kan je
@@ -117,6 +121,36 @@ def copy_player_info_from_live(con) -> None:
         con.execute("DETACH live")
 
 
+def sync_raw(con) -> None:
+    import fotmob_raw_to_duckdb
+
+    counts = fotmob_raw_to_duckdb.sync(con, FOTMOB_DIR, log=log)
+    log("   ingelezen: " + ", ".join(f"{t} {n:,}" for t, n in counts.items()))
+
+
+def copy_live() -> None:
+    WORK_DIR.mkdir(parents=True, exist_ok=True)
+    if Path(str(LIVE) + ".wal").exists():
+        raise SystemExit("live database heeft een open .wal-bestand; stop eerst wat erin schrijft")
+    log(f"2/4 live database kopiëren naar {COPY}")
+    STAMP.write_text(str(LIVE.stat().st_mtime), encoding="utf-8")
+    shutil.copy2(LIVE, COPY)
+
+
+def raw_only() -> None:
+    """Enkel de JSON-bestanden in de raw_*-tabellen zetten (op een kopie)."""
+    import duckdb
+
+    copy_live()
+    log("3/4 ruwe JSON inlezen")
+    con = duckdb.connect(str(COPY))
+    try:
+        sync_raw(con)
+        con.execute("CHECKPOINT")
+    finally:
+        con.close()
+
+
 def load(folders: list[str], full: bool) -> None:
     import duckdb
     import fotmob_fallback
@@ -124,12 +158,7 @@ def load(folders: list[str], full: bool) -> None:
     import fotmob_to_duckdb as ftd
     from transfermarkt_to_duckdb import _fill_missing_flags, _fix_stale_current_clubs
 
-    WORK_DIR.mkdir(parents=True, exist_ok=True)
-    if Path(str(LIVE) + ".wal").exists():
-        raise SystemExit("live database heeft een open .wal-bestand; stop eerst wat erin schrijft")
-    log(f"2/4 live database kopiëren naar {COPY}")
-    STAMP.write_text(str(LIVE.stat().st_mtime), encoding="utf-8")
-    shutil.copy2(LIVE, COPY)
+    copy_live()
 
     for i, folder in enumerate(folders, 1):
         log(f"   [{i}/{len(folders)}] {folder}")
@@ -153,6 +182,7 @@ def load(folders: list[str], full: bool) -> None:
         else:
             copy_player_info_from_live(con)
         _fill_missing_flags(con)
+        sync_raw(con)
         last = con.execute("SELECT max(date) FROM matches WHERE finished").fetchone()[0]
         log(f"   laatste afgelopen wedstrijd in de database: {last}")
         con.execute("CHECKPOINT")
@@ -192,11 +222,18 @@ def main() -> int:
     ap.add_argument("--full", action="store_true", help="ook fill_player_info en fix_current_club_from_fotmob (~40 min)")
     ap.add_argument("--no-swap", action="store_true", help="de kopie niet in de plaats van de live db zetten")
     ap.add_argument("--swap-only", action="store_true", help="enkel een eerder klaargezette kopie omwisselen")
+    ap.add_argument("--raw-only", action="store_true", help="enkel de JSON-bestanden in de database zetten")
     args = ap.parse_args()
     t0 = time.time()
 
     if args.swap_only:
         swap()
+        return 0
+    if args.raw_only:
+        raw_only()
+        if not args.no_swap:
+            swap()
+        log(f"KLAAR in {(time.time() - t0) / 60:.0f} min")
         return 0
     if not args.skip_fetch:
         fetch(args.only, args.pause)

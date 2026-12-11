@@ -8,10 +8,9 @@ staat in data/Fotmob/<league_key>/details.json, de koppeling met de
 Transfermarkt-competitie komt uit club_stats (waar de clubs in de stand staan).
 """
 
-import json
-
 from app.club_stats import club_fotmob_data
-from app.db import DB_PATH, FOTMOB_DIR
+from app.db import DB_PATH
+from app.fotmob_raw import load_league, load_player
 from app.match_log import FOTMOB_TEAM_LOGO
 
 _cache: dict = {"mtime": None, "map": {}}
@@ -35,9 +34,8 @@ def _first_tier_leagues(con) -> dict[int, dict]:
         if not comp:
             continue
         try:
-            with open(FOTMOB_DIR / league_key / "details.json", encoding="utf-8") as f:
-                fm_id = int((json.load(f) or {}).get("id"))
-        except (OSError, ValueError, TypeError):
+            fm_id = int(load_league(league_key, con).get("id"))
+        except (ValueError, TypeError):
             continue
         out[fm_id] = {
             "competition_id": comp[0],
@@ -54,10 +52,8 @@ def fotmob_debut(con, fotmob_id) -> dict | None:
     """Eerste seizoen in een hoogste klasse uit de FotMob-loopbaan, of None."""
     if not fotmob_id:
         return None
-    try:
-        with open(FOTMOB_DIR / "players" / f"{int(fotmob_id)}.json", encoding="utf-8") as f:
-            page = json.load(f) or {}
-    except (OSError, ValueError, TypeError):
+    page = load_player(fotmob_id, con)
+    if not page:
         return None
     page = page.get("payload") or page
     seasons = (((page.get("careerHistory") or {}).get("careerItems") or {}).get("senior") or {}).get(
