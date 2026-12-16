@@ -1239,3 +1239,74 @@ over {0} maanden	dans {0} mois	in {0} months
 +1 wedstrijd buiten het eerste elftal (B-ploeg, jeugd, interlands) - klik voor alle ploegen en competities	+1 match hors équipe première (équipe B, jeunes, sélections) - cliquez pour toutes les équipes et compétitions	+1 match outside the first team (B team, youth, internationals) - click for all teams and competitions
 · 1 strafschop	· 1 penalty	· 1 penalty
 · {0} strafschoppen	· {0} penalties	· {0} penalties
+Trainers	Entraîneurs	Coaches
+Hoofdtrainers met hun resultaten uit de FotMob-opstellingen.	Entraîneurs principaux et leurs résultats, d'après les compositions FotMob.	Head coaches and their results, from the FotMob line-ups.
+Hoofdtrainers met hun resultaten uit de FotMob-opstellingen - {0} trainers.	Entraîneurs principaux et leurs résultats, d'après les compositions FotMob - {0} entraîneurs.	Head coaches and their results, from the FotMob line-ups - {0} coaches.
+Zoek een trainer of ploeg...	Chercher un entraîneur ou une équipe...	Search a coach or team...
+Zoek een trainer	Chercher un entraîneur	Search a coach
+Min. wedstrijden	Min. matchs	Min. matches
+Enkel actieve trainers	Seulement les entraîneurs actifs	Active coaches only
+Ptn/wed.	Pts/match	Pts/match
+W-G-V	V-N-D	W-D-L
+Winst %	% victoires	Win %
+Voor/wed.	Pour/match	For/match
+Tegen/wed.	Contre/match	Against/match
+Laatste	Dernier	Last
+Laatste wedstrijd	Dernier match	Last match
+Punten per wedstrijd	Points par match	Points per match
+Winst - gelijk - verlies	Victoires - nuls - défaites	Won - drawn - lost
+{0}% gewonnen	{0}% de victoires	{0}% won
+{0} voor · {1} tegen per wedstrijd	{0} pour · {1} contre par match	{0} for · {1} against per match
+{0}% van de wedstrijden	{0}% des matchs	{0}% of matches
+Per ploeg en competitie	Par équipe et compétition	By team and competition
+Thuis en uit	Domicile et extérieur	Home and away
+Punten per wedstrijd per seizoen	Points par match par saison	Points per match per season
+Wedstrijden ({0})	Matchs ({0})	Matches ({0})
+Meer wedstrijden	Plus de matchs	More matches
+Geen trainers gevonden voor deze filters.	Aucun entraîneur trouvé pour ces filtres.	No coaches found for these filters.
+{0} van {1} trainers - scroll voor meer	{0} sur {1} entraîneurs - faites défiler pour en voir plus	{0} of {1} coaches - scroll for more
+{0} trainers	{0} entraîneurs	{0} coaches
+Gele kaart voor de trainer	Carton jaune pour l'entraîneur	Yellow card for the coach
+Rode kaart voor de trainer	Carton rouge pour l'entraîneur	Red card for the coach
+Ploeg in zijn laatste wedstrijd	Équipe lors de son dernier match	Team in his last match
+Wedstrijden in de database	Matchs dans la base de données	Matches in the database
+Gemiddeld aantal punten per wedstrijd	Nombre moyen de points par match	Average points per match
+Gemiddeld aantal gemaakte doelpunten per wedstrijd	Nombre moyen de buts marqués par match	Average goals scored per match
+Gemiddeld aantal tegendoelpunten per wedstrijd	Nombre moyen de buts encaissés par match	Average goals conceded per match
+Percentage wedstrijden zonder tegendoelpunt	Pourcentage de matchs sans but encaissé	Percentage of matches without conceding
+Schorsingen ({0})	Suspensions ({0})	Suspensions ({0})
+Geschorst voor de volgende wedstrijd ({0})	Suspendus pour le prochain match ({0})	Suspended for the next match ({0})
+Niemand: geen schorsingen na de laatste speeldag.	Personne : aucune suspension après la dernière journée.	Nobody: no suspensions after the last matchday.
+Reden	Motif	Reason
+Volgende wedstrijd	Prochain match	Next match
+{0}e gele kaart	{0}e carton jaune	yellow card no. {0}
+tweede gele kaart	deuxième carton jaune	second yellow card
+rode kaart	carton rouge	red card
+Op 1 gele kaart van een schorsing ({0})	À 1 carton jaune d'une suspension ({0})	One yellow card from a suspension ({0})
+Niemand.	Personne.	Nobody.
+Niemand	Personne	Nobody
+geen volgende wedstrijd gepland	pas de prochain match prévu	no next match scheduled
+{0} tegen {1}	{0} contre {1}	{0} against {1}
+Verwacht geschorst	Suspensions attendues	Expected suspensions
+{0} gele kaarten	{0} cartons jaunes	{0} yellow cards
+Verwacht op basis van de kaarten op de wedstrijdbladen, volgens het bondsreglement (B11.180-184): elke {0}e gele kaart, een tweede gele kaart in dezelfde wedstrijd of een rode kaart in de laatste wedstrijd geeft een schorsing voor de volgende wedstrijd. Gele kaarten in een wedstrijd met een uitsluiting tellen niet mee, gele kaarten bij eerste elftallen van dezelfde club worden samengeteld, en ook trainers en afgevaardigden kunnen geschorst worden. Bij een rode kaart beslist het comité over de duur; bekerkaarten zitten niet in deze telling en de officiële beslissing van de bond kan afwijken.	Prévision basée sur les cartes des feuilles de match, selon le règlement fédéral (B11.180-184) : chaque série de {0} cartes jaunes, une deuxième carte jaune dans le même match ou une carte rouge lors du dernier match entraîne une suspension pour le match suivant. Les cartes jaunes d'un match avec exclusion ne comptent pas, les cartes jaunes des équipes premières d'un même club sont additionnées, et les entraîneurs et délégués peuvent aussi être suspendus. En cas de carte rouge, le comité décide de la durée ; les cartes de coupe ne sont pas comptées et la décision officielle de la fédération peut différer.	Expected, based on the cards on the match sheets and the federation rules (B11.180-184): every {0} yellow cards, a second yellow in the same match or a red card in the last match means a suspension for the next match. Yellow cards in a match with a sending-off do not count, yellow cards for first teams of the same club are added together, and coaches and team officials can be suspended too. For a red card the committee decides the length; cup cards are not included and the federation's official decision may differ.
+Volgende: {0}	Prochain : {0}	Next: {0}
+Voorbeschouwing	Avant-match	Preview
+Winst / gelijk / verlies	Victoires / nuls / défaites	Won / drawn / lost
+Punten per wedstrijd, laatste 5	Points par match, 5 derniers	Points per match, last 5
+Thuis / uit dit seizoen	Domicile / extérieur cette saison	Home / away this season
+Op 1 gele kaart van een schorsing	À 1 carton jaune d'une suspension	One yellow card from a suspension
+Topschutters	Meilleurs buteurs	Top scorers
+Nog geen doelpunten	Pas encore de buts	No goals yet
+Onderlinge duels ({0})	Confrontations directes ({0})	Head-to-head ({0})
+Nog geen onderlinge duels in de beschikbare data.	Pas encore de confrontations directes dans les données disponibles.	No head-to-head matches in the available data yet.
+Scheidsrechter: {0}	Arbitre : {0}	Referee: {0}
+{0} wedstrijden geleid · {1} gele en {2} rode kaarten per wedstrijd · {3} doelpunten per wedstrijd · {4}% thuiszeges	{0} matchs arbitrés · {1} cartons jaunes et {2} rouges par match · {3} buts par match · {4}% de victoires à domicile	{0} matches refereed · {1} yellow and {2} red cards per match · {3} goals per match · {4}% home wins
+{0} goals in {1} wedstrijden	{0} buts en {1} matchs	{0} goals in {1} matches
+{0}W {1}G {2}V	{0}V {1}N {2}D	{0}W {1}D {2}L
+{0}e · {1} ptn	{0}e · {1} pts	#{0} · {1} pts
+{0} · {1} ptn/wed. (thuis)	{0} · {1} pts/match (dom.)	{0} · {1} pts/match (home)
+{0} · {1} ptn/wed. (uit)	{0} · {1} pts/match (ext.)	{0} · {1} pts/match (away)
+Schorsingen zijn een verwachting op basis van de kaarten op de wedstrijdbladen; de officiële beslissing van de bond kan afwijken.	Les suspensions sont une prévision basée sur les cartes des feuilles de match ; la décision officielle de la fédération peut différer.	Suspensions are an estimate based on the cards on the match sheets; the federation's official decision may differ.
+thuis tegen {0}: {1}-{2}	à domicile contre {0} : {1}-{2}	home vs {0}: {1}-{2}
+uit tegen {0}: {1}-{2}	à l'extérieur contre {0} : {1}-{2}	away at {0}: {1}-{2}

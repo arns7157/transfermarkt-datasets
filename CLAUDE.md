@@ -57,7 +57,7 @@ python scripts/fotmob_weekly.py --raw-only    # only sync the raw JSON tables (r
 
 Fetching uses public FotMob pages (`fotmob_update_pages.py`); the FotMob API returns 401 and must not be bypassed. Loading happens on a copy in `%TEMP%/myscout-fotmob/`, the previous live db is kept there as `fotmob-vorige.duckdb`.
 
-The site only needs `data/fotmob.duckdb`: match details, player pages and competition details are stored zlib-compressed in the `raw_match`, `raw_player` and `raw_league` tables (`scripts/fotmob_raw_to_duckdb.py`, synced incrementally by the weekly script). The backend reads them via `backend/app/fotmob_raw.py` (falls back to the files in `data/Fotmob/`). The JSON files are still the source for the update scripts.
+The site only needs `data/fotmob.duckdb`: match details, player pages and competition details are stored zlib-compressed in the `raw_match`, `raw_player` and `raw_league` tables (`scripts/fotmob_raw_to_duckdb.py`, synced incrementally by the weekly script). The backend reads them via `backend/app/fotmob_raw.py` (falls back to the files in `data/Fotmob/`). The JSON files are still the source for the update scripts. Coaches per match (`coach_matches`, for the /trainers pages) are extracted from `raw_match` by `scripts/fotmob_coaches.py`, also incremental in the weekly script.
 
 ## Raw data format
 

@@ -23,9 +23,15 @@ import {
   type RbfaTeamRow,
   type RbfaPlayerFilters,
   type RbfaPlayerRow,
+  type RbfaCardRisk,
+  type RbfaSuspension,
+  type RbfaSuspensions,
+  type RbfaPreviewTeam,
+  type RbfaRecord,
 } from "../api";
 import { downloadXlsx } from "../xlsx";
 import BackLink from "../components/BackLink";
+import { SoccerBall } from "../components/MatchIcons";
 import FormDots from "../components/FormDots";
 import { CardIcon, GoalIcon, SubIcon } from "../components/MatchTimeline";
 import { sortParam, useSortState, useSortable, type SortKeys } from "../components/SortHeader";
@@ -63,7 +69,7 @@ const PROV_NL: Record<string, string> = {
 /** "2 Provinciaal Antw A" -> "2e Provinciale Antwerpen A", "2de Afdeling Voetb Vl A" -> "2e Afdeling VV A". */
 export function reeksLabel(r: { reeks: string; regio?: string | null }): string {
   const name = r.reeks.trim();
-  const prov = /^(\d)\s*(?:Provinciaal|Prov\.|PROV\.)\s*(?:([A-D])\s+)?(.+?)(?:\s+([A-D]))?$/i.exec(name);
+  const prov = /^(\d)\s*(?:Provinciaal|Prov\.|PROV\.)\s*(?:([A-H])\s+)?(.+?)(?:\s+([A-H]))?$/i.exec(name);
   if (prov) {
     const [, n, letterBefore, region, letterAfter] = prov;
     const letter = letterBefore ?? letterAfter;
@@ -98,6 +104,149 @@ function TeamLink({ id, name, logo, size }: { id: number; name: string; logo?: s
       <Crest src={logo} size={size} />
       <span>{name}</span>
     </Link>
+  );
+}
+
+/* ---------- Schorsingen ---------- */
+
+const REDEN: Record<RbfaSuspension["reden"], string> = {
+  geel: "gele kaarten",
+  "tweede geel": "tweede gele kaart",
+  rood: "rode kaart",
+};
+
+function ReasonIcon({ s }: { s: RbfaSuspension }) {
+  if (s.reden === "rood") return <CardIcon card="Red" />;
+  if (s.reden === "tweede geel") return <CardIcon card="YellowRed" />;
+  return (
+    <span className="susp-yellows" title={`${s.gele_kaarten} gele kaarten`}>
+      <CardIcon card="Yellow" />
+      <b>{s.gele_kaarten}</b>
+    </span>
+  );
+}
+
+function nextLabel(s: { volgende_aftrap: string | null; tegen: string | null }): string {
+  if (!s.volgende_aftrap) return "geen volgende wedstrijd gepland";
+  return `${DAY.format(new Date(s.volgende_aftrap))}${s.tegen ? ` tegen ${s.tegen}` : ""}`;
+}
+
+/** Spelers op 1 gele kaart van een schorsing, gegroepeerd per ploeg. */
+function riskGroups(rand: RbfaCardRisk[]) {
+  const byTeam = new Map<number, RbfaCardRisk[]>();
+  for (const r of rand) byTeam.set(r.team_id, [...(byTeam.get(r.team_id) ?? []), r]);
+  return [...byTeam.values()]
+    .map((rows) => ({
+      ...rows[0],
+      rows: [...rows].sort((x, y) => y.gele_kaarten - x.gele_kaarten || x.speler.localeCompare(y.speler)),
+    }))
+    .sort((x, y) => x.ploeg.localeCompare(y.ploeg));
+}
+
+/** Wie is (verwacht) geschorst voor de volgende wedstrijd, en wie staat op 1 gele kaart. */
+function SuspensionsPanel({ data, showTeam = true }: { data: RbfaSuspensions; showTeam?: boolean }) {
+  const { geschorst, op_de_rand: rand, drempel } = data;
+  return (
+    <div className="susp-wrap">
+      <div className="card">
+        <h3 className="card-title">{`Geschorst voor de volgende wedstrijd (${geschorst.length})`}</h3>
+        {geschorst.length === 0 ? (
+          <div className="muted">Niemand: geen schorsingen na de laatste speeldag.</div>
+        ) : (
+          <table className="data compact susp-table">
+            <thead>
+              <tr>
+                <th>Speler</th>
+                {showTeam && <th>Ploeg</th>}
+                <th>Reden</th>
+                <th>Volgende wedstrijd</th>
+              </tr>
+            </thead>
+            <tbody>
+              {geschorst.map((s) => (
+                <tr key={`${s.team_id}-${s.speler_key ?? s.speler}`}>
+                  <td>
+                    {s.speler_key ? (
+                      <Link to={amateurPaths.player(s.speler_key)}>
+                        <strong>{s.speler}</strong>
+                      </Link>
+                    ) : (
+                      <strong>{s.speler}</strong>
+                    )}
+                  </td>
+                  {showTeam && (
+                    <td>
+                      <TeamLink id={s.team_id} name={s.ploeg} logo={s.logo_url} size={18} />
+                    </td>
+                  )}
+                  <td>
+                    <span className="susp-reason">
+                      <ReasonIcon s={s} />
+                      <span>
+                        {s.reden === "geel" ? `${s.gele_kaarten}e gele kaart` : REDEN[s.reden]}
+                        {s.kaart_aftrap && (
+                          <span className="muted">
+                            {" · "}
+                            <Link to={amateurPaths.match(s.kaart_match_id)}>{DAY.format(new Date(s.kaart_aftrap))}</Link>
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                  </td>
+                  <td>
+                    {s.volgende_match_id ? (
+                      <Link to={amateurPaths.match(s.volgende_match_id)}>{nextLabel(s)}</Link>
+                    ) : (
+                      <span className="muted">{nextLabel(s)}</span>
+                    )}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+      <div className="card">
+        <h3 className="card-title">{`Op 1 gele kaart van een schorsing (${rand.length})`}</h3>
+        {rand.length === 0 ? (
+          <div className="muted">Niemand.</div>
+        ) : (
+          <div className="susp-groups">
+            {riskGroups(rand).map((g) => (
+              <div key={g.team_id} className="susp-group">
+                {showTeam && (
+                  <div className="susp-group-head">
+                    <TeamLink id={g.team_id} name={g.ploeg} logo={g.logo_url} size={20} />
+                    <span className="susp-group-count">{g.rows.length}</span>
+                  </div>
+                )}
+                <div className="susp-group-next muted">
+                  {g.volgende_match_id ? (
+                    <Link to={amateurPaths.match(g.volgende_match_id)}>{`Volgende: ${nextLabel(g)}`}</Link>
+                  ) : (
+                    nextLabel(g)
+                  )}
+                </div>
+                <ul className="susp-group-list">
+                  {g.rows.map((r) => (
+                    <li key={r.speler_key ?? r.speler}>
+                      {r.speler_key ? <Link to={amateurPaths.player(r.speler_key)}>{r.speler}</Link> : <span>{r.speler}</span>}
+                      <span className="susp-yellows" title={`${r.gele_kaarten} gele kaarten`}>
+                        <CardIcon card="Yellow" />
+                        <b>{r.gele_kaarten}</b>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <p className="muted susp-note">
+        {`Verwacht op basis van de kaarten op de wedstrijdbladen, volgens het bondsreglement (B11.180-184): elke ${drempel}e gele kaart, een tweede gele kaart in dezelfde wedstrijd of een rode kaart in de laatste wedstrijd geeft een schorsing voor de volgende wedstrijd. Gele kaarten in een wedstrijd met een uitsluiting tellen niet mee, gele kaarten bij eerste elftallen van dezelfde club worden samengeteld, en ook trainers en afgevaardigden kunnen geschorst worden. Bij een rode kaart beslist het comité over de duur; bekerkaarten zitten niet in deze telling en de officiële beslissing van de bond kan afwijken.`}
+      </p>
+    </div>
   );
 }
 
@@ -550,7 +699,7 @@ function FixturesView({ matches }: { matches: RbfaMatch[] }) {
 export function AmateurReeksPage() {
   const { reeksId = "" } = useParams();
   const { data, error } = useLoad(() => getRbfaReeks(reeksId), [reeksId]);
-  const [tab, setTab] = usePageState<"table" | "matches" | "players" | "teams" | null>("reeks-tab", null);
+  const [tab, setTab] = usePageState<"table" | "matches" | "players" | "teams" | "susp" | null>("reeks-tab", null);
   if (error) return <div className="page-wide"><p className="error">{error}</p></div>;
   if (!data) return <Loading />;
   const { reeks } = data;
@@ -620,6 +769,9 @@ export function AmateurReeksPage() {
             <button className={activeTab === "players" ? "active" : ""} onClick={() => setTab("players")}>
               Spelers ({data.spelers.length})
             </button>
+            <button className={activeTab === "susp" ? "active" : ""} onClick={() => setTab("susp")}>
+              Schorsingen ({data.schorsingen.geschorst.length})
+            </button>
           </>
         )}
         <button className={activeTab === "teams" ? "active" : ""} onClick={() => setTab("teams")}>
@@ -639,6 +791,7 @@ export function AmateurReeksPage() {
             <PlayersTable rows={data.spelers} showTeam />
           </div>
         )}
+        {activeTab === "susp" && <SuspensionsPanel data={data.schorsingen} />}
       </div>
     </div>
   );
@@ -763,7 +916,7 @@ export function AmateurTeamPage() {
   const { teamId = "" } = useParams();
   const { data, error } = useLoad(() => getRbfaTeam(teamId), [teamId]);
   const reeks = useLoad(() => (data ? getRbfaReeks(data.ploeg.reeks_id) : Promise.resolve(null)), [data?.ploeg.reeks_id]);
-  const [tab, setTab] = usePageState<"matches" | "squad" | "table">("team-tab", "matches");
+  const [tab, setTab] = usePageState<"matches" | "squad" | "table" | "susp">("team-tab", "matches");
   if (error) return <div className="page-wide"><p className="error">{error}</p></div>;
   if (!data) return <Loading />;
   const { ploeg, club } = data;
@@ -951,6 +1104,9 @@ export function AmateurTeamPage() {
         <button className={tab === "table" ? "active" : ""} onClick={() => setTab("table")}>
           Klassement
         </button>
+        <button className={tab === "susp" ? "active" : ""} onClick={() => setTab("susp")}>
+          Schorsingen ({data.schorsingen.geschorst.length})
+        </button>
       </div>
       <div className="tab-panel">
         {tab === "matches" && (
@@ -968,6 +1124,7 @@ export function AmateurTeamPage() {
             {reeks.data ? <StandingsTable rows={reeks.data.klassement} highlight={tid} /> : <div className="muted">Laden...</div>}
           </div>
         )}
+        {tab === "susp" && <SuspensionsPanel data={data.schorsingen} showTeam={false} />}
       </div>
       </>
       )}
@@ -1021,6 +1178,8 @@ const CARD_TYPE: Record<string, string> = { yellow: "Yellow", red: "Red", yellow
 
 function PlayerName({ e }: { e: RbfaEvent | null }) {
   if (!e) return <span className="muted">?</span>;
+  // geen spelerspagina (bv. kaart voor een trainer): enkel de naam
+  if (!e.speler_key) return <span>{e.speler}</span>;
   return <Link to={amateurPaths.player(e.speler_key)}>{e.speler}</Link>;
 }
 
@@ -1029,7 +1188,7 @@ function TlBody({ it }: { it: TlItem }) {
     return (
       <>
         <span className="tl-icon">
-          <GoalIcon />
+          <GoalIcon own={it.e.type === "owngoal"} />
         </span>
         <span className="tl-text">
           <strong>
@@ -1074,16 +1233,26 @@ function TlBody({ it }: { it: TlItem }) {
 function Timeline({ d }: { d: RbfaMatchDetail }) {
   const items = buildTimeline(d);
   if (!items.length) return <div className="muted">Geen wedstrijdverloop beschikbaar.</div>;
-  const ht = items.findIndex((i) => (i.minute ?? 0) > 45);
+  // Nieuwste bovenaan: einde van de match eerst, aftrap onderaan.
+  const rev = [...items].reverse();
+  const hasSecond = rev.some((i) => (i.minute ?? 0) > 45);
+  const firstHalfStart = rev.findIndex((i) => (i.minute ?? 0) <= 45);
+  const breakAt = hasSecond ? (firstHalfStart < 0 ? rev.length : firstHalfStart) : -1;
+  const rust = (
+    <li className="tl-half">
+      <span>Rust</span>
+    </li>
+  );
   return (
     <ol className="match-timeline">
-      {items.map((it, i) => (
+      <li className="tl-half">
+        <span>
+          Einde · {d.wedstrijd.goals_thuis} - {d.wedstrijd.goals_uit}
+        </span>
+      </li>
+      {rev.map((it, i) => (
         <Fragment key={i}>
-          {i === ht && (
-            <li className="tl-half">
-              <span>Tweede helft</span>
-            </li>
-          )}
+          {i === breakAt && breakAt > 0 && rust}
           <li className={`tl-row ${it.home ? "home" : "away"} tl-${it.kind === "sub" ? "substitution" : it.kind}`}>
             <div className="tl-side home">{it.home && <TlBody it={it} />}</div>
             <span className="tl-minute">{it.minute != null ? `${it.minute}'` : "-"}</span>
@@ -1091,11 +1260,7 @@ function Timeline({ d }: { d: RbfaMatchDetail }) {
           </li>
         </Fragment>
       ))}
-      <li className="tl-half">
-        <span>
-          Einde · {d.wedstrijd.goals_thuis} - {d.wedstrijd.goals_uit}
-        </span>
-      </li>
+      {breakAt === rev.length && rust}
     </ol>
   );
 }
@@ -1107,7 +1272,11 @@ function LineupIcons({ p }: { p: RbfaLineupPlayer }) {
       {Array.from({ length: goals }, (_, i) => (
         <GoalIcon key={`g${i}`} />
       ))}
-      {(p.eigen_goals ?? 0) > 0 && <span className="amateur-tag" title="Eigen doelpunt">ED</span>}
+      {Array.from({ length: p.eigen_goals ?? 0 }, (_, i) => (
+        <span key={`o${i}`} title="Eigen doelpunt">
+          <GoalIcon own />
+        </span>
+      ))}
       {(p.rood ?? 0) > 0 ? (
         <CardIcon card={(p.geel ?? 0) > 0 ? "YellowRed" : "Red"} />
       ) : (p.geel ?? 0) > 0 ? (
@@ -1148,6 +1317,186 @@ function LineupTable({ players }: { players: RbfaLineupPlayer[] }) {
         ))}
       </tbody>
     </table>
+  );
+}
+
+/* ---------- Voorbeschouwing (geplande wedstrijd) ---------- */
+
+type Side = { id: number; name: string; logo?: string | null; home: boolean };
+
+const ppg = (r: RbfaRecord) => (r.gespeeld ? (r.punten / r.gespeeld).toFixed(2) : "-");
+const wgv = (r: { gewonnen: number; gelijk: number; verloren: number }) => `${r.gewonnen}W ${r.gelijk}G ${r.verloren}V`;
+
+function PreviewForm({ t }: { t: RbfaPreviewTeam }) {
+  if (t.vorm.length === 0) return <span className="muted">-</span>;
+  return (
+    <span className="form-dots md">
+      {[...t.vorm].reverse().map((m) => (
+        <Link
+          key={m.match_id}
+          to={amateurPaths.match(m.match_id)}
+          className={`form-dot form-${m.uitslag}`}
+          title={`${m.thuis ? "thuis" : "uit"} tegen ${m.tegen}: ${m.voor}-${m.tegen_goals}`}
+        >
+          {m.uitslag === "W" ? "W" : m.uitslag === "D" ? "G" : "V"}
+        </Link>
+      ))}
+    </span>
+  );
+}
+
+/** Rij in de vergelijking: waarde thuisploeg | label | waarde uitploeg; de betere kant wordt gemarkeerd. */
+function CompareRow({ label, home, away, better }: { label: string; home: ReactNode; away: ReactNode; better?: -1 | 0 | 1 }) {
+  return (
+    <div className="preview-row">
+      <div className={`preview-val home${better === -1 ? " best" : ""}`}>{home}</div>
+      <div className="preview-label muted">{label}</div>
+      <div className={`preview-val away${better === 1 ? " best" : ""}`}>{away}</div>
+    </div>
+  );
+}
+
+const cmp = (a: number, b: number, higherIsBetter = true): -1 | 0 | 1 =>
+  a === b ? 0 : (a > b) === higherIsBetter ? -1 : 1;
+
+function MatchPreview({ d, sides }: { d: RbfaMatchDetail; sides: Side[] }) {
+  const v = d.voorbeschouwing!;
+  const [h, a] = [v.ploegen.find((p) => p.thuis), v.ploegen.find((p) => !p.thuis)];
+  const geschorst = d.geschorst ?? [];
+  return (
+    <div className="card match-preview">
+      <h3 className="card-title">Voorbeschouwing</h3>
+      {h && a && (
+        <div className="preview-compare">
+          <div className="preview-row preview-head">
+            <div className="preview-val home">
+              <Crest src={sides[0].logo} size={22} /> <strong>{sides[0].name}</strong>
+            </div>
+            <div />
+            <div className="preview-val away">
+              <Crest src={sides[1].logo} size={22} /> <strong>{sides[1].name}</strong>
+            </div>
+          </div>
+          {h.stand && a.stand && (
+            <>
+              <CompareRow
+                label="Klassement"
+                home={`${h.stand.positie}e · ${h.stand.punten} ptn`}
+                away={`${a.stand.positie}e · ${a.stand.punten} ptn`}
+                better={cmp(h.stand.positie, a.stand.positie, false)}
+              />
+              <CompareRow label="Winst / gelijk / verlies" home={wgv(h.stand)} away={wgv(a.stand)} />
+              <CompareRow
+                label="Doelpunten"
+                home={`${h.stand.voor}-${h.stand.tegen} (${h.stand.saldo > 0 ? "+" : ""}${h.stand.saldo})`}
+                away={`${a.stand.voor}-${a.stand.tegen} (${a.stand.saldo > 0 ? "+" : ""}${a.stand.saldo})`}
+                better={cmp(h.stand.saldo, a.stand.saldo)}
+              />
+            </>
+          )}
+          <CompareRow label="Vorm (laatste 5)" home={<PreviewForm t={h} />} away={<PreviewForm t={a} />} />
+          <CompareRow
+            label="Punten per wedstrijd, laatste 5"
+            home={ppg(h.laatste5)}
+            away={ppg(a.laatste5)}
+            better={cmp(h.laatste5.punten, a.laatste5.punten)}
+          />
+          <CompareRow
+            label="Thuis / uit dit seizoen"
+            home={`${wgv(h.thuis_uit)} · ${ppg(h.thuis_uit)} ptn/wed. (thuis)`}
+            away={`${wgv(a.thuis_uit)} · ${ppg(a.thuis_uit)} ptn/wed. (uit)`}
+            better={h.thuis_uit.gespeeld && a.thuis_uit.gespeeld ? cmp(h.thuis_uit.punten / h.thuis_uit.gespeeld, a.thuis_uit.punten / a.thuis_uit.gespeeld) : 0}
+          />
+          <CompareRow
+            label="Kaarten"
+            home={
+              <span className="preview-cards">
+                <CardIcon card="Yellow" /> {h.geel} <CardIcon card="Red" /> {h.rood}
+              </span>
+            }
+            away={
+              <span className="preview-cards">
+                <CardIcon card="Yellow" /> {a.geel} <CardIcon card="Red" /> {a.rood}
+              </span>
+            }
+          />
+        </div>
+      )}
+
+      <div className="preview-cols">
+        {sides.map((side) => {
+          const t = v.ploegen.find((p) => p.team_id === side.id);
+          const susp = geschorst.filter((g) => g.team_id === side.id);
+          const risk = v.op_de_rand.filter((r) => r.team_id === side.id);
+          return (
+            <div key={String(side.home)} className="preview-side">
+              <div className="susp-match-team">
+                <Crest src={side.logo} size={18} /> {side.name}
+              </div>
+              <div className="preview-sub">Geschorst</div>
+              {susp.length === 0 ? (
+                <div className="muted">Niemand</div>
+              ) : (
+                susp.map((g) => (
+                  <div key={g.speler_key ?? g.speler} className="susp-risk-row">
+                    <ReasonIcon s={g} />
+                    {g.speler_key ? <Link to={amateurPaths.player(g.speler_key)}>{g.speler}</Link> : <span>{g.speler}</span>}
+                    <span className="muted">{g.reden === "geel" ? `${g.gele_kaarten}e gele kaart` : REDEN[g.reden]}</span>
+                  </div>
+                ))
+              )}
+              <div className="preview-sub">Op 1 gele kaart van een schorsing</div>
+              {risk.length === 0 ? (
+                <div className="muted">Niemand</div>
+              ) : (
+                risk.map((r) => (
+                  <div key={r.speler_key ?? r.speler} className="susp-risk-row">
+                    <span className="susp-yellows">
+                      <CardIcon card="Yellow" />
+                      <b>{r.gele_kaarten}</b>
+                    </span>
+                    {r.speler_key ? <Link to={amateurPaths.player(r.speler_key)}>{r.speler}</Link> : <span>{r.speler}</span>}
+                  </div>
+                ))
+              )}
+              <div className="preview-sub">Topschutters</div>
+              {!t || t.topschutters.length === 0 ? (
+                <div className="muted">Nog geen doelpunten</div>
+              ) : (
+                t.topschutters.map((p) => (
+                  <div key={p.speler_key} className="susp-risk-row">
+                    <SoccerBall size={14} />
+                    <Link to={amateurPaths.player(p.speler_key)}>{p.speler}</Link>
+                    <span className="muted">{`${p.doelpunten} goals in ${p.gespeeld} wedstrijden`}</span>
+                  </div>
+                ))
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="preview-sub">{`Onderlinge duels (${v.onderling.length})`}</div>
+      {v.onderling.length === 0 ? (
+        <div className="muted">Nog geen onderlinge duels in de beschikbare data.</div>
+      ) : (
+        <MatchList matches={v.onderling} />
+      )}
+
+      {v.scheidsrechter && (
+        <>
+          <div className="preview-sub">{`Scheidsrechter: ${v.scheidsrechter.naam}`}</div>
+          <div className="muted">
+            {`${v.scheidsrechter.wedstrijden} wedstrijden geleid · ${v.scheidsrechter.geel_per_match} gele en ${v.scheidsrechter.rood_per_match} rode kaarten per wedstrijd · ${v.scheidsrechter.goals_per_match} doelpunten per wedstrijd · ${v.scheidsrechter.thuiszeges_pct}% thuiszeges`}
+          </div>
+        </>
+      )}
+      {geschorst.length + v.op_de_rand.length > 0 && (
+        <p className="muted susp-note">
+          Schorsingen zijn een verwachting op basis van de kaarten op de wedstrijdbladen; de officiële beslissing van de bond kan afwijken.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -1230,8 +1579,10 @@ export function AmateurMatchPage() {
           </div>
         </div>
 
+        {data.voorbeschouwing && <MatchPreview d={data} sides={sides} />}
+
         {!hasEvents && !hasLineups ? (
-          <div className="empty-state">Nog geen wedstrijdverslag beschikbaar.</div>
+          !data.voorbeschouwing && <div className="empty-state">Nog geen wedstrijdverslag beschikbaar.</div>
         ) : (
           <>
             <div className="tab-bar match-tabs">

@@ -1,4 +1,4 @@
-import { CalendarCheck, Flag, Scale, Search, Shield, Siren, Sprout, Trophy } from "lucide-react";
+import { CalendarCheck, ClipboardList, Flag, Scale, Search, Shield, Siren, Sprout, Trophy } from "lucide-react";
 import type { ComponentType } from "react";
 import { NavLink, Outlet } from "react-router-dom";
 import { useAppScrollRestoration } from "./pageMemory";
@@ -26,6 +26,7 @@ const groups: { label: string; links: { to: string; label: string; icon: Compone
     label: "Data",
     links: [
       { to: "/clubs", label: "Clubs", icon: Shield },
+      { to: "/trainers", label: "Trainers", icon: ClipboardList },
       { to: "/competities", label: "Competities", icon: Trophy },
     ],
   },

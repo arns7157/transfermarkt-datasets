@@ -12,6 +12,7 @@ import pandas as pd
 from fastapi import APIRouter, HTTPException
 
 from app.db import to_records
+from app.rbfa_schorsingen import schorsingen
 
 router = APIRouter(prefix="/api/rbfa", tags=["rbfa"])
 
@@ -39,8 +40,17 @@ def _con():
     return duckdb.connect(str(DB_PATH), read_only=True)
 
 
-def _df(con, sql: str, params: list | None = None):
+def _df(con, sql: str, params: list | dict | None = None):
     return con.execute(sql, params or []).df()
+
+
+def _schorsingen(con, **scope) -> dict:
+    r = schorsingen(con, **scope)
+    return {
+        "drempel": r["drempel"],
+        "geschorst": to_records(_iso(r["geschorst"], "kaart_aftrap", "volgende_aftrap")),
+        "op_de_rand": to_records(_iso(r["op_de_rand"], "volgende_aftrap")),
+    }
 
 
 def _iso(df, *cols):
@@ -165,6 +175,7 @@ def reeks_detail(reeks_id: str):
             "klassement": to_records(klassement),
             "wedstrijden": to_records(_iso(wedstrijden, "aftrap")),
             "spelers": to_records(spelers),
+            "schorsingen": _schorsingen(con, reeks_id=reeks_id),
         }
     finally:
         con.close()
@@ -204,6 +215,7 @@ def ploeg(team_id: int):
             "club": to_records(club)[0] if club is not None and not club.empty else None,
             "wedstrijden": to_records(_iso(wedstrijden, "aftrap")),
             "spelers": to_records(spelers),
+            "schorsingen": _schorsingen(con, team_ids=[team_id]),
         }
     finally:
         con.close()
@@ -223,7 +235,11 @@ def wedstrijd(match_id: int):
         if m.empty:
             raise HTTPException(status_code=404, detail="Wedstrijd niet gevonden")
         events = _df(con, """
-            SELECT minuut, team_id, type, speler, speler_key FROM rbfa_events WHERE match_id = ?
+            SELECT minuut, team_id, type, speler,
+                   -- enkel een link als de persoon een spelerspagina heeft (kaarten
+                   -- voor trainers/afgevaardigden staan niet op het wedstrijdblad)
+                   CASE WHEN speler_key IN (SELECT speler_key FROM rbfa_spelers) THEN speler_key END AS speler_key
+            FROM rbfa_events WHERE match_id = ?
             ORDER BY minuut, CASE type WHEN 'out' THEN 0 WHEN 'in' THEN 1 ELSE 2 END
         """, [match_id])
         opst = _df(con, """
@@ -232,13 +248,119 @@ def wedstrijd(match_id: int):
             FROM rbfa_opstellingen WHERE match_id = ?
             ORDER BY thuis DESC, basis DESC, keeper DESC, rugnummer
         """, [match_id])
+        # geplande wedstrijd: wie is (verwacht) geschorst voor juist deze wedstrijd?
+        geschorst, voorbeschouwing = [], None
+        if m.iloc[0]["status"] == "gepland":
+            teams = [int(x) for x in (m.iloc[0]["thuis_team_id"], m.iloc[0]["uit_team_id"]) if x == x]
+            sch = _schorsingen(con, team_ids=teams)
+            geschorst = [g for g in sch["geschorst"] if g["volgende_match_id"] == match_id]
+            rand = [r for r in sch["op_de_rand"] if r["volgende_match_id"] == match_id]
+            voorbeschouwing = _voorbeschouwing(con, m.iloc[0], rand)
         return {
             "wedstrijd": to_records(_iso(m, "aftrap"))[0],
             "events": to_records(events),
             "opstellingen": to_records(opst),
+            "geschorst": geschorst,
+            "voorbeschouwing": voorbeschouwing,
         }
     finally:
         con.close()
+
+
+def _voorbeschouwing(con, w, op_de_rand: list[dict]) -> dict:
+    """Preview van een geplande wedstrijd: stand, vorm, thuis/uit, topschutters,
+    onderlinge duels en de scheidsrechter."""
+    aftrap = w["aftrap"]
+    logos = dict(con.execute("SELECT team_id, any_value(logo_url) FROM rbfa_teams GROUP BY 1").fetchall())
+    ploegen = []
+    for team_id, thuis in ((w["thuis_team_id"], True), (w["uit_team_id"], False)):
+        if team_id != team_id:
+            continue
+        team_id = int(team_id)
+        stand = _df(con, """
+            SELECT k.positie, k.punten, k.gespeeld, k.gewonnen, k.gelijk, k.verloren, k.voor, k.tegen, k.saldo,
+                   (SELECT count(*) FROM rbfa_klassement k2 WHERE k2.reeks_id = k.reeks_id) AS ploegen
+            FROM rbfa_klassement k WHERE k.reeks_id = ? AND k.team_id = ?
+        """, [w["reeks_id"], team_id])
+        gespeeld = _df(con, """
+            SELECT match_id, aftrap, thuis_team_id = $t AS thuis,
+                   CASE WHEN thuis_team_id = $t THEN uit_team_id ELSE thuis_team_id END AS tegen_id,
+                   CASE WHEN thuis_team_id = $t THEN uitploeg ELSE thuisploeg END AS tegen,
+                   CASE WHEN thuis_team_id = $t THEN goals_thuis ELSE goals_uit END AS voor,
+                   CASE WHEN thuis_team_id = $t THEN goals_uit ELSE goals_thuis END AS tegen_goals
+            FROM rbfa_wedstrijden
+            WHERE $t IN (thuis_team_id, uit_team_id) AND status = 'gespeeld' AND goals_thuis IS NOT NULL
+              AND aftrap < $a
+            ORDER BY aftrap DESC
+        """, {"t": team_id, "a": aftrap})
+        gespeeld = gespeeld.assign(
+            uitslag=["W" if v > t else "L" if v < t else "D" for v, t in zip(gespeeld["voor"], gespeeld["tegen_goals"])]
+        ) if not gespeeld.empty else gespeeld.assign(uitslag=[])
+        vorm = gespeeld.head(5).copy()
+        vorm["tegen_logo"] = [logos.get(int(x)) if x == x else None for x in vorm["tegen_id"]]
+        zelfde = gespeeld[gespeeld["thuis"] == thuis]
+        def _record(df):
+            return {
+                "gespeeld": int(len(df)),
+                "gewonnen": int((df["uitslag"] == "W").sum()),
+                "gelijk": int((df["uitslag"] == "D").sum()),
+                "verloren": int((df["uitslag"] == "L").sum()),
+                "voor": int(df["voor"].sum()) if len(df) else 0,
+                "tegen": int(df["tegen_goals"].sum()) if len(df) else 0,
+                "punten": int(3 * (df["uitslag"] == "W").sum() + (df["uitslag"] == "D").sum()),
+            }
+        schutters = _df(con, """
+            SELECT speler_key, speler, sum(doelpunten)::INTEGER AS doelpunten, sum(gespeeld)::INTEGER AS gespeeld
+            FROM rbfa_spelers WHERE team_id = ? AND doelpunten > 0
+            GROUP BY ALL ORDER BY doelpunten DESC, speler LIMIT 3
+        """, [team_id])
+        kaarten = con.execute("""
+            SELECT count(*) FILTER (WHERE type = 'yellow'), count(*) FILTER (WHERE type IN ('red', 'yellowred'))
+            FROM rbfa_events WHERE team_id = ? AND type IN ('yellow', 'red', 'yellowred')
+        """, [team_id]).fetchall()[0]
+        ploegen.append({
+            "team_id": team_id,
+            "thuis": thuis,
+            "stand": to_records(stand)[0] if not stand.empty else None,
+            "vorm": to_records(_iso(vorm, "aftrap")),
+            "thuis_uit": _record(zelfde),
+            "laatste5": _record(gespeeld.head(5)),
+            "topschutters": to_records(schutters),
+            "geel": int(kaarten[0]),
+            "rood": int(kaarten[1]),
+        })
+    onderling = _df(con, f"""
+        SELECT {_MATCH_COLS} FROM rbfa_wedstrijden w JOIN rbfa_reeksen r USING (reeks_id)
+        WHERE w.status = 'gespeeld' AND w.goals_thuis IS NOT NULL AND w.aftrap < $a
+          AND ((w.thuis_team_id = $h AND w.uit_team_id = $u) OR (w.thuis_team_id = $u AND w.uit_team_id = $h))
+        ORDER BY w.aftrap DESC
+    """, {"a": aftrap, "h": int(w["thuis_team_id"]), "u": int(w["uit_team_id"])})
+    scheids = None
+    if w["scheidsrechter"]:
+        r = con.execute("""
+            WITH m AS (
+                SELECT match_id, goals_thuis, goals_uit FROM rbfa_wedstrijden
+                WHERE scheidsrechter = ? AND status = 'gespeeld' AND goals_thuis IS NOT NULL
+            )
+            SELECT count(*),
+                   (SELECT count(*) FROM rbfa_events e WHERE e.match_id IN (SELECT match_id FROM m) AND e.type = 'yellow'),
+                   (SELECT count(*) FROM rbfa_events e WHERE e.match_id IN (SELECT match_id FROM m) AND e.type IN ('red', 'yellowred')),
+                   count(*) FILTER (WHERE goals_thuis > goals_uit),
+                   avg(goals_thuis + goals_uit)
+            FROM m
+        """, [str(w["scheidsrechter"])]).fetchall()[0]
+        if r[0]:
+            scheids = {
+                "naam": w["scheidsrechter"], "wedstrijden": int(r[0]),
+                "geel_per_match": round(r[1] / r[0], 2), "rood_per_match": round(r[2] / r[0], 2),
+                "thuiszeges_pct": round(100 * r[3] / r[0]), "goals_per_match": round(float(r[4]), 2),
+            }
+    return {
+        "ploegen": ploegen,
+        "onderling": to_records(_iso(onderling, "aftrap")),
+        "op_de_rand": op_de_rand,
+        "scheidsrechter": scheids,
+    }
 
 
 def _current_season(con) -> int:

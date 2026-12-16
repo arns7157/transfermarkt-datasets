@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type MouseEvent } from "react";
 import type { MatchTimelineEvent } from "../api";
+import { SoccerBall } from "./MatchIcons";
 
 /* Momentumgrafiek met de gebeurtenissen erbij: balken boven de middellijn =
    druk van de thuisploeg, eronder = uitploeg. Gebeurtenissen van de thuisploeg
@@ -39,18 +40,8 @@ function cardText(card?: string | null): string {
 }
 
 /** Kleine voetbal (emoji's tonen op Windows slecht). */
-export function BallIcon({ size = 13 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden>
-      <circle cx={10} cy={10} r={9.2} fill="#fff" stroke="#111827" strokeWidth={1.3} />
-      <path d="M10 6.2 13.6 8.8 12.2 13 7.8 13 6.4 8.8Z" fill="#111827" />
-      <path
-        d="M10 6.2V1.2M13.6 8.8 18.4 7.2M12.2 13 15.2 17.2M7.8 13 4.8 17.2M6.4 8.8 1.6 7.2"
-        stroke="#111827"
-        strokeWidth={1.2}
-      />
-    </svg>
-  );
+export function BallIcon({ size = 13, own = false }: { size?: number; own?: boolean }) {
+  return <SoccerBall size={size} own={own} />;
 }
 
 function Icon({ m, color }: { m: Marker; color: string }) {

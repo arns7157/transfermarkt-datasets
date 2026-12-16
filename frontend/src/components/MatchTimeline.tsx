@@ -1,5 +1,6 @@
 import type { MatchTimelineEvent } from "../api";
 import { PlayerLink } from "./EntityLinks";
+import { AssistIcon, SoccerBall } from "./MatchIcons";
 
 /* Tijdlijn van een wedstrijd: thuisploeg links, uitploeg rechts, de minuut in
    het midden. Doelpunten (met assist en nieuwe stand), kaarten, wissels en rust. */
@@ -8,13 +9,8 @@ function minute(e: MatchTimelineEvent): string {
   return e.added ? `${e.minute}+${e.added}'` : `${e.minute}'`;
 }
 
-export function GoalIcon() {
-  return (
-    <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden="true">
-      <circle cx={8} cy={8} r={7} fill="#fff" stroke="#111" strokeWidth={1.2} />
-      <polygon points="8,4.6 11.2,6.9 10,10.6 6,10.6 4.8,6.9" fill="#111" />
-    </svg>
-  );
+export function GoalIcon({ own = false }: { own?: boolean }) {
+  return <SoccerBall size={17} own={own} />;
 }
 
 export function CardIcon({ card }: { card?: string | null }) {
@@ -42,7 +38,7 @@ function Body({ e }: { e: MatchTimelineEvent }) {
     return (
       <>
         <span className="tl-icon">
-          <GoalIcon />
+          <GoalIcon own={!!e.own_goal} />
         </span>
         <span className="tl-text">
           <strong>
@@ -51,8 +47,8 @@ function Body({ e }: { e: MatchTimelineEvent }) {
           {e.own_goal && <span className="muted"> (eigen doelpunt)</span>}
           {e.penalty && <span className="muted"> (strafschop)</span>}
           {e.assist && (
-            <small>
-              assist <PlayerLink playerId={e.assist_id}>{e.assist}</PlayerLink>
+            <small className="tl-assist">
+              <AssistIcon size={14} /> <PlayerLink playerId={e.assist_id}>{e.assist}</PlayerLink>
             </small>
           )}
         </span>
@@ -93,8 +89,9 @@ function Body({ e }: { e: MatchTimelineEvent }) {
 export default function MatchTimeline({ events }: { events: MatchTimelineEvent[] }) {
   if (!events.length) return <div className="muted">Geen wedstrijdverloop beschikbaar.</div>;
   return (
+    // Nieuwste bovenaan: einde van de match eerst, aftrap onderaan.
     <ol className="match-timeline">
-      {events.map((e, i) =>
+      {[...events].reverse().map((e, i) =>
         e.type === "Half" ? (
           <li key={i} className="tl-half">
             <span>

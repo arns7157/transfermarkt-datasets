@@ -10,6 +10,17 @@ rbfa_alle_reeksen_2026-12-07.zip): een latere zip vervangt alle rijen van
 de reeksen die erin zitten, andere reeksen blijven staan. Zo komen lagere
 klassen er later gewoon bij met een nieuwe zip.
 
+Een update-zip (zonder reeksen.csv, bv. rbfa_nieuw_2026-12-14.zip) bevat enkel
+de recent gespeelde wedstrijden (wedstrijden, match_details, events,
+opstellingen) en de volledige klassementen: die wedstrijden worden per
+match_id vervangen of toegevoegd, de klassementen per reeks. Zips worden op
+de datum in hun naam gesorteerd, bij dezelfde datum eerst de volledige.
+De seizoenscijfers per speler worden uit de opstellingen berekend (dat geeft
+exact dezelfde cijfers als spelers.csv).
+
+Een trainerzip (met t1_wedstrijdbladen.csv, bv. rbfa_trainers_2026-12-16.zip)
+vult de staf per ploeg en de T1 per wedstrijd aan, zie rbfa_trainers.py.
+
 De databank wordt naast de echte opgebouwd en pas op het einde in één keer
 vervangen, zodat de API nooit een half gevulde versie ziet.
 
@@ -64,6 +75,13 @@ def _upsert(con, table: str, df, key: str, ids: list) -> None:
         "SELECT count(*) FROM information_schema.tables WHERE table_name = ?", [f"raw_{table}"]
     ).fetchone()[0]
     if exists:
+        # nieuwe kolommen (bv. logo's in een latere export) toevoegen
+        have = {r[0] for r in con.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = ?", [f"raw_{table}"]
+        ).fetchall()}
+        for col in df.columns:
+            if col not in have:
+                con.execute(f'ALTER TABLE raw_{table} ADD COLUMN "{col}" VARCHAR')
         con.execute(f"DELETE FROM raw_{table} WHERE {key} IN (SELECT unnest(?::VARCHAR[]))", [ids])
         con.execute(f"INSERT INTO raw_{table} BY NAME SELECT * FROM _new")
     else:
@@ -94,7 +112,17 @@ def load_zip(con, zpath: Path) -> str:
     """Laadt 1 zip en vervangt de reeksen (of clubs/ploegen) die erin zitten."""
     with tempfile.TemporaryDirectory() as tmp:
         found = _extract(zpath, tmp)
-        if "clubs" in found or "ploegen" in found:
+        if "reeksen" not in found and "t1_wedstrijdbladen" in found:
+            from rbfa_trainers import TRAINER_TABLES  # trainerexport (T1/T2/... per ploeg)
+
+            parts = []
+            for n, (table, key) in TRAINER_TABLES.items():
+                if n in found:
+                    df = _read(con, Path(tmp) / f"{n}.csv", zpath.name)
+                    _upsert(con, table, df, key, list(df[key]))
+                    parts.append(f"{len(df)} {n}")
+            return ", ".join(parts)
+        if "reeksen" not in found and ("clubs" in found or "ploegen" in found):
             parts = []
             for n, (table, key) in CLUB_TABLES.items():
                 if n in found:
@@ -102,10 +130,15 @@ def load_zip(con, zpath: Path) -> str:
                     _upsert(con, table, df, key, list(df[key]))
                     parts.append(f"{len(df)} {n}")
             return ", ".join(parts)
+        if "reeksen" not in found:
+            frames = {n: _read(con, Path(tmp) / f"{n}.csv", zpath.name) for n in UPDATE_TABLES if n in found}
+            return load_update(con, zpath, frames)
         missing = [n for n in TABLES if n not in found]
         if missing:
             raise SystemExit(f"{zpath.name}: ontbrekende bestanden {missing}")
         frames = {n: _read(con, Path(tmp) / f"{n}.csv", zpath.name) for n in TABLES}
+        # Een volledige reekszip kan ook ploegen.csv (met logo's) bevatten.
+        ploegen = _read(con, Path(tmp) / "ploegen.csv", zpath.name) if "ploegen" in found else None
 
     reeksen = frames["reeksen"]
     # De bestanden zonder reeks_id koppelen via de reeksnaam.
@@ -121,7 +154,50 @@ def load_zip(con, zpath: Path) -> str:
     ids = list(reeksen["reeks_id"])
     for n, table in TABLES.items():
         _upsert(con, table, frames[n], "reeks_id", ids)
+    if ploegen is not None:
+        if "reeks_id" not in ploegen.columns:
+            ploegen["reeks_id"] = ploegen["reeks"].map(name_to_id)
+        _upsert(con, "rbfa_ploegen", ploegen, "team_id", list(ploegen["team_id"]))
+        return f"{len(ids)} reeks(en), {len(ploegen)} ploegen"
     return f"{len(ids)} reeks(en)"
+
+
+UPDATE_TABLES = ("wedstrijden", "match_details", "events", "opstellingen", "klassementen")
+
+
+def load_update(con, zpath: Path, frames: dict) -> str:
+    """Update-zip: recente wedstrijden per match_id, klassementen per reeks."""
+    if "wedstrijden" not in frames:
+        raise SystemExit(f"{zpath.name}: geen reeksen.csv en geen wedstrijden.csv")
+    if not con.execute("SELECT count(*) FROM information_schema.tables WHERE table_name = 'raw_rbfa_reeksen'").fetchone()[0]:
+        raise SystemExit(f"{zpath.name}: update-zip zonder eerdere volledige export")
+    name_to_id = dict(con.execute("SELECT reeks, reeks_id FROM raw_rbfa_reeksen").fetchall())
+    match_to_id = dict(zip(frames["wedstrijden"]["match_id"], frames["wedstrijden"]["reeks_id"]))
+    for n, df in frames.items():
+        if "reeks_id" not in df.columns:
+            df["reeks_id"] = df["match_id"].map(match_to_id) if "match_id" in df.columns else None
+            df["reeks_id"] = df["reeks_id"].fillna(df["reeks"].map(name_to_id))
+        unknown = df[df["reeks_id"].isna()]["reeks"].unique()
+        if len(unknown):
+            raise SystemExit(f"{zpath.name}/{n}.csv: onbekende reeks {list(unknown)}")
+    match_ids = list(frames["wedstrijden"]["match_id"].astype(str))
+    for n in ("wedstrijden", "match_details", "events", "opstellingen"):
+        if n in frames:
+            _upsert(con, TABLES[n], frames[n], "match_id", match_ids)
+    parts = [f"{len(match_ids)} wedstrijden"]
+    if "klassementen" in frames:
+        reeks_ids = list(frames["klassementen"]["reeks_id"].unique())
+        _upsert(con, TABLES["klassementen"], frames["klassementen"], "reeks_id", reeks_ids)
+        parts.append(f"klassementen van {len(reeks_ids)} reeksen")
+    return "update: " + ", ".join(parts)
+
+
+def _zip_order(p: Path):
+    """Op de datum in de naam; bij dezelfde datum eerst de volledige export."""
+    import re
+
+    m = re.search(r"\d{4}-\d{2}-\d{2}", p.name)
+    return (m.group(0) if m else "", "nieuw" in p.name.lower(), p.name)
 
 
 # Volgorde van de niveaus (1 = hoogste amateurklasse).
@@ -283,36 +359,31 @@ def build_tables(con) -> None:
                {_int('geel')} AS geel, {_int('rood')} AS rood
         FROM raw_rbfa_opstellingen
     """)
-    con.execute(f"""
-        CREATE TABLE rbfa_spelers AS
-        SELECT reeks_id, TRY_CAST(team_id AS BIGINT) AS team_id,
-               {_name('voornaam', 'achternaam')} AS speler,
-               {_player_key('team_id', 'achternaam', 'voornaam')} AS speler_key,
-               {_int('op_wedstrijdblad')} AS op_wedstrijdblad, {_int('gespeeld')} AS gespeeld,
-               {_int('basis')} AS basis, {_int('ingevallen')} AS ingevallen, {_int('minuten')} AS minuten,
-               {_int('doelpunten')} AS doelpunten, {_int('waarvan_penalty')} AS penalties,
-               {_int('eigen_goals')} AS eigen_goals, {_int('geel')} AS geel, {_int('rood')} AS rood,
-               {_int('keeper')} AS keeper, {_int('kapitein')} AS kapitein
-        FROM raw_rbfa_spelers
-    """)
     # De export rekent invalminuten als 90 - invalminuut (zonder blessuretijd): wie in de 90e minuut
-    # of later invalt krijgt 0 minuten en telt dan niet als gespeeld, al staat hij wel bij 'ingevallen'.
-    # Zo'n invaller krijgt 1 minuut, en gespeeld = basis + ingevallen.
-    con.execute("""
-        CREATE TEMP TABLE _late_subs AS
-        SELECT speler_key, count(*) AS n FROM rbfa_opstellingen
-        WHERE NOT basis AND in_minuut IS NOT NULL AND coalesce(minuten, 0) = 0 GROUP BY speler_key
-    """)
+    # of later invalt krijgt 0 minuten en telt dan niet als gespeeld. Zo'n invaller krijgt 1 minuut.
     con.execute("""
         UPDATE rbfa_opstellingen SET minuten = 1
         WHERE NOT basis AND in_minuut IS NOT NULL AND coalesce(minuten, 0) = 0
     """)
+    # Seizoenscijfers per speler uit de opstellingen (gelijk aan spelers.csv, en blijft
+    # kloppen met update-zips die enkel nieuwe wedstrijden bevatten).
     con.execute("""
-        UPDATE rbfa_spelers SET minuten = coalesce(rbfa_spelers.minuten, 0) + l.n
-        FROM _late_subs l WHERE l.speler_key = rbfa_spelers.speler_key
+        CREATE TABLE rbfa_spelers AS
+        SELECT reeks_id, team_id, any_value(speler) AS speler, speler_key,
+               count(*)::INTEGER AS op_wedstrijdblad,
+               (count(*) FILTER (WHERE basis) + count(*) FILTER (WHERE NOT basis AND in_minuut IS NOT NULL))::INTEGER AS gespeeld,
+               count(*) FILTER (WHERE basis)::INTEGER AS basis,
+               count(*) FILTER (WHERE NOT basis AND in_minuut IS NOT NULL)::INTEGER AS ingevallen,
+               sum(coalesce(minuten, 0))::INTEGER AS minuten,
+               sum(coalesce(goals, 0) + coalesce(penalties, 0))::INTEGER AS doelpunten,
+               sum(coalesce(penalties, 0))::INTEGER AS penalties,
+               sum(coalesce(eigen_goals, 0))::INTEGER AS eigen_goals,
+               sum(coalesce(geel, 0))::INTEGER AS geel, sum(coalesce(rood, 0))::INTEGER AS rood,
+               count(*) FILTER (WHERE keeper)::INTEGER AS keeper,
+               count(*) FILTER (WHERE kapitein)::INTEGER AS kapitein
+        FROM rbfa_opstellingen
+        GROUP BY reeks_id, team_id, speler_key
     """)
-    con.execute("UPDATE rbfa_spelers SET gespeeld = coalesce(basis, 0) + coalesce(ingevallen, 0)")
-    con.execute("DROP TABLE _late_subs")
     clubcols = "club_id, club, stamnummer, reeks_eerste_ploeg, niveau, regio, niveaus_club, disciplines, jeugdlabel, jeugdlabel_sterren, straat, postcode, gemeente, terrein, terrein_adres, terrein_postcode, terrein_gemeente, website, taal, kleuren_thuis, kleuren_uit, aantal_ploegen, jeugdploegen, vrouwenploegen, g_voetbal_ploegen, logo_url"
     if has_clubs:
         cols = [c.strip() for c in clubcols.split(",")]
@@ -338,7 +409,7 @@ def main(argv: list[str]) -> None:
         p = Path(a).resolve()
         if p not in zips:
             zips.append(p)
-    zips.sort(key=lambda p: p.name)
+    zips.sort(key=_zip_order)
     if not zips:
         raise SystemExit(f"Geen zips gevonden in {ZIP_DIR}")
 
@@ -349,9 +420,12 @@ def main(argv: list[str]) -> None:
         for z in zips:
             print(f"{z.name}: {load_zip(con, z)}")
         build_tables(con)
+        from rbfa_trainers import build as build_trainers  # T1 per wedstrijd
+
+        build_trainers(con)
         from rbfa_tm_link import link  # geboortedata e.d. uit Transfermarkt (data/raw/tm_be_amateur)
         link(con)
-        for t in ("rbfa_reeksen", "rbfa_teams", "rbfa_wedstrijden", "rbfa_opstellingen", "rbfa_spelers"):
+        for t in ("rbfa_reeksen", "rbfa_teams", "rbfa_wedstrijden", "rbfa_opstellingen", "rbfa_spelers", "rbfa_staf", "rbfa_t1_wedstrijden"):
             print(f"  {t}: {con.execute(f'SELECT count(*) FROM {t}').fetchone()[0]}")
     finally:
         con.close()

@@ -11,6 +11,7 @@ on:
         default: core
         options:
           - core
+          - mw_update_dec
           - big5
           - eastern_europe
           - world_americas

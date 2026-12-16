@@ -1522,10 +1522,12 @@ def get_match_detail(league_key: str, match_id: int):
         starters = [_player(p, True) for p in team.get("starters") or []]
         subs = [_player(p, False) for p in team.get("subs") or []]
         coach = (team.get("coach") or {}).get("name")
+        coach_id = (team.get("coach") or {}).get("id")
         return {
             "name": team.get("name", "-"),
             "formation": team.get("formation", "?"),
             "coach": coach,
+            "coach_id": int(coach_id) if coach_id else None,
             "starters": starters,
             "subs": subs,
         }

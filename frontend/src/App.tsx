@@ -4,6 +4,7 @@ import Layout from "./Layout";
 import { AmateurHome, AmateurMatchPage, AmateurPlayerPage, AmateurReeksPage, AmateurPlayersPage, AmateurTeamPage, AmateurTeamsPage } from "./pages/AmateurPages";
 import ClubDetailPage from "./pages/ClubDetailPage";
 import ClubsPage from "./pages/ClubsPage";
+import CoachesPage, { CoachDetailPage } from "./pages/CoachesPage";
 import ComparePage from "./pages/ComparePage";
 import CompetitionDetailPage from "./pages/CompetitionDetailPage";
 import CompetitionsPage from "./pages/CompetitionsPage";
@@ -43,6 +44,8 @@ export default function App() {
         <Route path="/vergelijken" element={<ComparePage />} />
         <Route path="/signalen" element={<SignalsPage />} />
         <Route path="/clubs" element={<ClubsPage />} />
+        <Route path="/trainers" element={<CoachesPage />} />
+        <Route path="/trainers/:coachId" element={<Fresh><CoachDetailPage /></Fresh>} />
         <Route path="/clubs/:clubId" element={<Fresh><ClubDetailPage /></Fresh>} />
         <Route path="/competities" element={<CompetitionsPage />} />
         <Route path="/competities/:competitionId" element={<Fresh><CompetitionDetailPage /></Fresh>} />

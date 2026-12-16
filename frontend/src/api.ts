@@ -914,6 +914,7 @@ export interface FotmobLineupTeam {
   name: string;
   formation: string;
   coach?: string | null;
+  coach_id?: number | null;
   starters: FotmobLineupPlayer[];
   subs: FotmobLineupPlayer[];
 }
@@ -1351,7 +1352,8 @@ export interface RbfaEvent {
   team_id: number;
   type: "goal" | "penalty" | "owngoal" | "yellow" | "yellowred" | "red" | "in" | "out";
   speler: string;
-  speler_key: string;
+  /** null = geen spelerspagina (bv. kaart voor een trainer) */
+  speler_key: string | null;
 }
 
 export interface RbfaLineupPlayer {
@@ -1386,6 +1388,56 @@ export interface RbfaMatchDetail {
   };
   events: RbfaEvent[];
   opstellingen: RbfaLineupPlayer[];
+  /** enkel bij een geplande wedstrijd: wie is (verwacht) geschorst */
+  geschorst: RbfaSuspension[];
+  /** enkel bij een geplande wedstrijd */
+  voorbeschouwing?: RbfaPreview | null;
+}
+
+export interface RbfaRecord {
+  gespeeld: number;
+  gewonnen: number;
+  gelijk: number;
+  verloren: number;
+  voor: number;
+  tegen: number;
+  punten: number;
+}
+
+export interface RbfaPreviewTeam {
+  team_id: number;
+  thuis: boolean;
+  stand: (Omit<RbfaRecord, "punten"> & { positie: number; punten: number; saldo: number; ploegen: number }) | null;
+  vorm: {
+    match_id: number;
+    aftrap: string | null;
+    thuis: boolean;
+    tegen_id: number | null;
+    tegen: string;
+    tegen_logo: string | null;
+    voor: number;
+    tegen_goals: number;
+    uitslag: "W" | "D" | "L";
+  }[];
+  thuis_uit: RbfaRecord;
+  laatste5: RbfaRecord;
+  topschutters: { speler_key: string; speler: string; doelpunten: number; gespeeld: number }[];
+  geel: number;
+  rood: number;
+}
+
+export interface RbfaPreview {
+  ploegen: RbfaPreviewTeam[];
+  onderling: RbfaMatch[];
+  op_de_rand: RbfaCardRisk[];
+  scheidsrechter: {
+    naam: string;
+    wedstrijden: number;
+    geel_per_match: number;
+    rood_per_match: number;
+    thuiszeges_pct: number;
+    goals_per_match: number;
+  } | null;
 }
 
 export function getRbfaReeksen(): Promise<{ reeksen: RbfaReeks[]; geladen_op: string | null; laatste_wedstrijd: string | null }> {
@@ -1396,12 +1448,51 @@ export function getRbfaLatest(): Promise<{ reeksen: (RbfaReeks & { matches: Rbfa
   return getJson("/api/rbfa/laatste-uitslagen");
 }
 
+/** Verwachte schorsing voor de volgende wedstrijd van de ploeg (backend/app/rbfa_schorsingen.py). */
+export interface RbfaSuspension {
+  reeks_id: string;
+  team_id: number;
+  ploeg: string;
+  logo_url: string | null;
+  speler_key: string | null;
+  speler: string;
+  reden: "geel" | "tweede geel" | "rood";
+  gele_kaarten: number;
+  kaart_match_id: number;
+  kaart_aftrap: string | null;
+  volgende_match_id: number | null;
+  volgende_aftrap: string | null;
+  tegen_id: number | null;
+  tegen: string | null;
+  thuis: boolean | null;
+}
+
+export interface RbfaCardRisk {
+  reeks_id: string;
+  team_id: number;
+  ploeg: string;
+  logo_url: string | null;
+  speler_key: string | null;
+  speler: string;
+  gele_kaarten: number;
+  volgende_match_id: number | null;
+  volgende_aftrap: string | null;
+  tegen: string | null;
+}
+
+export interface RbfaSuspensions {
+  drempel: number;
+  geschorst: RbfaSuspension[];
+  op_de_rand: RbfaCardRisk[];
+}
+
 export function getRbfaReeks(id: string): Promise<{
   reeks: RbfaReeks;
   ploegen: RbfaTeamCard[];
   klassement: RbfaStanding[];
   wedstrijden: RbfaMatch[];
   spelers: RbfaPlayerSeason[];
+  schorsingen: RbfaSuspensions;
 }> {
   return getJson(`/api/rbfa/reeksen/${encodeURIComponent(id)}`);
 }
@@ -1412,6 +1503,7 @@ export function getRbfaTeam(id: number | string): Promise<{
   andere_ploegen: { team_id: number; naam: string; logo_url: string | null; reeks_id: string; reeks: string; niveau: string }[];
   wedstrijden: RbfaMatch[];
   spelers: RbfaPlayerSeason[];
+  schorsingen: RbfaSuspensions;
 }> {
   return getJson(`/api/rbfa/ploegen/${id}`);
 }
@@ -1552,4 +1644,102 @@ export function searchRbfaPlayers(
   const params = new URLSearchParams({ sort, limit: String(limit), offset: String(offset) });
   for (const [k, v] of Object.entries(filters)) if (v !== undefined && v !== "" && v !== 0) params.set(k, String(v));
   return getJson(`/api/rbfa/spelerslijst?${params.toString()}`);
+}
+
+// --- Trainers (T1) uit de FotMob-opstellingen ---------------------------------
+
+export interface CoachTotals {
+  matches: number;
+  won: number;
+  drawn: number;
+  lost: number;
+  ppg: number | null;
+  win_pct: number | null;
+  goals_for: number;
+  goals_against: number;
+  gf_pm: number | null;
+  ga_pm: number | null;
+  clean_sheets: number;
+  yellow: number;
+  red: number;
+  first_date: string | null;
+  last_date: string | null;
+}
+
+export interface CoachSummary extends CoachTotals {
+  coach_id: number;
+  coach_name: string;
+  age: number | null;
+  country: string | null;
+  country_code: string | null;
+  team_id: number | null;
+  team_name: string | null;
+  team_logo: string | null;
+  league_key: string | null;
+  league: string | null;
+  teams: number;
+  photo_url: string;
+}
+
+export interface CoachTeamRef {
+  id: number | null;
+  name: string | null;
+  logo: string | null;
+}
+
+export interface CoachStint extends CoachTotals {
+  team_id: number;
+  team_name: string;
+  team_logo: string | null;
+  league_key: string;
+  league: string;
+  season: string;
+}
+
+export interface CoachMatch {
+  league_key: string;
+  league: string;
+  season: string;
+  match_id: number;
+  date: string | null;
+  round: string | null;
+  is_home: boolean;
+  team: CoachTeamRef;
+  opponent: CoachTeamRef;
+  goals_for: number;
+  goals_against: number;
+  result: FormResult;
+  points: number;
+  yellow: number;
+  red: number;
+}
+
+export interface CoachDetail {
+  coach: {
+    coach_id: number;
+    name: string;
+    first_name: string | null;
+    last_name: string | null;
+    age: number | null;
+    country: string | null;
+    country_code: string | null;
+    photo_url: string;
+    current_team: CoachTeamRef;
+    current_league: string;
+  };
+  totals: CoachTotals;
+  home: CoachTotals | null;
+  away: CoachTotals | null;
+  stints: CoachStint[];
+  seasons: { season: string; matches: number; points: number; ppg: number | null }[];
+  form: FormResult[];
+  matches: CoachMatch[];
+}
+
+export function listCoaches(minMatches = 5): Promise<{ total: number; coaches: CoachSummary[] }> {
+  return getJson(`/api/coaches?min_matches=${minMatches}&sort=matches`);
+}
+
+export function getCoach(coachId: number | string): Promise<CoachDetail> {
+  return getJson(`/api/coaches/${coachId}`);
 }

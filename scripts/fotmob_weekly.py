@@ -15,6 +15,8 @@ Wekelijkse FotMob-update van MyScout in 1 commando:
                  Daarna gaan nieuwe/gewijzigde JSON-bestanden (wedstrijddetails,
                  spelerspagina's, competities) gecomprimeerd in de raw_*-tabellen
                  (fotmob_raw_to_duckdb.py): de site heeft data/Fotmob niet nodig.
+                 Daaruit worden de trainers per wedstrijd bijgewerkt
+                 (fotmob_coaches.py -> coach_matches).
   4. omwisselen - reservekopie van de live database, daarna de kopie in de plaats
                  zetten (niet als de live database intussen gewijzigd is).
 
@@ -23,7 +25,7 @@ Wekelijkse FotMob-update van MyScout in 1 commando:
     python scripts/fotmob_weekly.py --only NIR_Premiership,Premier_League
     python scripts/fotmob_weekly.py --full          # ook de trage spelersinfo-stappen
     python scripts/fotmob_weekly.py --no-swap       # kopie klaarzetten, niet omwisselen
-    python scripts/fotmob_weekly.py --raw-only      # enkel de JSON-bestanden in de database zetten
+    python scripts/fotmob_weekly.py --raw-only      # enkel de JSON-bestanden (en trainers) in de database zetten
 
 De backend hoeft niet te stoppen: hij leest de database telkens opnieuw. Lukt
 het omwisselen niet (bestand in gebruik), dan blijft de kopie staan en kan je
@@ -126,6 +128,9 @@ def sync_raw(con) -> None:
 
     counts = fotmob_raw_to_duckdb.sync(con, FOTMOB_DIR, log=log)
     log("   ingelezen: " + ", ".join(f"{t} {n:,}" for t, n in counts.items()))
+    import fotmob_coaches
+
+    fotmob_coaches.sync(con, log=log)  # trainers per wedstrijd (uit raw_match)
 
 
 def copy_live() -> None:

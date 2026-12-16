@@ -1,8 +1,9 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import type { FotmobLineupPlayer, FotmobLineupTeam } from "../api";
 import { LOCALE } from "../i18n";
 import { BallIcon } from "./MomentumChart";
+import { AssistIcon } from "./MatchIcons";
 
 /* De opstelling op een veld: thuisploeg links (valt naar rechts aan), uitploeg
    rechts. FotMob geeft per basisspeler een plaats in de formatie (x = eigen
@@ -151,13 +152,29 @@ export function PlayerPhoto({ p, color, size = 36 }: { p: FotmobLineupPlayer; co
   );
 }
 
+/** Trainer boven de opstelling, met link naar zijn trainerspagina. */
+function CoachName({ name, id }: { name: string; id?: number | null }) {
+  return (
+    <span className="muted lp-coach">
+      <span>Trainer</span>{" "}
+      {id ? (
+        <Link to={`/trainers/${id}`} className="entity-link">
+          {name}
+        </Link>
+      ) : (
+        name
+      )}
+    </span>
+  );
+}
+
 /** Kleine pictogrammen bij een speler: doelpunten, assists, kaarten, wissel. */
 export function EventIcons({ p, showSub = true }: { p: FotmobLineupPlayer; showSub?: boolean }) {
   const items: ReactNode[] = [];
   for (let i = 0; i < (p.goals ?? 0); i++) items.push(<span key={`g${i}`} className="lp-ev goal" title="Doelpunt"><BallIcon size={12} /></span>);
   for (let i = 0; i < (p.own_goals ?? 0); i++)
-    items.push(<span key={`o${i}`} className="lp-ev goal own" title="Eigen doelpunt"><BallIcon size={12} /></span>);
-  for (let i = 0; i < (p.assists ?? 0); i++) items.push(<span key={`a${i}`} className="lp-ev assist" title="Assist">A</span>);
+    items.push(<span key={`o${i}`} className="lp-ev goal own" title="Eigen doelpunt"><BallIcon size={12} own /></span>);
+  for (let i = 0; i < (p.assists ?? 0); i++) items.push(<span key={`a${i}`} className="lp-ev assist" title="Assist"><AssistIcon size={12} /></span>);
   if (p.yellow) items.push(<span key="y" className="lp-ev lp-yc" title="Gele kaart" />);
   if (p.red) items.push(<span key="r" className="lp-ev lp-rc" title="Rode kaart" />);
   if (showSub && p.sub_out != null)
@@ -206,8 +223,8 @@ function HoverCard({ pl }: { pl: Placed }) {
         <div className="lp-card-events">
           {p.potm && <span className="lp-potm">★ <span>Speler van de wedstrijd</span></span>}
           {(p.goals ?? 0) > 0 && <span><BallIcon size={14} /> <span>{p.goals === 1 ? "1 doelpunt" : `${p.goals} doelpunten`}</span></span>}
-          {(p.assists ?? 0) > 0 && <span>🅰 <span>{p.assists === 1 ? "1 assist" : `${p.assists} assists`}</span></span>}
-          {(p.own_goals ?? 0) > 0 && <span>Eigen doelpunt</span>}
+          {(p.assists ?? 0) > 0 && <span><AssistIcon size={14} /> <span>{p.assists === 1 ? "1 assist" : `${p.assists} assists`}</span></span>}
+          {(p.own_goals ?? 0) > 0 && <span><BallIcon size={14} own /> <span>Eigen doelpunt</span></span>}
           {(p.yellow ?? 0) > 0 && <span><i className="lp-ev lp-yc" /> Gele kaart</span>}
           {(p.red ?? 0) > 0 && <span><i className="lp-ev lp-rc" /> Rode kaart</span>}
           {p.sub_out != null && <span>▼ <span>{`Gewisseld in minuut ${p.sub_out}`}</span></span>}
@@ -254,13 +271,13 @@ export default function LineupPitch({
           <span className="lp-team">
             <i style={{ background: homeColor }} /> {home.name} <span className="lp-formation">{home.formation}</span>
           </span>
-          {home.coach && <span className="muted lp-coach">{`Trainer: ${home.coach}`}</span>}
+          {home.coach && <CoachName name={home.coach} id={home.coach_id} />}
         </div>
         <div className="right">
           <span className="lp-team">
             <span className="lp-formation">{away.formation}</span> {away.name} <i style={{ background: awayColor }} />
           </span>
-          {away.coach && <span className="muted lp-coach">{`Trainer: ${away.coach}`}</span>}
+          {away.coach && <CoachName name={away.coach} id={away.coach_id} />}
         </div>
       </div>
       <div className={hover ? "lp-pitch has-hover" : "lp-pitch"} onMouseLeave={() => setHover(null)}>
