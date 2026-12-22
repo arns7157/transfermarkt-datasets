@@ -3,7 +3,7 @@ import re
 from fastapi import APIRouter, HTTPException
 
 from app.club_stats import club_fotmob_data, club_sport, competition_league
-from app.db import allowed_competitions_sql, get_allowed_competition_ids, get_connection, to_records
+from app.db import CONTINENT_SQL, allowed_competitions_sql, get_allowed_competition_ids, get_connection, to_records
 from app.links import link_index
 from app.routers.fotmob import _competition_images, _label
 
@@ -53,6 +53,7 @@ def list_competitions():
         rows = con.execute(
             f"""
             SELECT c.competition_id, c.name, c.country, c.tier, c.flag_url, c.logo_url,
+                   any_value({CONTINENT_SQL}) AS continent,
                    count(cl.club_id) AS club_count,
                    sum({_CLUB_VALUE}) AS total_value,
                    avg({_CLUB_VALUE}) AS avg_club_value,

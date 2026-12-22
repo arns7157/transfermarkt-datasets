@@ -44,6 +44,41 @@ def _df(con, sql: str, params: list | dict | None = None):
     return con.execute(sql, params or []).df()
 
 
+def _has(con, table: str) -> bool:
+    return bool(con.execute(
+        "SELECT count(*) FROM information_schema.tables WHERE table_name = ?", [table]
+    ).fetchall()[0][0])
+
+
+def _t1s(con, match_id: int, gepland: bool, team_ids: list[int]) -> list[dict]:
+    """T1 per ploeg voor een wedstrijd (gespeeld: van het wedstrijdblad, gepland: de huidige T1),
+    met zijn punten per wedstrijd bij die ploeg."""
+    if not _has(con, "rbfa_t1_wedstrijden") or not team_ids:
+        return []
+    src = (
+        "SELECT team_id, t1_huidig AS naam, t1_huidig_key AS trainer_key FROM rbfa_trainer_ploegen "
+        "WHERE team_id IN (SELECT unnest($teams::BIGINT[])) AND t1_huidig IS NOT NULL"
+        if gepland else
+        "SELECT team_id, t1 AS naam, trainer_key FROM rbfa_t1_wedstrijden WHERE match_id = $m"
+    )
+    df = _df(con, f"""
+        WITH t AS ({src}),
+        r AS (
+            SELECT t.team_id, w.match_id,
+                   CASE WHEN t.team_id = w.thuis_team_id THEN w.goals_thuis ELSE w.goals_uit END AS voor,
+                   CASE WHEN t.team_id = w.thuis_team_id THEN w.goals_uit ELSE w.goals_thuis END AS tegen
+            FROM t JOIN rbfa_t1_wedstrijden x ON x.team_id = t.team_id AND x.trainer_key = t.trainer_key
+            JOIN rbfa_wedstrijden w ON w.match_id = x.match_id
+            WHERE w.status = 'gespeeld' AND w.goals_thuis IS NOT NULL
+        )
+        SELECT t.team_id, t.naam, t.trainer_key, count(r.match_id)::INTEGER AS wedstrijden,
+               round((3 * count(*) FILTER (WHERE r.voor > r.tegen) + count(*) FILTER (WHERE r.voor = r.tegen))
+                     / nullif(count(r.match_id), 0), 2) AS ppw
+        FROM t LEFT JOIN r USING (team_id) GROUP BY ALL
+    """, {"teams": team_ids} if gepland else {"m": match_id})
+    return to_records(df)
+
+
 def _schorsingen(con, **scope) -> dict:
     r = schorsingen(con, **scope)
     return {
@@ -216,6 +251,7 @@ def ploeg(team_id: int):
             "wedstrijden": to_records(_iso(wedstrijden, "aftrap")),
             "spelers": to_records(spelers),
             "schorsingen": _schorsingen(con, team_ids=[team_id]),
+            **_staf(con, team_id),
         }
     finally:
         con.close()
@@ -234,12 +270,18 @@ def wedstrijd(match_id: int):
         """, [match_id])
         if m.empty:
             raise HTTPException(status_code=404, detail="Wedstrijd niet gevonden")
-        events = _df(con, """
+        staff_key = (
+            "CASE WHEN speler_key NOT IN (SELECT speler_key FROM rbfa_spelers) THEN (SELECT any_value(s.trainer_key) "
+            "FROM rbfa_staf s WHERE s.team_id = e.team_id AND lower(s.naam) = lower(trim(e.speler))) END"
+            if _has(con, "rbfa_staf") else "NULL::VARCHAR"
+        )
+        events = _df(con, f"""
             SELECT minuut, team_id, type, speler,
                    -- enkel een link als de persoon een spelerspagina heeft (kaarten
                    -- voor trainers/afgevaardigden staan niet op het wedstrijdblad)
-                   CASE WHEN speler_key IN (SELECT speler_key FROM rbfa_spelers) THEN speler_key END AS speler_key
-            FROM rbfa_events WHERE match_id = ?
+                   CASE WHEN speler_key IN (SELECT speler_key FROM rbfa_spelers) THEN speler_key END AS speler_key,
+                   {staff_key} AS trainer_key
+            FROM rbfa_events e WHERE match_id = ?
             ORDER BY minuut, CASE type WHEN 'out' THEN 0 WHEN 'in' THEN 1 ELSE 2 END
         """, [match_id])
         opst = _df(con, """
@@ -256,8 +298,10 @@ def wedstrijd(match_id: int):
             geschorst = [g for g in sch["geschorst"] if g["volgende_match_id"] == match_id]
             rand = [r for r in sch["op_de_rand"] if r["volgende_match_id"] == match_id]
             voorbeschouwing = _voorbeschouwing(con, m.iloc[0], rand)
+        teams = [int(x) for x in (m.iloc[0]["thuis_team_id"], m.iloc[0]["uit_team_id"]) if x == x]
         return {
             "wedstrijd": to_records(_iso(m, "aftrap"))[0],
+            "trainers": _t1s(con, match_id, m.iloc[0]["status"] == "gepland", teams),
             "events": to_records(events),
             "opstellingen": to_records(opst),
             "geschorst": geschorst,
@@ -363,6 +407,35 @@ def _voorbeschouwing(con, w, op_de_rand: list[dict]) -> dict:
     }
 
 
+def _staf(con, team_id: int) -> dict:
+    """Staf van een ploeg en de T1's dit seizoen (met punten per wedstrijd)."""
+    if not _has(con, "rbfa_staf"):
+        return {"staf": [], "t1_historiek": []}
+    staf = _df(con, """
+        SELECT naam, trainer_key, hoofdfunctie, alle_functies,
+               trainer_key IN (SELECT trainer_key FROM rbfa_t1_wedstrijden) AS heeft_pagina
+        FROM rbfa_staf WHERE team_id = ?
+        ORDER BY CASE hoofdfunctie WHEN 'T1' THEN 1 WHEN 'T2' THEN 2 WHEN 'T3' THEN 3 ELSE 9 END, hoofdfunctie, naam
+    """, [team_id])
+    hist = _df(con, """
+        WITH r AS (
+            SELECT x.t1, x.trainer_key, w.aftrap,
+                   CASE WHEN x.team_id = w.thuis_team_id THEN w.goals_thuis ELSE w.goals_uit END AS voor,
+                   CASE WHEN x.team_id = w.thuis_team_id THEN w.goals_uit ELSE w.goals_thuis END AS tegen
+            FROM rbfa_t1_wedstrijden x JOIN rbfa_wedstrijden w USING (match_id)
+            WHERE x.team_id = ? AND w.status = 'gespeeld' AND w.goals_thuis IS NOT NULL
+        )
+        SELECT mode(t1) AS naam, trainer_key, count(*)::INTEGER AS wedstrijden,
+               count(*) FILTER (WHERE voor > tegen)::INTEGER AS gewonnen,
+               count(*) FILTER (WHERE voor = tegen)::INTEGER AS gelijk,
+               count(*) FILTER (WHERE voor < tegen)::INTEGER AS verloren,
+               round((3 * count(*) FILTER (WHERE voor > tegen) + count(*) FILTER (WHERE voor = tegen)) / count(*), 2) AS ppw,
+               CAST(min(aftrap) AS VARCHAR) AS eerste, CAST(max(aftrap) AS VARCHAR) AS laatste
+        FROM r GROUP BY trainer_key ORDER BY laatste DESC
+    """, [team_id])
+    return {"staf": to_records(staf), "t1_historiek": to_records(hist)}
+
+
 def _current_season(con) -> int:
     """Startjaar van het RBFA-seizoen (Transfermarkt-telling: 2026 = 2026/27)."""
     d = con.execute("SELECT min(aftrap) FROM rbfa_wedstrijden").fetchone()[0]
@@ -435,7 +508,16 @@ def speler(speler_key: str):
         tm_afwijkend = None
         if historiek:
             historiek, tm_afwijkend = _merge_current_season(con, s.iloc[0], log, historiek)
+        # gespeelde wedstrijden van zijn ploeg waarin hij niet op het wedstrijdblad stond (voor het seizoensverloop)
+        zonder = _df(con, """
+            SELECT w.match_id, w.aftrap, w.thuis_team_id, w.thuisploeg, w.uit_team_id, w.uitploeg, w.goals_thuis, w.goals_uit
+            FROM rbfa_wedstrijden w
+            WHERE ? IN (w.thuis_team_id, w.uit_team_id) AND w.status = 'gespeeld' AND w.goals_thuis IS NOT NULL
+              AND w.match_id NOT IN (SELECT match_id FROM rbfa_opstellingen WHERE speler_key = ?)
+            ORDER BY w.aftrap
+        """, [int(s.iloc[0]["team_id"]), speler_key])
         return {"speler": to_records(s)[0], "wedstrijden": to_records(_iso(log, "aftrap")),
+                "niet_in_selectie": to_records(_iso(zonder, "aftrap")),
                 "historiek": historiek, "tm_afwijkend": tm_afwijkend}
     finally:
         con.close()

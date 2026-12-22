@@ -50,14 +50,14 @@ To query the prepared CSV files directly (no build required):
 ```sh
 python scripts/fotmob_weekly.py               # fetch + load + fill + swap into data/fotmob.duckdb
 python scripts/fotmob_weekly.py --skip-fetch  # only load what data/Fotmob/_bijgewerkt.txt lists
-python scripts/fotmob_weekly.py --full        # also slow player-info steps (~40 min extra)
+python scripts/fotmob_weekly.py --tm          # load new Transfermarkt CSVs (data/csv) after a TM scrape
 python scripts/fotmob_weekly.py --swap-only   # swap a prepared copy if the swap failed earlier
 python scripts/fotmob_weekly.py --raw-only    # only sync the raw JSON tables (raw_match/raw_player/raw_league)
 ```
 
 Fetching uses public FotMob pages (`fotmob_update_pages.py`); the FotMob API returns 401 and must not be bypassed. Loading happens on a copy in `%TEMP%/myscout-fotmob/`, the previous live db is kept there as `fotmob-vorige.duckdb`.
 
-The site only needs `data/fotmob.duckdb`: match details, player pages and competition details are stored zlib-compressed in the `raw_match`, `raw_player` and `raw_league` tables (`scripts/fotmob_raw_to_duckdb.py`, synced incrementally by the weekly script). The backend reads them via `backend/app/fotmob_raw.py` (falls back to the files in `data/Fotmob/`). The JSON files are still the source for the update scripts. Coaches per match (`coach_matches`, for the /trainers pages) are extracted from `raw_match` by `scripts/fotmob_coaches.py`, also incremental in the weekly script.
+The site only needs `data/fotmob.duckdb`: match details, player pages and competition details are stored zlib-compressed in the `raw_match`, `raw_player` and `raw_league` tables (`scripts/fotmob_raw_to_duckdb.py`, synced incrementally by the weekly script). The backend reads them via `backend/app/fotmob_raw.py` (falls back to the files in `data/Fotmob/`). The JSON files are still the source for the update scripts. Coaches per match (`coach_matches`, for the /trainers pages) are extracted from `raw_match` by `scripts/fotmob_coaches.py`, also incremental in the weekly script. FotMob player-page fields used to enrich `tm_players` (birth date, foot, height, contract, value, current club) are cached per page in `fotmob_player_pages` (`fotmob_fill.refresh_player_pages`, only pages whose `raw_player.mtime` changed), so the fill steps never read the 50k player JSON files.
 
 ## Raw data format
 

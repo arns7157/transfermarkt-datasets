@@ -67,6 +67,17 @@ interface PlayersMemory {
 
 const TEXT_SORTS = ["name", "nationality", "club", "position", "foot", "contract"];
 const DEFAULT_SORT: SortSpec[] = [{ field: "market_value", order: "desc" }];
+// Werelddelen van de competities (Transfermarkt-code; Amerika gesplitst in Zuid en Noord/Midden).
+const CONTINENTS: { value: string; label: string }[] = [
+  { value: "EUR", label: "Europa" },
+  { value: "SAM", label: "Zuid-Amerika" },
+  { value: "NAM", label: "Noord- en Midden-Amerika" },
+  { value: "AFR", label: "Afrika" },
+  { value: "ASI", label: "Azië" },
+  { value: "OCE", label: "Oceanië" },
+];
+const CONTINENT_NL = Object.fromEntries(CONTINENTS.map((c) => [c.value, c.label]));
+
 const queryKeyOf = (filters: PlayerFilters, sort: string) => JSON.stringify([filters, sort]);
 const EXPORT_MAX = 5000;
 
@@ -256,7 +267,7 @@ export default function PlayersPage() {
   const chips: { key: string; kind: string; label: string; remove: () => void }[] = [];
   if (filters.q) chips.push({ key: "q", kind: "Naam", label: `"${filters.q}"`, remove: () => set("q", undefined) });
   const listChips = (
-    key: "positions" | "competitionIds" | "nationalities" | "feet",
+    key: "positions" | "continents" | "competitionIds" | "nationalities" | "feet",
     kind: string,
     labelOf: (v: string) => string,
   ) =>
@@ -269,6 +280,7 @@ export default function PlayersPage() {
       }),
     );
   listChips("positions", "Positie", (v) => POSITION_NL[v] ?? v);
+  listChips("continents", "Werelddeel", (v) => CONTINENT_NL[v] ?? v);
   listChips("competitionIds", "Competitie", (v) => competitionByCode.get(v)?.name ?? v);
   listChips("nationalities", "Nationaliteit", (v) => v);
   listChips("feet", "Voet", (v) => FOOT_NL[v] ?? v);
@@ -322,11 +334,33 @@ export default function PlayersPage() {
           onChange={(v) => set("positions", v)}
         />
         <MultiSelect
+          compact
+          ariaLabel="Werelddelen"
+          allLabel="Werelddeel"
+          options={CONTINENTS}
+          selected={filters.continents ?? []}
+          onChange={(v) =>
+            setFilters((f) => {
+              const next = { ...f };
+              if (v.length) next.continents = v;
+              else delete next.continents;
+              // gekozen competities buiten de werelddelen vallen weg
+              const kept = (f.competitionIds ?? []).filter(
+                (id) => !v.length || v.includes(competitionByCode.get(id)?.continent ?? ""),
+              );
+              if (kept.length) next.competitionIds = kept;
+              else delete next.competitionIds;
+              return next;
+            })
+          }
+        />
+        <MultiSelect
             compact
             ariaLabel="Competities"
             allLabel="Competitie"
             options={competitions
               .filter((c) => !excludeBig5 || !BIG5.includes(c.competition_id))
+              .filter((c) => !filters.continents?.length || filters.continents.includes(c.continent ?? ""))
               .map((c) => ({
                 value: c.competition_id,
                 label: c.name,

@@ -53,6 +53,19 @@ def get_allowed_competition_ids() -> frozenset[str]:
     return frozenset(ids)
 
 
+# Werelddeel van een competitie (alias c = tm_competitions). Transfermarkt
+# heeft 1 code voor heel Amerika (AME): die splitsen we per land in
+# Noord-/Midden-Amerika (NAM) en Zuid-Amerika (SAM).
+SOUTH_AMERICA = ("Argentina", "Bolivia", "Brazil", "Chile", "Colombia", "Ecuador", "Paraguay", "Peru",
+                 "Uruguay", "Venezuela")
+CONTINENT_SQL = (
+    "CASE WHEN c.continent = 'AME' THEN CASE WHEN c.country IN ("
+    + ", ".join(f"'{x}'" for x in SOUTH_AMERICA)
+    + ") THEN 'SAM' ELSE 'NAM' END ELSE c.continent END"
+)
+CONTINENTS = ("EUR", "SAM", "NAM", "AFR", "ASI", "OCE")
+
+
 def allowed_competitions_sql(column: str, ids: frozenset[str]) -> tuple[str, list[str]]:
     """(SQL-fragment, params) voor 'column IN (...)' over de allowlist."""
     id_list = list(ids)

@@ -6692,3 +6692,708 @@ tbody.loading-rows {
     font-size: 0.85rem;
   }
 }
+
+/* Amateurtrainers */
+.match-t1 {
+  font-size: 0.85rem;
+  margin-top: 2px;
+}
+
+.match-t1.right {
+  text-align: right;
+}
+
+.trainer-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.trainer-split {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.trainer-split-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.trainer-split-main {
+  font-size: 1.35rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trainer-now {
+  margin-left: 6px;
+}
+
+.trainer-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trainer-matches {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.trainer-match-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border);
+  color: inherit;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.trainer-match-row:hover {
+  background: var(--surface-hover, rgba(0, 0, 0, 0.03));
+}
+
+.trainer-match-row > .muted:first-child {
+  width: 92px;
+  flex-shrink: 0;
+}
+
+.trainer-match-score {
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  width: 36px;
+}
+
+.trainer-match-opp {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.trainer-status {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.trainer-status.st-actief {
+  background: rgba(22, 163, 74, 0.14);
+  color: #15803d;
+}
+
+.trainer-status.st-andere_ploeg {
+  background: rgba(37, 99, 235, 0.12);
+  color: #1d4ed8;
+}
+
+.trainer-status.st-andere_functie {
+  background: rgba(234, 179, 8, 0.18);
+  color: #a16207;
+}
+
+.trainer-status.st-gestopt {
+  background: rgba(100, 116, 139, 0.15);
+  color: var(--text-muted);
+}
+
+.trainer-status-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+}
+
+.trainer-head-status .trainer-status-wrap {
+  flex-direction: row;
+  align-items: center;
+  gap: 10px;
+}
+
+.trainer-now-team {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.85rem;
+  color: inherit;
+}
+
+.trainer-head-status {
+  margin: 4px 0 2px;
+}
+
+/* compacte trainerslijst (zonder horizontaal scrollen) */
+.trainers-table {
+  width: 100%;
+}
+
+.trainers-table td {
+  white-space: nowrap;
+}
+
+.trainers-table td:first-child {
+  white-space: normal;
+  min-width: 150px;
+}
+
+.trainers-table .trainer-team-cell {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trainers-table .trainer-team-cell .amateur-team-link span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.trainers-table .trainer-multi {
+  display: block;
+  font-size: 0.72rem;
+}
+
+.trainer-status-cell {
+  text-align: center;
+}
+
+.trainer-status-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.trainer-status-logo small {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.trainer-status-logo.st-andere_functie small {
+  color: #a16207;
+}
+
+.trainer-status-logo.st-andere_ploeg small {
+  color: #1d4ed8;
+}
+
+.reeks-trainers-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+/* Seizoensverloop speler (speeltijd per wedstrijd) */
+.season-chart-card {
+  margin-bottom: 18px;
+}
+
+.psc {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: 6px;
+}
+
+.psc-axis {
+  position: relative;
+  margin-top: 46px;
+  height: 130px;
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.psc-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+}
+
+.psc-area {
+  position: relative;
+  min-width: 0;
+}
+
+.psc-icons-row,
+.psc-plot,
+.psc-x {
+  display: flex;
+}
+
+.psc-icons-row {
+  height: 46px;
+  align-items: flex-end;
+}
+
+.psc-icons {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  gap: 2px;
+  padding-bottom: 4px;
+}
+
+.psc-plot {
+  position: relative;
+  height: 130px;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.psc-grid {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1px dashed var(--border);
+  pointer-events: none;
+}
+
+.psc-col {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 100%;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0 1px;
+}
+
+.psc-col.hover {
+  background: var(--accent-dim);
+  border-radius: 4px 4px 0 0;
+}
+
+.psc-bar {
+  width: 100%;
+  max-width: 22px;
+  min-height: 3px;
+  background: var(--accent);
+  border-radius: 4px 4px 0 0;
+}
+
+.psc-bar.sub {
+  background: var(--brand-gold-light);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.psc-bench {
+  width: 9px;
+  height: 9px;
+  margin-bottom: 3px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.psc-absent {
+  width: 10px;
+  height: 2px;
+  margin-bottom: 4px;
+  background: var(--text-faint);
+  border-radius: 1px;
+}
+
+.psc-x span {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: visible;
+  white-space: nowrap;
+  font-size: 0.7rem;
+  color: var(--text-faint);
+  padding-top: 4px;
+}
+
+.psc-card {
+  display: inline-block;
+  width: 8px;
+  height: 11px;
+  border-radius: 1.5px;
+}
+
+.psc-card.y {
+  background: #facc15;
+}
+
+.psc-card.r {
+  background: #dc2626;
+}
+
+.psc-goal-n {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.psc-tip {
+  position: absolute;
+  top: 40px;
+  z-index: 5;
+  min-width: 190px;
+  max-width: 260px;
+  padding: 8px 10px;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.14);
+  font-size: 0.8rem;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: none;
+}
+
+.psc-tip[data-side="right"] {
+  transform: translateX(14px);
+}
+
+.psc-tip[data-side="left"] {
+  transform: translateX(calc(-100% - 14px));
+}
+
+.psc-tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.psc-tip-ev {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+
+.psc-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin-top: 10px;
+  font-size: 0.75rem;
+}
+
+.psc-key span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.psc-key-bar {
+  display: inline-block;
+  width: 10px;
+  height: 12px;
+  background: var(--accent);
+  border-radius: 3px 3px 0 0;
+}
+
+.psc-key-bar.sub {
+  background: var(--brand-gold-light);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+.psc-key-bench {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+}
+
+.psc-key-absent {
+  display: inline-block;
+  width: 10px;
+  height: 2px;
+  background: var(--text-faint);
+}
+
+/* Trainerspagina (amateur) */
+.wdl-bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  margin-top: 8px;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.wdl-bar span {
+  display: block;
+  min-width: 3px;
+}
+
+.wdl-bar .w {
+  background: #16a34a;
+}
+
+.wdl-bar .d {
+  background: #94a3b8;
+}
+
+.wdl-bar .l {
+  background: #dc2626;
+}
+
+.tsplit {
+  display: inline-flex;
+  gap: 14px;
+  align-items: center;
+}
+
+.tsplit > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tresults {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tresults .form-dot {
+  width: 22px;
+  height: 22px;
+  font-size: 0.72rem;
+}
+
+.tresults-note {
+  margin-top: 8px;
+  font-size: 0.75rem;
+}
+
+.tstint-title {
+  margin: 20px 0 10px;
+  font-size: 1rem;
+}
+
+.tstint-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.tstint {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tstint-head {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.tstint-team {
+  font-weight: 700;
+  font-size: 1.02rem;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.tstint-team:hover {
+  text-decoration: underline;
+}
+
+.tstint-sub {
+  font-size: 0.8rem;
+}
+
+.tstint-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.tstint-label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 3px;
+}
+
+.tstint .wdl-bar {
+  margin-top: 0;
+}
+
+.tstint-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 14px;
+  font-size: 0.8rem;
+}
+
+.tstint-foot > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.tm-list {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0;
+}
+
+.tm-row {
+  display: grid;
+  grid-template-columns: 82px 22px minmax(0, 1fr) 54px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 0.88rem;
+}
+
+.tm-row:hover {
+  background: var(--accent-dim);
+}
+
+.tm-side {
+  min-width: 0;
+  display: flex;
+}
+
+.tm-side.right {
+  justify-content: flex-end;
+}
+
+.tm-own,
+.tm-opp {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.tm-side.right .tm-own,
+.tm-side.right .tm-opp {
+  flex-direction: row-reverse;
+}
+
+.tm-own {
+  font-weight: 700;
+}
+
+.tm-opp {
+  color: var(--text-muted);
+}
+
+@media (max-width: 700px) {
+  .tm-row {
+    grid-template-columns: 58px 20px minmax(0, 1fr) 46px minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .tstint-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+
+/* Zones in een stand (wat elke plaats oplevert) */
+.zone-cell {
+  padding-left: 10px !important;
+}
+
+.zone-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  padding: 12px 16px 0;
+  font-size: 0.8rem;
+  color: var(--text-muted, #64748b);
+}
+
+.zone-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.zone-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.zone-swatch-out {
+  border: 1px solid currentColor;
+  opacity: 0.5;
+}
+
+.zone-places {
+  font-weight: 600;
+  color: var(--text, #0f172a);
+  font-variant-numeric: tabular-nums;
+}
+
+.rs-standings-long {
+  position: static;
+}
+
+.rs-standings .zone-legend {
+  padding: 10px 16px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Selectie per wedstrijd (vormcurve speler) */
+.match-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  color: var(--text-muted);
+}
+
+.match-status.st-geblesseerd,
+.match-status.st-geschorst {
+  color: #b91c1c;
+}
+
+.match-status-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  margin: -2px 0 12px;
+}
+
+.match-status-summary .match-status {
+  font-size: 0.82rem;
+}
+
+.match-log-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}

@@ -30,7 +30,9 @@ TRAINER_TABLES = {
 }
 
 
-def trainer_key(name: str) -> str:
+def trainer_key(name: str | None) -> str | None:
+    if name is None:
+        return None
     return hashlib.md5(" ".join(str(name).lower().split()).encode("utf-8")).hexdigest()[:12]
 
 
@@ -93,15 +95,16 @@ def build(con) -> None:
     if not _exists(con, "raw_rbfa_t1_bladen"):
         con.execute("CREATE TABLE rbfa_t1_wedstrijden (match_id BIGINT, team_id BIGINT, t1 VARCHAR, trainer_key VARCHAR, bron VARCHAR)")
         con.execute("CREATE TABLE rbfa_staf (team_id BIGINT, club_id BIGINT, naam VARCHAR, trainer_key VARCHAR, hoofdfunctie VARCHAR, alle_functies VARCHAR)")
-        con.execute("CREATE TABLE rbfa_trainer_ploegen (team_id BIGINT, t1_huidig VARCHAR)")
+        con.execute("CREATE TABLE rbfa_trainer_ploegen (team_id BIGINT, t1_huidig VARCHAR, t1_huidig_key VARCHAR)")
         return
-    con.create_function("trainer_key", trainer_key, ["VARCHAR"], "VARCHAR")
+    con.create_function("trainer_key", trainer_key, ["VARCHAR"], "VARCHAR", null_handling="special")
     con.execute("""
         CREATE TABLE rbfa_trainer_ploegen AS
         SELECT TRY_CAST(team_id AS BIGINT) AS team_id, TRY_CAST(club_id AS BIGINT) AS club_id,
                NULLIF(t1, '') AS t1, NULLIF(t2, '') AS t2, NULLIF(t3, '') AS t3,
                NULLIF(keeperstrainer, '') AS keeperstrainer, NULLIF(tvjo, '') AS tvjo,
-               NULLIF(t1_huidig, '') AS t1_huidig, NULLIF(t1_bron, '') AS t1_bron,
+               NULLIF(t1_huidig, '') AS t1_huidig, trainer_key(NULLIF(t1_huidig, '')) AS t1_huidig_key,
+               NULLIF(t1_bron, '') AS t1_bron,
                TRY_CAST(t1_wissels_dit_seizoen AS INTEGER) AS t1_wissels
         FROM raw_rbfa_trainer_ploegen
     """)

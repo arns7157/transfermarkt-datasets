@@ -27,6 +27,19 @@ const RADAR_LABELS: Record<string, string> = {
   Touches: "Balcontacten",
   "Aerial duels won": "Luchtduels",
   "Defensive actions": "Verdediging",
+  "Expected goals (xG)": "xG",
+  "Expected assists (xA)": "xA",
+  Assists: "Assists",
+  "Touches in opposition box": "Balcontacten in de zestien",
+  "Successful dribbles": "Geslaagde dribbels",
+  "Passes into final third": "Passes naar laatste derde",
+  "Pass accuracy": "Passnauwkeurigheid",
+  Recoveries: "Balveroveringen",
+  Tackles: "Tackles",
+  Interceptions: "Onderscheppingen",
+  Clearances: "Weggewerkte ballen",
+  "Aerial duels won %": "Luchtduels gewonnen %",
+  "Ground duels won %": "Grondduels gewonnen %",
 };
 
 const KEEPER_RADAR_LABELS: Record<string, string> = {
@@ -239,7 +252,10 @@ export default function FotmobSection({ playerId, position }: { playerId: number
   const keeperRadar = data.radar_type === "keeper";
   const radarData: RadarPoint[] = kp
     ? kp.radar.map((item) => ({ stat: item.label, value: item.percentile ?? 0, keeperItem: item }))
-    : Object.entries(keeperRadar ? KEEPER_RADAR_LABELS : RADAR_LABELS).map(([key, label]) => ({
+    : (keeperRadar
+        ? Object.entries(KEEPER_RADAR_LABELS)
+        : (data.radar_stats ?? Object.keys(RADAR_LABELS)).map((key) => [key, RADAR_LABELS[key] ?? key] as const)
+      ).map(([key, label]) => ({
         stat: label,
         value: data.percentiles?.[key] ?? 0,
         detail: data.percentile_details?.[key],
@@ -247,7 +263,7 @@ export default function FotmobSection({ playerId, position }: { playerId: number
   const hasRadar = kp
     ? kp.radar.filter((i) => i.percentile != null).length >= 3
     : Object.keys(data.percentiles ?? {}).length >= 3;
-  const peerGroup = keeperRadar ? "keepers" : "spelers";
+  const peerGroup = keeperRadar ? "keepers" : (data.radar_peers ?? "spelers");
   const headlineTiles: [string, string, ComponentType<{ size?: number }>][] = kp
     ? [
         ["Reddingen", formatTile(kp.headline.saves), Hand],
@@ -340,7 +356,9 @@ export default function FotmobSection({ playerId, position }: { playerId: number
           <p className="muted" style={{ margin: "0 0 6px", fontSize: "0.78rem" }}>
             {kp
               ? `Statistieken vergeleken met andere keepers in ${data.league_label}`
-              : `Seizoenstotalen · ${peerGroup} met minstens 3 wedstrijden in ${data.league_label}`}{" "}
+              : data.radar_peers
+                ? `Per 90 minuten · vergeleken met ${peerGroup} met minstens 3 wedstrijden in ${data.league_label}`
+                : `Seizoenstotalen · ${peerGroup} met minstens 3 wedstrijden in ${data.league_label}`}{" "}
             &middot; beweeg over een as voor details
           </p>
           {!hasRadar ? (

@@ -25,6 +25,8 @@ from app.team_split import first_team_season_sql, team_breakdown
 from app.positions import player_positions
 from app.player_status import attach_status, player_status
 from app.db import (
+    CONTINENT_SQL,
+    CONTINENTS,
     allowed_competitions_sql,
     fill_missing_crests,
     get_allowed_competition_ids,
@@ -403,6 +405,7 @@ def search_players(
     club_id: int | None = None,
     competition_id: str | None = None,
     exclude_competition_id: str | None = None,
+    continent: str | None = Query(None, description='Werelddeel van de competitie, bv. "EUR,SAM" (EUR SAM NAM AFR ASI OCE)'),
     position: str | None = None,
     nationality: str | None = None,
     foot: str | None = None,
@@ -444,6 +447,13 @@ def search_players(
             else:
                 where.append(f"{column} IN ({marks})")
             params.extend(values)
+        continents = [v.strip().upper() for v in (continent or "").split(",") if v.strip().upper() in CONTINENTS]
+        if continents:
+            where.append(
+                "current_club_domestic_competition_id IN (SELECT c.competition_id FROM tm_competitions c "
+                f"WHERE {CONTINENT_SQL} IN ({', '.join('?' for _ in continents)}))"
+            )
+            params.extend(continents)
         if min_age is not None:
             where.append("TRY_CAST(age AS INTEGER) >= ?")
             params.append(min_age)
@@ -610,8 +620,8 @@ def get_player(player_id: int):
             [player_id],
         ).fetchdf()
 
-        match_log = build_match_log(con, player_id)
         since = player_season_start(con, player_id)
+        match_log = build_match_log(con, player_id, since)
         match_log["season_start"] = str(since)
         # Geen transfers van Transfermarkt: de loopbaan van de FotMob-pagina (als die opgehaald is).
         fotmob_history = None

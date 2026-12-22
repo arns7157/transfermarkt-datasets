@@ -22,6 +22,7 @@ import { useSortable, type SortKeys } from "../components/SortHeader";
 import { formatDate, formatValue, fotmobTeamLogo, sharpImage } from "../format";
 import { useScrollMemory, useScrollTopOnPush } from "../pageMemory";
 import ExportButton from "../components/ExportButton";
+import { ZoneLegend, zoneKeys, zoneLabel, zoneStyle } from "../components/StandingZones";
 import { LOCALE } from "../i18n";
 
 type Tab = "table" | "clubs" | "players" | "teams" | "matches";
@@ -334,6 +335,7 @@ export default function CompetitionDetailPage() {
                 { header: "Doelpunten", value: (s) => s.scores_str },
                 { header: "Saldo", value: (s) => Number(s.goal_con_diff) },
                 { header: "Punten", value: (s) => s.pts },
+                { header: "Zone", value: (s) => zoneLabel(s, zoneKeys(standings)) },
                 { header: "Vorm (laatste 5)", value: (s) => (clubByTeam.get(Number(s.team_id))?.form ?? []).join("") },
                 { header: "Marktwaarde (€)", value: (s) => clubByTeam.get(Number(s.team_id))?.market_value ?? null },
               ]}
@@ -359,9 +361,12 @@ export default function CompetitionDetailPage() {
               <tbody>
                 {standings.map((s) => {
                   const club = clubByTeam.get(Number(s.team_id));
+                  const zones = zoneKeys(standings);
                   return (
                     <tr key={`${s.group_name}-${s.team_id}`}>
-                      <td className="num muted">{s.idx}</td>
+                      <td className="num muted zone-cell" style={zoneStyle(s)} title={zoneLabel(s, zones) ?? undefined}>
+                        {s.idx}
+                      </td>
                       <td>
                         <span className="match-comp">
                           {teamLink(
@@ -397,6 +402,7 @@ export default function CompetitionDetailPage() {
               </tbody>
             </table>
           </div>
+          <ZoneLegend rows={standings} international={league?.startsWith("INTL_")} />
           </>
         )
       ) : tab === "clubs" ? (

@@ -46,12 +46,33 @@ const SORT_KEYS: SortKeys<PotentialCandidate> = {
   },
   // zoals de rij ze toont: eerste elftal van de huidige club
   matches: (c) => c.first_matches,
-  minutes: (c) => c.first_avg_minutes,
+  minutes: (c) => c.recent_minutes_per_team_match ?? c.first_avg_minutes,
+  selection: (c) => (c.recent_team_matches ? c.recent_matches / c.recent_team_matches : null),
   goals: (c) => c.first_goals,
   assists: (c) => c.first_assists,
   value: (c) => c.market_value_in_eur,
   level: (c) => c.level_rating ?? null,
 };
+
+// Gespeeld / ploegwedstrijden, met bank en niet in de selectie in de tooltip.
+function SelectionCell({ c }: { c: PotentialCandidate }) {
+  const team = c.recent_team_matches;
+  if (!team) return <span className="muted">-</span>;
+  const bench = c.recent_bench ?? 0;
+  const out = c.recent_not_selected ?? 0;
+  const share = c.recent_matches / team;
+  const parts = [`${c.recent_matches} gespeeld`];
+  if (bench) parts.push(`${bench} op de bank`);
+  if (out) parts.push(`${out} niet in selectie / afwezig`);
+  return (
+    <span
+      title={`${parts.join(" · ")} (van ${team} wedstrijden van zijn ploeg)`}
+      style={{ color: share >= 0.75 ? "var(--text)" : share >= 0.5 ? "var(--text-muted)" : "var(--danger, #c0392b)" }}
+    >
+      {c.recent_matches}/{team}
+    </span>
+  );
+}
 
 function Slider({
   label,
@@ -231,11 +252,16 @@ export default function PotentialPage() {
           columns={playerColumns<PotentialCandidate>([
             { header: `Wedstrijden (laatste ${recentDays} d.)`, value: (c) => c.first_matches },
             { header: "Min./wedstrijd", value: (c) => c.first_avg_minutes },
+            { header: "Ploegwedstrijden", value: (c) => c.recent_team_matches ?? "" },
+            { header: "Gespeeld", value: (c) => c.recent_matches },
+            { header: "Op de bank", value: (c) => c.recent_bench ?? "" },
+            { header: "Niet in selectie / afwezig", value: (c) => c.recent_not_selected ?? "" },
+            { header: "Min./ploegwedstrijd", value: (c) => c.recent_minutes_per_team_match ?? "" },
             { header: "Goals", value: (c) => c.first_goals },
             { header: "Assists", value: (c) => c.first_assists },
             { header: "Wedstrijden elders", value: (c) => c.first_other_matches },
             { header: "Net doorgebroken", value: (c) => (c.just_broke_through ? "ja" : "") },
-            { header: "Extra min./wed. (trend)", value: (c) => Math.round(c.minutes_trend) },
+            { header: "Extra min./ploegwedstrijd (trend)", value: (c) => Math.round(c.minutes_trend) },
             { header: "Niveau competitie (Opta)", value: (c) => c.level_rating ?? "" },
           ])}
         />
@@ -282,7 +308,8 @@ export default function PotentialPage() {
                   {header("Niveau", "level", true, "Sterkte van de competitie volgens de Opta Power Rankings (0-100); telt mee in de volgorde")}
                   {header("Contract", "contract", false, "Sorteer op contracteinde (eerst aflopend contract)")}
                   {header("Wed.", "matches", true, `Wedstrijden met speeltijd, laatste ${recentDays} dagen`)}
-                  {header("Gem. min.", "minutes", true, `Gemiddelde speelminuten per wedstrijd, laatste ${recentDays} dagen`)}
+                  {header("Gesp.", "selection", true, `Gespeelde wedstrijden van het totaal aantal wedstrijden van zijn ploeg, laatste ${recentDays} dagen (bank en niet in de selectie tellen mee)`)}
+                  {header("Gem. min.", "minutes", true, `Gemiddelde speelminuten per wedstrijd van zijn ploeg, laatste ${recentDays} dagen: op de bank of niet geselecteerd telt als 0`)}
                   {header("G", "goals", true, `Goals, laatste ${recentDays} dagen`)}
                   {header("A", "assists", true, `Assists, laatste ${recentDays} dagen`)}
                   {header("Waarde", "value", true)}
@@ -305,7 +332,7 @@ export default function PotentialPage() {
                       <div className="potential-tags">
                         {c.just_broke_through && <span className="potential-tag">Net doorgebroken</span>}
                         {c.minutes_trend > 10 && (
-                          <span className="potential-tag" title="Gemiddeld meer minuten per wedstrijd dan eerder dit seizoen">
+                          <span className="potential-tag" title="Gemiddeld meer minuten per wedstrijd van zijn ploeg dan eerder dit seizoen (bank en niet geselecteerd = 0)">
                             <TrendingUp size={11} /> +{Math.round(c.minutes_trend)} min/wed.
                           </span>
                         )}
@@ -356,7 +383,16 @@ export default function PotentialPage() {
                       />
                     </td>
                     <td className="num">
-                      {c.first_matches ? c.first_avg_minutes.toFixed(0) : <span className="muted">-</span>}
+                      <SelectionCell c={c} />
+                    </td>
+                    <td className="num">
+                      {c.recent_minutes_per_team_match != null ? (
+                        c.recent_minutes_per_team_match.toFixed(0)
+                      ) : c.first_matches ? (
+                        c.first_avg_minutes.toFixed(0)
+                      ) : (
+                        <span className="muted">-</span>
+                      )}
                     </td>
                     <td className="num">{c.first_goals}</td>
                     <td className="num">{c.first_assists}</td>
@@ -365,7 +401,7 @@ export default function PotentialPage() {
                     </td>
                   </tr>
                   {expanded.has(c.player_id) && (
-                    <TeamBreakdownRow playerId={c.player_id} days={recentDays} colSpan={13} />
+                    <TeamBreakdownRow playerId={c.player_id} days={recentDays} colSpan={14} />
                   )}
                   </Fragment>
                 ))}

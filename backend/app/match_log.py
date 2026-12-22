@@ -9,6 +9,11 @@ vaak 1-2 speeldagen achter en heeft enkel minuten/goals/assists/kaarten.
 Regel: elke FotMob-wedstrijd van de gekoppelde speler komt erin; een
 Transfermarkt-optreden enkel als er binnen 1 dag geen FotMob-wedstrijd is
 (zelfde wedstrijd, datums kunnen door tijdzones 1 dag verschillen).
+
+Voor het lopende seizoen komen ook de wedstrijden van zijn club(s) erbij
+waarin hij niet speelde, met de reden (status): op de bank, niet in de
+selectie, geblesseerd, geschorst of interlandverplichting (match_squads +
+unavailable_players). Zo toont de vormcurve ook wanneer hij buiten viel.
 """
 from datetime import date, timedelta
 
@@ -246,10 +251,141 @@ def _tm_rows(con, player_id):
     return out
 
 
-def build_match_log(con, player_id: int) -> dict:
+# Ploegwedstrijden waarin de speler niet speelde (lopend seizoen).
+_TEAM_SQL = """
+WITH tm AS (
+    SELECT league_key, match_id, date, home_id, home_name, away_id, away_name, score
+    FROM matches
+    WHERE finished AND (home_id = $team OR away_id = $team) AND CAST(date AS DATE) BETWEEN $start AND $end
+), sq AS (
+    SELECT q.league_key, q.match_id, count(*) AS n,
+           any_value(q.role) FILTER (WHERE q.player_id = $player) AS role
+    FROM match_squads q JOIN tm USING (league_key, match_id)
+    WHERE q.team_id = $team GROUP BY 1, 2
+), ab AS (
+    SELECT u.league_key, u.match_id, any_value(u.type) AS type, any_value(u.expected_return) AS expected_return
+    FROM unavailable_players u JOIN tm USING (league_key, match_id)
+    WHERE u.team_id = $team AND u.player_id = $player GROUP BY 1, 2
+)
+SELECT tm.*, sq.n AS squad_size, sq.role, ab.type AS absence, ab.expected_return
+FROM tm LEFT JOIN sq USING (league_key, match_id) LEFT JOIN ab USING (league_key, match_id)
+QUALIFY row_number() OVER (PARTITION BY tm.match_id ORDER BY coalesce(sq.n, 0) DESC, tm.league_key) = 1
+ORDER BY tm.date
+"""
+
+_ABSENCE_STATUS = {"injury": "geblesseerd", "suspension": "geschorst", "internationalDuty": "interland"}
+NOT_PLAYED = ("bank", "niet_in_selectie", "geblesseerd", "geschorst", "interland", "onbekend")
+
+
+def _team_entry(r: dict, team_id: int) -> dict:
+    """Wedstrijd van zijn ploeg (zonder spelerscijfers), in dezelfde vorm als een FotMob-rij."""
+    is_home = r["home_id"] == team_id
+    home_goals, away_goals = _parse_score(r["score"])
+    own, other = (home_goals, away_goals) if is_home else (away_goals, home_goals)
+    opp_id = r["away_id"] if is_home else r["home_id"]
+    images = _competition_images(r["league_key"])
+    d = r["date"].date() if hasattr(r["date"], "date") else r["date"]
+    return {
+        "key": f"fm-{r['match_id']}",
+        "source": "fotmob",
+        "date": str(d),
+        "competition_key": _label(r["league_key"]).removeprefix("INTL "),
+        "competition_name": _label(r["league_key"]).removeprefix("INTL "),
+        "competition_logo": images.get("logo_url"),
+        "competition_flag": images.get("flag_url"),
+        "league_key": r["league_key"],
+        "match_id": int(r["match_id"]),
+        "team_id": int(team_id),
+        "opponent_team_id": _int(opp_id, None),
+        "home": bool(is_home),
+        "opponent_name": r["away_name"] if is_home else r["home_name"],
+        "opponent_logo": FOTMOB_TEAM_LOGO.format(int(opp_id)) if _num(opp_id) else None,
+        "team_name": r["home_name"] if is_home else r["away_name"],
+        "team_logo": FOTMOB_TEAM_LOGO.format(int(team_id)),
+        "goals_for": own,
+        "goals_against": other,
+        "result": _result(own, other),
+        "minutes": 0, "goals": 0, "assists": 0, "yellow_cards": 0, "red_cards": 0,
+        "started": None, "rating": None, "xg": None, "xa": None,
+    }
+
+
+def _missed_matches(con, player_id: int, fotmob_id, fm_rows: list, played_days: set, since) -> list:
+    """Wedstrijden van zijn club(s) dit seizoen waarin hij niet speelde, met de reden."""
+    if fotmob_id is None or since is None:
+        return []
+    tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+    if not {"match_squads", "unavailable_players"} <= tables:
+        return []
+    start = since if isinstance(since, date) else date.fromisoformat(str(since)[:10])
+    today = date.today()
+    # Periodes per club (geen landenploeg: enkel ploegen uit een gewone competitie).
+    stints: list[list] = []
+    for m in sorted(fm_rows, key=lambda m: m["date"]):
+        day = date.fromisoformat(m["date"])
+        if day < start or not m.get("team_id") or str(m.get("league_key") or "").startswith("INTL_"):
+            continue
+        if stints and stints[-1][0] == m["team_id"]:
+            stints[-1][2] = day
+        else:
+            stints.append([m["team_id"], day, day])
+    if not stints:
+        # Nog niet gespeeld dit seizoen (bv. lang geblesseerd): de FotMob-ploeg van zijn huidige club.
+        from app.club_stats import club_fotmob_data
+
+        club = con.execute("SELECT current_club_id FROM tm_players WHERE player_id = ?", [player_id]).fetchone()
+        team = club_fotmob_data(con)["club_team"].get(int(club[0])) if club and club[0] is not None else None
+        if team is None:
+            return []
+        stints = [[int(team), start, today]]
+    played_ids = {m["match_id"] for m in fm_rows}
+    out = []
+    for i, (team, _first, _last) in enumerate(stints):
+        a = start if i == 0 else stints[i - 1][2] + timedelta(days=1)
+        b = stints[i + 1][1] - timedelta(days=1) if i + 1 < len(stints) else today
+        if a > b:
+            continue
+        rows = con.execute(_TEAM_SQL, {"team": int(team), "player": int(fotmob_id), "start": a, "end": b}).fetchdf()
+        for r in rows.to_dict("records"):
+            day = r["date"].date() if hasattr(r["date"], "date") else r["date"]
+            if int(r["match_id"]) in played_ids or day in played_days:
+                continue
+            if r["role"] == "basis":
+                continue  # in de basis maar zonder cijfers: geen betrouwbare info
+            if r["role"] == "bank":
+                status = "bank"
+            elif isinstance(r["absence"], str) and r["absence"] in _ABSENCE_STATUS:
+                status = _ABSENCE_STATUS[r["absence"]]
+            elif _num(r["squad_size"]):
+                status = "niet_in_selectie"
+            else:
+                status = "onbekend"  # geen opstelling van deze wedstrijd
+            entry = _team_entry(r, int(team))
+            entry["status"] = status
+            ret = r.get("expected_return")
+            if status == "geblesseerd" and isinstance(ret, str) and ret:
+                entry["expected_return"] = ret
+            out.append(entry)
+    return out
+
+
+def build_match_log(con, player_id: int, since=None) -> dict:
     resolved = _resolve_player(con, player_id)
     fotmob_id = resolved[1] if isinstance(resolved, tuple) else fotmob_id_of(con, player_id)
     fm_rows = _fotmob_rows(con, fotmob_id) if fotmob_id is not None else []
+    # Basis of invaller: uit de opstelling als de spelerscijfers het niet zeggen.
+    roles = {}
+    if fm_rows and "match_squads" in {r[0] for r in con.execute("SHOW TABLES").fetchall()}:
+        roles = {
+            int(mid): role
+            for mid, role in con.execute(
+                "SELECT match_id, any_value(role) FROM match_squads WHERE player_id = ? GROUP BY 1", [int(fotmob_id)]
+            ).fetchall()
+        }
+    for m in fm_rows:
+        if m["started"] is None and m["match_id"] in roles:
+            m["started"] = roles[m["match_id"]] == "basis"
+        m["status"] = "basis" if m["started"] is True else "invaller" if m["started"] is False else "gespeeld"
 
     fm_dates = {date.fromisoformat(m["date"]) for m in fm_rows}
 
@@ -258,11 +394,19 @@ def build_match_log(con, player_id: int) -> dict:
         return any(day + timedelta(days=k) in fm_dates for k in (-1, 0, 1))
 
     tm_rows = [m for m in _tm_rows(con, player_id) if not covered(m["date"])]
-    matches = sorted(fm_rows + tm_rows, key=lambda m: m["date"])
+    for m in tm_rows:
+        m["status"] = "gespeeld"
+    # Gespeelde dagen (FotMob en Transfermarkt, +-1 dag voor tijdzones).
+    played_days = {
+        date.fromisoformat(m["date"]) + timedelta(days=k) for m in fm_rows + tm_rows for k in (-1, 0, 1)
+    }
+    missed = _missed_matches(con, player_id, fotmob_id, fm_rows, played_days, since)
+    matches = sorted(fm_rows + tm_rows + missed, key=lambda m: m["date"])
     return {
         "fotmob_id": fotmob_id,
         "fotmob_linked": fotmob_id is not None,
         "fotmob_count": len(fm_rows),
         "transfermarkt_count": len(tm_rows),
+        "missed_count": len(missed),
         "matches": matches,
     }

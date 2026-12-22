@@ -6,6 +6,7 @@ zodat beide apps hetzelfde algoritme gebruiken.
 """
 import re
 
+import numpy as np
 import pandas as pd
 from fastapi import APIRouter, Depends, Query
 
@@ -40,6 +41,68 @@ def _is_reserve_team(club_name) -> bool:
     return bool(_RESERVE_TEAM_SUFFIX_RE.search(club_name)) or club_name in _RESERVE_TEAM_EXACT_NAMES
 
 
+def _collapse(days: np.ndarray) -> np.ndarray:
+    """Unieke wedstrijddagen; dagen die 1 dag na elkaar liggen zijn dezelfde
+    wedstrijd (Transfermarkt en FotMob verschillen soms door tijdzones)."""
+    days = np.unique(days)
+    if len(days) < 2:
+        return days
+    keep = np.ones(len(days), dtype=bool)
+    last = days[0]
+    for i in range(1, len(days)):
+        if days[i] - last <= np.timedelta64(1, "D"):
+            keep[i] = False
+        else:
+            last = days[i]
+    return days[keep]
+
+
+def _team_matches(apps: pd.DataFrame, player_ids, starts: pd.Series, recent_cutoff, latest_date) -> pd.DataFrame:
+    """Per speler het aantal wedstrijden van zijn ploeg(en) dit seizoen, recent
+    en ervoor, plus de recente wedstrijden op de bank (0 minuten).
+
+    Wedstrijden van een ploeg = dagen waarop een speler van die ploeg in een
+    seniorenwedstrijd op het wedstrijdblad stond. Per club telt de periode van
+    zijn eerste tot net voor zijn volgende club (eerste club: vanaf de
+    seizoensstart, laatste club: tot de laatste speeldag)."""
+    senior = apps[apps["senior"].astype(bool) & apps["player_club_id"].notna()]
+    clubs_days = {
+        int(club): _collapse(g.to_numpy(dtype="datetime64[D]"))
+        for club, g in senior.groupby("player_club_id")["date"]
+    }
+    ids = set(int(p) for p in player_ids)
+    own = senior[senior["player_id"].isin(ids)]
+    own = own[own["date"] >= own["player_id"].map(starts)].sort_values(["player_id", "date"])
+    cutoff = np.datetime64(pd.Timestamp(recent_cutoff).date(), "D")
+    end_all = np.datetime64(pd.Timestamp(latest_date).date(), "D")
+    rows = {}
+    for pid, g in own.groupby("player_id", sort=False):
+        start = np.datetime64(pd.Timestamp(starts[pid]).date(), "D")
+        stints: list[list] = []
+        for club, day in zip(g["player_club_id"].astype(int), g["date"].to_numpy(dtype="datetime64[D]")):
+            if stints and stints[-1][0] == club:
+                stints[-1][2] = day
+            else:
+                stints.append([club, day, day])
+        recent = earlier = 0
+        for i, (club, _first, _last) in enumerate(stints):
+            a = start if i == 0 else stints[i - 1][2] + np.timedelta64(1, "D")
+            b = stints[i + 1][1] - np.timedelta64(1, "D") if i + 1 < len(stints) else end_all
+            days = clubs_days.get(club)
+            if days is None or a > b:
+                continue
+            lo, mid, hi = np.searchsorted(days, [a, max(a, cutoff), b + np.timedelta64(1, "D")])
+            earlier += int(max(mid - lo, 0))
+            recent += int(max(hi - max(mid, lo), 0))
+        bench_days = g.loc[(g["minutes_played"] <= 0) & (g["date"] >= pd.Timestamp(recent_cutoff)), "date"]
+        played_days = set(g.loc[g["minutes_played"] > 0, "date"])
+        bench = len(_collapse(np.array([d for d in bench_days if d not in played_days], dtype="datetime64[D]")))
+        rows[pid] = (recent, earlier, bench)
+    return pd.DataFrame.from_dict(
+        rows, orient="index", columns=["recent_team_matches", "earlier_team_matches", "recent_bench"]
+    )
+
+
 @router.get("")
 def breakout_candidates(
     max_age: int = Query(23, ge=14, le=40),
@@ -56,15 +119,16 @@ def breakout_candidates(
     con = get_connection()
     try:
         appearances = con.execute(
-            # 0 minuten = op de bank zonder invalbeurt: telt niet als wedstrijd.
+            # 0 minuten = op de bank zonder invalbeurt: geen gespeelde wedstrijd,
+            # maar wel een wedstrijd van zijn ploeg (zie _team_matches).
             # senior = A-ploeg/clubvoetbal; jeugd en interlands tellen niet mee
             # voor de trends (vertekenden het beeld) maar worden wel geteld.
             f"""
-            SELECT a.appearance_id, a.player_id, a.date, a.minutes_played, a.goals, a.assists,
+            SELECT a.appearance_id, a.player_id, a.player_club_id, a.date,
+                   coalesce(a.minutes_played, 0) AS minutes_played, a.goals, a.assists,
                    {senior_club_sql()} AS senior
             FROM tm_appearances a
             LEFT JOIN tm_competitions co ON co.competition_id = a.competition_id
-            WHERE coalesce(a.minutes_played, 0) > 0
             """
         ).fetchdf()
         players = con.execute(
@@ -86,7 +150,9 @@ def breakout_candidates(
     finally:
         con.close()
 
-    dated = appearances.dropna(subset=["date"])
+    all_dated = appearances.dropna(subset=["date"])
+    all_dated = all_dated.assign(date=pd.to_datetime(all_dated["date"]))
+    dated = all_dated[all_dated["minutes_played"] > 0]
     if dated.empty:
         return []
 
@@ -136,13 +202,30 @@ def breakout_candidates(
     if merged.empty:
         return []
 
-    merged["minutes_trend"] = merged["recent_avg_minutes"] - merged["earlier_avg_minutes"]
+    # Alle wedstrijden van zijn ploeg tellen mee: op de bank of niet in de
+    # selectie = 0 minuten. Zo daalt de trend als hij zijn plaats verliest.
+    team = _team_matches(all_dated, merged.index, starts, recent_cutoff, latest_date)
+    merged = merged.join(team, how="left")
+    for col in team.columns:
+        merged[col] = merged[col].fillna(0).astype(int)
+    merged["recent_team_matches"] = merged[["recent_team_matches", "recent_matches"]].max(axis=1)
+    merged["earlier_team_matches"] = merged[["earlier_team_matches", "earlier_matches"]].max(axis=1)
+    merged["recent_bench"] = merged["recent_bench"].clip(upper=merged["recent_team_matches"] - merged["recent_matches"])
+    merged["recent_not_selected"] = merged["recent_team_matches"] - merged["recent_matches"] - merged["recent_bench"]
+    merged["recent_minutes_per_team_match"] = merged["recent_minutes"] / merged["recent_team_matches"]
+    merged["earlier_minutes_per_team_match"] = (
+        merged["earlier_minutes"] / merged["earlier_team_matches"].where(merged["earlier_team_matches"] > 0)
+    ).fillna(0.0)
+    merged["minutes_trend"] = merged["recent_minutes_per_team_match"] - merged["earlier_minutes_per_team_match"]
     merged["scoring_trend"] = merged["recent_ga_per90"] - merged["earlier_ga_per90"]
     merged["just_broke_through"] = merged["earlier_matches"] == 0
+    # Scoren en doorbreken wegen naar het deel van de ploegwedstrijden dat hij
+    # speelde: 2 invalbeurten op 9 wedstrijden is nog geen doorbraak.
+    merged["participation"] = merged["recent_matches"] / merged["recent_team_matches"]
     merged["potential_score"] = (
         merged["minutes_trend"].clip(lower=0) / 90.0
-        + merged["scoring_trend"].clip(lower=0) * 2.0
-        + merged["just_broke_through"].astype(float) * 1.5
+        + (merged["scoring_trend"].clip(lower=0) * 2.0 + merged["just_broke_through"].astype(float) * 1.5)
+        * merged["participation"]
     )
 
     merged = merged.join(other_recent, how="left")
@@ -174,8 +257,11 @@ def breakout_candidates(
         "competition_logo_url", "competition_flag_url", "competition_country", "country", "country_of_citizenship_flag_url",
         "market_value_in_eur", "market_value_source", "market_value_date", "foot", "contract_expiration_date",
         "recent_matches", "recent_avg_minutes", "recent_goals", "recent_assists", "recent_other_matches",
+        "recent_team_matches", "recent_bench", "recent_not_selected", "recent_minutes_per_team_match",
+        "earlier_matches", "earlier_team_matches", "earlier_minutes_per_team_match",
         "minutes_trend", "scoring_trend", "just_broke_through", "potential_score", "level_factor",
-    ]].round({"recent_avg_minutes": 1, "minutes_trend": 1, "scoring_trend": 3})
+    ]].round({"recent_avg_minutes": 1, "minutes_trend": 1, "scoring_trend": 3,
+               "recent_minutes_per_team_match": 1, "earlier_minutes_per_team_match": 1})
     con = get_connection()
     try:
         out = attach_loan_info(con, out.copy())

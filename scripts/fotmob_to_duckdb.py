@@ -79,6 +79,62 @@ def _standings_rows(league_key: str, league_dir: Path) -> list:
     return out
 
 
+LEGEND_DDL = """
+    CREATE TABLE IF NOT EXISTS standings_legend (
+        league_key TEXT, group_name TEXT, idx INTEGER, tkey TEXT, title TEXT, color TEXT, target TEXT
+    )
+"""
+
+
+def _legend_rows(league_key: str, league_dir: Path) -> list:
+    """Wat elke plaats in de stand oplevert (Champions League, degradatie,
+    1/8e finales, ...): de legende van table.json, 1 rij per plaats (idx 1 = eerste)."""
+    path = league_dir / "table.json"
+    if not path.exists():
+        return []
+    data = _load(path)
+    block = data[0].get("data") if isinstance(data, list) and data and isinstance(data[0], dict) else None
+    if not isinstance(block, dict):
+        return []
+    groups = [(None, block.get("legend"))] if "table" in block else [
+        (g.get("leagueName", ""), g.get("legend") or block.get("legend")) for g in block.get("tables") or []
+    ]
+    out = []
+    for group_name, legend in groups:
+        for entry in legend or []:
+            target = (entry.get("targetLeague") or {}).get("name")
+            for i in entry.get("indices") or []:
+                out.append({
+                    "league_key": league_key, "group_name": group_name, "idx": int(i) + 1,
+                    "tkey": entry.get("tKey") or "", "title": entry.get("title") or "",
+                    "color": entry.get("color") or "", "target": target,
+                })
+    return out
+
+
+def refresh_legends(db_path=DB_PATH) -> None:
+    """standings_legend (her)opbouwen voor alle competities in de database."""
+    con = duckdb.connect(str(db_path))
+    try:
+        con.execute("BEGIN")
+        con.execute(LEGEND_DDL)
+        con.execute("DELETE FROM standings_legend")
+        rows = []
+        for (key,) in con.execute("SELECT DISTINCT league_key FROM standings").fetchall():
+            try:
+                rows += _legend_rows(key, FOTMOB_DIR / key)
+            except Exception as e:
+                print(f"  WAARSCHUWING legende {key}: {e}")
+        if rows:
+            df = pd.DataFrame(rows)
+            con.execute("INSERT INTO standings_legend SELECT * FROM df")
+        con.execute("COMMIT")
+        print(f"standings_legend: {len(rows):,} plaatsen in "
+              f"{len({r['league_key'] for r in rows}):,} competities")
+    finally:
+        con.close()
+
+
 def _match_rows(league_key: str, league_dir: Path) -> list:
     path = league_dir / "fixtures.json"
     if not path.exists():
@@ -444,6 +500,14 @@ def _load_league(con, league_dir: Path) -> None:
         print(f"  WAARSCHUWING standings: {e}")
 
     try:
+        legend = _legend_rows(league_key, league_dir)
+        if legend:
+            df = pd.DataFrame(legend)
+            con.execute("INSERT INTO standings_legend SELECT * FROM df")
+    except Exception as e:
+        print(f"  WAARSCHUWING legende: {e}")
+
+    try:
         matches = _match_rows(league_key, league_dir)
         if matches:
             df = pd.DataFrame(matches)
@@ -514,6 +578,7 @@ def main():
             scores_str TEXT, goal_con_diff INTEGER, pts INTEGER
         )
     """)
+    con.execute(LEGEND_DDL)
     con.execute("""
         CREATE TABLE matches (
             league_key TEXT, match_id BIGINT, round TEXT, date TIMESTAMP,
@@ -635,8 +700,8 @@ def refresh_market_values(db_path=DB_PATH):
 
 
 LEAGUE_TABLES = (
-    "teams", "standings", "matches", "shots", "goal_events", "player_positions", "lineup_positions",
-    "lineup_teams", "unavailable_players", "player_match_stats", "leaderboard_player_stats",
+    "teams", "standings", "standings_legend", "matches", "shots", "goal_events", "player_positions",
+    "lineup_positions", "lineup_teams", "unavailable_players", "player_match_stats", "leaderboard_player_stats",
     "leaderboard_team_stats", "fotmob_market_values",
 )
 
@@ -650,6 +715,7 @@ def refresh_league(folder: str, db_path=DB_PATH):
         raise SystemExit(f"map niet gevonden: {league_dir}")
     con = duckdb.connect(str(db_path))
     try:
+        con.execute(LEGEND_DDL)
         con.execute("BEGIN")
         for table in LEAGUE_TABLES:
             con.execute(f"DELETE FROM {table} WHERE league_key = ?", [folder])
@@ -670,6 +736,9 @@ if __name__ == "__main__":
     elif "--only-league" in sys.argv:
         args = [a for a in sys.argv[1:] if not a.startswith("--")]
         refresh_league(args[0], *args[1:2])
+    elif "--only-legends" in sys.argv:
+        paths = [a for a in sys.argv[1:] if not a.startswith("--")]
+        refresh_legends(*paths[:1])
     elif "--only-market-values" in sys.argv:
         paths = [a for a in sys.argv[1:] if not a.startswith("--")]
         refresh_market_values(*paths[:1])

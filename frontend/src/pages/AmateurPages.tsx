@@ -28,6 +28,18 @@ import {
   type RbfaSuspensions,
   type RbfaPreviewTeam,
   type RbfaRecord,
+  type RbfaMatchTrainer,
+  type RbfaStaffMember,
+  type RbfaTrainerRow,
+  type RbfaTrainerNow,
+  type RbfaTrainerStatus,
+  type RbfaTrainerMatch,
+  type RbfaTrainerStint,
+  getRbfaTrainers,
+  getRbfaReeksTrainers,
+  type RbfaReeksTrainer,
+  type RbfaPlayerMatch,
+  getRbfaTrainer,
 } from "../api";
 import { downloadXlsx } from "../xlsx";
 import BackLink from "../components/BackLink";
@@ -50,11 +62,14 @@ export const amateurPaths = {
   team: (id: number) => `/amateur/ploegen/${id}`,
   match: (id: number) => `/amateur/wedstrijden/${id}`,
   player: (key: string) => `/amateur/spelers/${encodeURIComponent(key)}`,
+  trainers: "/amateur/trainers",
+  trainer: (key: string) => `/amateur/trainers/${encodeURIComponent(key)}`,
 };
 
 const DAY = new Intl.DateTimeFormat(LOCALE, { weekday: "short", day: "numeric", month: "short" });
 const DAY_LONG = new Intl.DateTimeFormat(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const TIME = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
+const MONTH = new Intl.DateTimeFormat(LOCALE, { month: "short" });
 
 export const REGIO_NL: Record<string, string> = { ACFF: "ACFF (Wallonië-Brussel)" };
 
@@ -699,7 +714,7 @@ function FixturesView({ matches }: { matches: RbfaMatch[] }) {
 export function AmateurReeksPage() {
   const { reeksId = "" } = useParams();
   const { data, error } = useLoad(() => getRbfaReeks(reeksId), [reeksId]);
-  const [tab, setTab] = usePageState<"table" | "matches" | "players" | "teams" | "susp" | null>("reeks-tab", null);
+  const [tab, setTab] = usePageState<"table" | "matches" | "players" | "teams" | "susp" | "trainers" | null>("reeks-tab", null);
   if (error) return <div className="page-wide"><p className="error">{error}</p></div>;
   if (!data) return <Loading />;
   const { reeks } = data;
@@ -772,6 +787,9 @@ export function AmateurReeksPage() {
             <button className={activeTab === "susp" ? "active" : ""} onClick={() => setTab("susp")}>
               Schorsingen ({data.schorsingen.geschorst.length})
             </button>
+            <button className={activeTab === "trainers" ? "active" : ""} onClick={() => setTab("trainers")}>
+              Trainers
+            </button>
           </>
         )}
         <button className={activeTab === "teams" ? "active" : ""} onClick={() => setTab("teams")}>
@@ -792,6 +810,7 @@ export function AmateurReeksPage() {
           </div>
         )}
         {activeTab === "susp" && <SuspensionsPanel data={data.schorsingen} />}
+        {activeTab === "trainers" && <ReeksTrainersPanel reeksId={reeks.reeks_id} />}
       </div>
     </div>
   );
@@ -916,7 +935,7 @@ export function AmateurTeamPage() {
   const { teamId = "" } = useParams();
   const { data, error } = useLoad(() => getRbfaTeam(teamId), [teamId]);
   const reeks = useLoad(() => (data ? getRbfaReeks(data.ploeg.reeks_id) : Promise.resolve(null)), [data?.ploeg.reeks_id]);
-  const [tab, setTab] = usePageState<"matches" | "squad" | "table" | "susp">("team-tab", "matches");
+  const [tab, setTab] = usePageState<"matches" | "squad" | "table" | "susp" | "staff">("team-tab", "matches");
   if (error) return <div className="page-wide"><p className="error">{error}</p></div>;
   if (!data) return <Loading />;
   const { ploeg, club } = data;
@@ -1107,8 +1126,14 @@ export function AmateurTeamPage() {
         <button className={tab === "susp" ? "active" : ""} onClick={() => setTab("susp")}>
           Schorsingen ({data.schorsingen.geschorst.length})
         </button>
+        {(data.staf ?? []).length > 0 && (
+          <button className={tab === "staff" ? "active" : ""} onClick={() => setTab("staff")}>
+            Staf ({data.staf!.length})
+          </button>
+        )}
       </div>
       <div className="tab-panel">
+        {tab === "staff" && <StaffPanel staf={data.staf ?? []} hist={data.t1_historiek ?? []} />}
         {tab === "matches" && (
           <div className="card">
             <TeamMatches matches={data.wedstrijden} teamId={tid} />
@@ -1179,7 +1204,8 @@ const CARD_TYPE: Record<string, string> = { yellow: "Yellow", red: "Red", yellow
 function PlayerName({ e }: { e: RbfaEvent | null }) {
   if (!e) return <span className="muted">?</span>;
   // geen spelerspagina (bv. kaart voor een trainer): enkel de naam
-  if (!e.speler_key) return <span>{e.speler}</span>;
+  if (!e.speler_key)
+    return e.trainer_key ? <Link to={amateurPaths.trainer(e.trainer_key)}>{e.speler}</Link> : <span>{e.speler}</span>;
   return <Link to={amateurPaths.player(e.speler_key)}>{e.speler}</Link>;
 }
 
@@ -1394,6 +1420,28 @@ function MatchPreview({ d, sides }: { d: RbfaMatchDetail; sides: Side[] }) {
               />
             </>
           )}
+          {(() => {
+            const th = d.trainers?.find((t) => t.team_id === h.team_id);
+            const ta = d.trainers?.find((t) => t.team_id === a.team_id);
+            if (!th && !ta) return null;
+            const cell = (t?: RbfaMatchTrainer) =>
+              t ? (
+                <span>
+                  <Link to={amateurPaths.trainer(t.trainer_key)}>{t.naam}</Link>
+                  {t.ppw != null && <span className="muted">{` · ${t.ppw.toFixed(2)} ptn/wed.`}</span>}
+                </span>
+              ) : (
+                <span className="muted">-</span>
+              );
+            return (
+              <CompareRow
+                label="Trainer (T1)"
+                home={cell(th)}
+                away={cell(ta)}
+                better={th?.ppw != null && ta?.ppw != null ? cmp(th.ppw, ta.ppw) : 0}
+              />
+            );
+          })()}
           <CompareRow label="Vorm (laatste 5)" home={<PreviewForm t={h} />} away={<PreviewForm t={a} />} />
           <CompareRow
             label="Punten per wedstrijd, laatste 5"
@@ -1553,6 +1601,14 @@ export function AmateurMatchPage() {
                     </span>
                     {s.home && <Crest src={s.logo} size={44} />}
                   </div>
+                  {(() => {
+                    const t1 = data.trainers?.find((t) => t.team_id === s.id);
+                    return t1 ? (
+                      <div className={`match-t1 ${s.home ? "right" : "left"}`}>
+                        <span className="muted">T1</span> <Link to={amateurPaths.trainer(t1.trainer_key)}>{t1.naam}</Link>
+                      </div>
+                    ) : null;
+                  })()}
                   <div className={`match-scorers ${s.home ? "right" : "left"} muted`}>
                     {scorers(s.home).map((t, j) => (
                       <div key={j}>{t}</div>
@@ -1795,6 +1851,9 @@ export function AmateurPlayerPage() {
           </span>
         </Tile>
       </div>
+      {data.wedstrijden.length > 0 && (
+        <SeasonChart matches={data.wedstrijden} missed={data.niet_in_selectie ?? []} teamId={s.team_id} />
+      )}
       {data.historiek.length > 0 && <CareerCard rows={data.historiek} tmUrl={s.tm_url} tmStale={data.tm_afwijkend} />}
       <div className="card">
         <h3 className="card-title">Wedstrijden</h3>
@@ -1867,7 +1926,7 @@ export function AmateurPlayerPage() {
 /* ---------- Alle ploegen (sorteerbare lijst) ---------- */
 
 /** Overzicht <-> lijst van alle ploegen. */
-function AmateurViewToggle({ active }: { active: "reeksen" | "ploegen" | "spelers" }) {
+function AmateurViewToggle({ active }: { active: "reeksen" | "ploegen" | "spelers" | "trainers" }) {
   return (
     <div className="seg-toggle amateur-view-toggle" role="group" aria-label="Weergave">
       <Link className={active === "reeksen" ? "active" : ""} to={amateurPaths.home}>
@@ -1878,6 +1937,9 @@ function AmateurViewToggle({ active }: { active: "reeksen" | "ploegen" | "speler
       </Link>
       <Link className={active === "spelers" ? "active" : ""} to={amateurPaths.players}>
         Alle spelers
+      </Link>
+      <Link className={active === "trainers" ? "active" : ""} to={amateurPaths.trainers}>
+        Trainers
       </Link>
     </div>
   );
@@ -2516,6 +2578,945 @@ export function AmateurPlayersPage() {
             rows.length > PLAYER_PAGE && <span className="muted">Alle {total.toLocaleString(LOCALE)} spelers geladen</span>
           )}
         </div>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Trainers (T1) ---------- */
+
+const ROLE_ORDER = ["T1", "T2", "T3", "Keeperstrainer", "TVJO"];
+
+function PpwBadge({ v }: { v: number | null | undefined }) {
+  if (v == null) return <span className="muted">-</span>;
+  const cls = v >= 2 ? "ppg-high" : v >= 1.5 ? "ppg-good" : v >= 1 ? "ppg-mid" : "ppg-low";
+  return <span className={`ppg-badge ${cls}`}>{v.toFixed(2)}</span>;
+}
+
+function WdlText({ t }: { t: { gewonnen: number; gelijk: number; verloren: number } }) {
+  return (
+    <span className="wdl">
+      <span className="w">{t.gewonnen}</span>-<span>{t.gelijk}</span>-<span className="l">{t.verloren}</span>
+    </span>
+  );
+}
+
+const STATUS_LABEL: Record<RbfaTrainerStatus, string> = {
+  actief: "Actief",
+  andere_functie: "Andere functie",
+  andere_ploeg: "Bij andere ploeg",
+  gestopt: "Niet meer actief",
+};
+
+/** Korte functienaam voor de lijst: "Officiële Team Afgevaardigde" -> "AFG", "Keeperstrainer" -> "KT". */
+function shortRole(f: string | null | undefined): string {
+  if (!f) return "";
+  if (/^T\d/.test(f)) return f.split(" ")[0];
+  const known: Record<string, string> = { Keeperstrainer: "KT", TVJO: "TVJO", "Officiële Team Afgevaardigde": "AFG" };
+  if (known[f]) return known[f];
+  return f
+    .split(/[\s-]+/)
+    .filter(Boolean)
+    .map((w) => w[0].toUpperCase())
+    .join("")
+    .slice(0, 3);
+}
+
+/** Compacte status voor de lijst: "Actief", "Gestopt" of het logo van de (nieuwe) ploeg met de
+    functie (ook bij dezelfde ploeg); details bij hover. */
+function TrainerStatusCompact({ t }: { t: RbfaTrainerNow & { ploeg: string | null } }) {
+  if (t.status === "actief" || t.status === "gestopt" || !t.nu_team_id)
+    return (
+      <span
+        className={`trainer-status st-${t.status}`}
+        title={
+          t.status === "actief"
+            ? `T1 van ${t.nu_ploeg ?? t.ploeg ?? ""}`
+            : "Niet meer actief: geen T1 meer op het wedstrijdblad en geen andere functie"
+        }
+      >
+        {t.status === "actief" ? "Actief" : "Gestopt"}
+      </span>
+    );
+  return (
+    <Link
+      to={amateurPaths.team(t.nu_team_id)}
+      className={`trainer-status-logo st-${t.status}`}
+      title={`${t.nu_functie} bij ${t.nu_ploeg}`}
+    >
+      <Crest src={t.nu_logo} size={22} />
+      <small>{shortRole(t.nu_functie)}</small>
+    </Link>
+  );
+}
+
+/** Huidige status van een trainer: actief bij zijn ploeg, andere functie, bij een andere ploeg (met logo) of gestopt. */
+function TrainerStatus({ t, long = false }: { t: Partial<RbfaTrainerNow>; long?: boolean }) {
+  if (!t.status) return null;
+  const badge = <span className={`trainer-status st-${t.status}`}>{STATUS_LABEL[t.status]}</span>;
+  if (t.status === "gestopt" || !t.nu_team_id) return badge;
+  if (t.status === "actief" && !long) return badge;
+  return (
+    <span className="trainer-status-wrap">
+      {badge}
+      <Link to={amateurPaths.team(t.nu_team_id)} className="trainer-now-team" title={t.nu_ploeg ?? undefined}>
+        <Crest src={t.nu_logo} size={18} />
+        <span>{t.status === "actief" ? `T1 van ${t.nu_ploeg}` : `${t.nu_functie} bij ${t.nu_ploeg}`}</span>
+      </Link>
+    </span>
+  );
+}
+
+const shortDate = (iso: string | null | undefined) => (iso ? DAY.format(new Date(iso)) : "-");
+
+/** Staf van een ploeg + de T1's van dit seizoen. */
+function StaffPanel({
+  staf,
+  hist,
+}: {
+  staf: RbfaStaffMember[];
+  hist: { naam: string; trainer_key: string; wedstrijden: number; gewonnen: number; gelijk: number; verloren: number; ppw: number | null; eerste: string | null; laatste: string | null }[];
+}) {
+  const sorted = [...staf].sort(
+    (a, b) =>
+      (ROLE_ORDER.indexOf(a.hoofdfunctie) + 1 || 99) - (ROLE_ORDER.indexOf(b.hoofdfunctie) + 1 || 99) ||
+      a.hoofdfunctie.localeCompare(b.hoofdfunctie) ||
+      a.naam.localeCompare(b.naam),
+  );
+  return (
+    <div className="susp-wrap">
+      {hist.length > 0 && (
+        <div className="card">
+          <h3 className="card-title">T1 dit seizoen</h3>
+          <table className="data compact">
+            <thead>
+              <tr>
+                <th>Trainer</th>
+                <th className="num">Wed.</th>
+                <th>W-G-V</th>
+                <th className="num">Ptn/wed.</th>
+                <th>Periode</th>
+              </tr>
+            </thead>
+            <tbody>
+              {hist.map((h) => (
+                <tr key={h.trainer_key}>
+                  <td>
+                    <Link to={amateurPaths.trainer(h.trainer_key)}>
+                      <strong>{h.naam}</strong>
+                    </Link>
+                  </td>
+                  <td className="num">{h.wedstrijden}</td>
+                  <td>
+                    <WdlText t={h} />
+                  </td>
+                  <td className="num">
+                    <PpwBadge v={h.ppw} />
+                  </td>
+                  <td className="muted">{`${shortDate(h.eerste)} - ${shortDate(h.laatste)}`}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <div className="card">
+        <h3 className="card-title">Staf</h3>
+        <table className="data compact">
+          <thead>
+            <tr>
+              <th>Naam</th>
+              <th>Functie</th>
+              <th>Alle functies</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sorted.map((m) => (
+              <tr key={`${m.trainer_key}-${m.hoofdfunctie}`}>
+                <td>{m.heeft_pagina ? <Link to={amateurPaths.trainer(m.trainer_key)}>{m.naam}</Link> : m.naam}</td>
+                <td>
+                  <span className="amateur-level">{m.hoofdfunctie}</span>
+                </td>
+                <td className="muted">{m.alle_functies && m.alle_functies !== m.hoofdfunctie ? m.alle_functies : ""}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <p className="muted susp-note">Staf volgens de RBFA-clubgegevens; de T1 per wedstrijd komt van de wedstrijdbladen.</p>
+      </div>
+    </div>
+  );
+}
+
+/** "3e Provinciale" -> "3e Prov.", "1e Afdeling" -> "1e Afd." */
+const shortLevel = (n: string) => n.replace("Provinciale", "Prov.").replace("Afdeling", "Afd.");
+
+const STATUS_ORDER: RbfaTrainerStatus[] = ["actief", "andere_ploeg", "andere_functie", "gestopt"];
+
+const TRAINER_KEYS: SortKeys<RbfaTrainerRow> = {
+  naam: (t) => t.naam,
+  status: (t) => STATUS_ORDER.indexOf(t.status),
+  provincie: (t) => t.provincie,
+  ploeg: (t) => t.ploeg,
+  niveau: (t) => t.rang,
+  wedstrijden: (t) => t.wedstrijden,
+  ppw: (t) => t.ppw,
+  winst: (t) => t.winst_pct,
+  voor: (t) => t.voor_pw,
+  tegen: (t) => t.tegen_pw,
+  clean: (t) => (t.wedstrijden ? t.clean_sheets / t.wedstrijden : null),
+};
+
+export function AmateurTrainersPage() {
+  const { data, error } = useLoad(getRbfaTrainers, []);
+  const [q, setQ] = usePageState("trainers-q", "");
+  const [niveau, setNiveau] = usePageState("trainers-niveau", "");
+  const [minWed, setMinWed] = usePageState("trainers-min", "5");
+  const [status, setStatus] = usePageState("trainers-status", "");
+  const [provincie, setProvincie] = usePageState("trainers-provincie", "");
+  const [regio, setRegio] = usePageState("trainers-regio", "");
+  const [reeks, setReeks] = usePageState("trainers-reeks", "");
+  const [meerdere, setMeerdere] = usePageState("trainers-meerdere", false);
+  const all = useMemo(() => data?.trainers ?? [], [data]);
+  const matches = (r: RbfaTrainerRow, skip?: string) => {
+    const t = q.trim().toLowerCase();
+    return (
+      r.wedstrijden >= Number(minWed) &&
+      (skip === "status" || !status || r.status === status) &&
+      (skip === "provincie" || !provincie || r.provincie === provincie) &&
+      (skip === "regio" || !regio || r.regio === regio) &&
+      (skip === "niveau" || !niveau || r.niveau === niveau) &&
+      (skip === "reeks" || !reeks || r.reeks_id === reeks) &&
+      (!meerdere || r.ploegen > 1) &&
+      (!t || `${r.naam} ${r.ploeg ?? ""} ${r.nu_ploeg ?? ""}`.toLowerCase().includes(t))
+    );
+  };
+  const filtered = useMemo(() => all.filter((r) => matches(r)), [all, q, niveau, minWed, status, provincie, regio, reeks, meerdere]);
+  // aantallen per filterwaarde, rekening houdend met de andere filters
+  const counts = (field: "status" | "provincie" | "regio" | "niveau" | "reeks", key: (r: RbfaTrainerRow) => string | null) => {
+    const m = new Map<string, number>();
+    for (const r of all) {
+      const k = key(r);
+      if (k && matches(r, field)) m.set(k, (m.get(k) ?? 0) + 1);
+    }
+    return m;
+  };
+  const anyFilter = q || niveau || status || provincie || regio || reeks || meerdere || minWed !== "5";
+  function exportXlsx() {
+    downloadXlsx("amateur-trainers.xlsx", sort.sorted, [
+      { header: "Trainer", value: (t) => t.naam },
+      { header: "Status", value: (t) => STATUS_LABEL[t.status] },
+      { header: "Nu bij", value: (t) => (t.nu_ploeg ? `${t.nu_functie} ${t.nu_ploeg}` : null) },
+      { header: "Ploeg", value: (t) => t.ploeg },
+      { header: "Provincie", value: (t) => t.provincie },
+      { header: "Niveau", value: (t) => t.niveau },
+      { header: "Reeks", value: (t) => (t.reeks ? reeksLabel({ reeks: t.reeks }) : null) },
+      { header: "Wedstrijden", value: (t) => t.wedstrijden },
+      { header: "Gewonnen", value: (t) => t.gewonnen },
+      { header: "Gelijk", value: (t) => t.gelijk },
+      { header: "Verloren", value: (t) => t.verloren },
+      { header: "Punten per wedstrijd", value: (t) => t.ppw },
+      { header: "Winst %", value: (t) => t.winst_pct },
+      { header: "Goals voor per wedstrijd", value: (t) => t.voor_pw },
+      { header: "Goals tegen per wedstrijd", value: (t) => t.tegen_pw },
+      { header: "Clean sheets", value: (t) => t.clean_sheets },
+    ]);
+  }
+  const sort = useSortable(filtered, TRAINER_KEYS, {
+    textFields: ["naam", "ploeg"],
+    defaults: [{ field: "ppw", order: "desc" }],
+    memoryKey: "trainers-sort",
+  });
+  const rankOf = (niv: string) => all.find((r) => r.niveau === niv)?.rang ?? 9;
+  const levels = [...counts("niveau", (r) => r.niveau)].sort((a, b) => rankOf(a[0]) - rankOf(b[0]));
+  const statuses = counts("status", (r) => r.status);
+  const provinces = counts("provincie", (r) => r.provincie);
+  const regions = counts("regio", (r) => r.regio);
+  const reeksNames = new Map(all.filter((r) => r.reeks_id).map((r) => [r.reeks_id!, r]));
+  const series = [...counts("reeks", (r) => r.reeks_id)].sort(
+    (a, b) =>
+      (reeksNames.get(a[0])?.rang ?? 9) - (reeksNames.get(b[0])?.rang ?? 9) ||
+      reeksLabel({ reeks: reeksNames.get(a[0])?.reeks ?? "" }).localeCompare(reeksLabel({ reeks: reeksNames.get(b[0])?.reeks ?? "" })),
+  );
+
+  if (error) return <div className="page-wide"><p className="error">{error}</p></div>;
+  if (!data) return <Loading />;
+  return (
+    <div className="page-wide">
+      <div className="amateur-title-row">
+        <h1>Amateurvoetbal België</h1>
+        <AmateurViewToggle active="trainers" />
+      </div>
+      <p className="subtitle">
+        Alle T1's van dit seizoen met hun punten per wedstrijd, volgens de wedstrijdbladen. Bij een trainerswissel telt
+        elke wedstrijd voor de trainer die op het wedstrijdblad stond.
+      </p>
+      <div className="filter-toolbar amateur-team-filters">
+        <label className="filter-search">
+          <Search size={16} />
+          <input type="search" placeholder="Zoek trainer of ploeg..." value={q} onChange={(e) => setQ(e.target.value)} />
+        </label>
+        <FilterSelect
+          label="Elke status"
+          value={status}
+          onChange={setStatus}
+          options={STATUS_ORDER.filter((v) => statuses.has(v)).map((v) => ({ value: v, label: STATUS_LABEL[v], count: statuses.get(v) }))}
+        />
+        <FilterSelect
+          label="Alle provincies"
+          value={provincie}
+          onChange={setProvincie}
+          options={[...provinces].sort((a, b) => a[0].localeCompare(b[0])).map(([v, n]) => ({ value: v, label: v, count: n }))}
+        />
+        <FilterSelect
+          label="Alle regio's"
+          value={regio}
+          onChange={setRegio}
+          options={[...regions]
+            .sort((a, b) => (REGIONS_ORDER.indexOf(a[0]) + 1 || 99) - (REGIONS_ORDER.indexOf(b[0]) + 1 || 99))
+            .map(([v, n]) => ({ value: v, label: REGIO_NL[v] ?? v, count: n }))}
+        />
+        <FilterSelect
+          label="Alle niveaus"
+          value={niveau}
+          onChange={(v) => {
+            setNiveau(v);
+            setReeks("");
+          }}
+          options={levels.map(([v, n]) => ({ value: v, label: v, count: n }))}
+        />
+        <FilterSelect
+          label="Alle reeksen"
+          value={reeks}
+          onChange={setReeks}
+          options={series.map(([v, n]) => ({ value: v, label: reeksLabel({ reeks: reeksNames.get(v)?.reeks ?? v }), count: n }))}
+        />
+        <select className="result-country" value={minWed} onChange={(e) => setMinWed(e.target.value)} aria-label="Minimum wedstrijden">
+          {["1", "3", "5", "10"].map((n) => (
+            <option key={n} value={n}>{`Min. ${n} wedstrijden`}</option>
+          ))}
+        </select>
+        <label className="amateur-check">
+          <input type="checkbox" checked={meerdere} onChange={(e) => setMeerdere(e.target.checked)} />
+          T1 bij meerdere ploegen
+        </label>
+        {anyFilter && (
+          <button
+            type="button"
+            className="filter-pill"
+            onClick={() => {
+              setQ("");
+              setNiveau("");
+              setStatus("");
+              setProvincie("");
+              setRegio("");
+              setReeks("");
+              setMeerdere(false);
+              setMinWed("5");
+            }}
+          >
+            Wis filters
+          </button>
+        )}
+        <button type="button" className="filter-pill export-button" onClick={exportXlsx} title="Deze lijst (met filters en sortering) als Excel (.xlsx)">
+          <Download size={14} />
+          Excel
+        </button>
+      </div>
+      <div className="amateur-list-meta">
+        <span className="muted">{`${sort.sorted.length} trainers`}</span>
+        {sort.chips()}
+      </div>
+      <div className="card">
+        <div className="table-wrap">
+          <table className="data compact trainers-table">
+            <thead>
+              <tr>
+                {sort.header("Trainer", "naam")}
+                {sort.header("Status", "status", false, "Actief = T1 op het laatste wedstrijdblad van zijn ploeg; een logo = nu bij die ploeg (hover voor de functie)")}
+                {sort.header("Ploeg", "ploeg")}
+                {sort.header("Niveau", "niveau", false, "Sorteert van hoogste (1e Afdeling) naar laagste klasse")}
+                {sort.header("Wed.", "wedstrijden", true)}
+                <th>W-G-V</th>
+                {sort.header("Ptn/wed.", "ppw", true, "Punten per wedstrijd (3 voor winst, 1 voor gelijk)")}
+                {sort.header("Winst %", "winst", true)}
+                {sort.header("Voor", "voor", true, "Doelpunten voor per wedstrijd")}
+                {sort.header("Tegen", "tegen", true, "Doelpunten tegen per wedstrijd")}
+                {sort.header("CS", "clean", true, "Clean sheets: percentage wedstrijden zonder tegengoal")}
+              </tr>
+            </thead>
+            <tbody>
+              {sort.sorted.map((t) => (
+                <tr key={`${t.trainer_key}-${t.team_id}`}>
+                  <td>
+                    <Link to={amateurPaths.trainer(t.trainer_key)}>
+                      <strong>{t.naam}</strong>
+                    </Link>
+                    {t.ploegen > 1 && <small className="muted trainer-multi">{`${t.ploegen} ploegen`}</small>}
+                  </td>
+                  <td className="trainer-status-cell">
+                    <TrainerStatusCompact t={t} />
+                  </td>
+                  <td className="trainer-team-cell">
+                    {t.ploeg ? (
+                      <span title={[t.ploeg, t.provincie].filter(Boolean).join(" · ")}>
+                        <TeamLink id={t.team_id} name={t.ploeg} logo={t.logo_url} size={18} />
+                      </span>
+                    ) : (
+                      "-"
+                    )}
+                  </td>
+                  <td>{t.niveau ? <span className="amateur-level" title={t.reeks ? reeksLabel({ reeks: t.reeks }) : undefined}>{shortLevel(t.niveau)}</span> : "-"}</td>
+                  <td className="num">{t.wedstrijden}</td>
+                  <td>
+                    <WdlText t={t} />
+                  </td>
+                  <td className="num">
+                    <PpwBadge v={t.ppw} />
+                  </td>
+                  <td className="num">{t.winst_pct != null ? `${t.winst_pct}%` : "-"}</td>
+                  <td className="num">{t.voor_pw?.toFixed(2) ?? "-"}</td>
+                  <td className="num">{t.tegen_pw?.toFixed(2) ?? "-"}</td>
+                  <td className="num">{t.wedstrijden ? `${Math.round((100 * t.clean_sheets) / t.wedstrijden)}%` : "-"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const RESULT_SHORT = { W: "W", D: "G", L: "V" } as const;
+
+/** Verhouding winst/gelijk/verlies als dun gestapeld balkje. */
+function WdlBar({ t }: { t: { gewonnen: number; gelijk: number; verloren: number } }) {
+  const n = t.gewonnen + t.gelijk + t.verloren;
+  if (!n) return null;
+  return (
+    <div className="wdl-bar" aria-hidden="true">
+      {t.gewonnen > 0 && <span className="w" style={{ flexGrow: t.gewonnen }} />}
+      {t.gelijk > 0 && <span className="d" style={{ flexGrow: t.gelijk }} />}
+      {t.verloren > 0 && <span className="l" style={{ flexGrow: t.verloren }} />}
+    </div>
+  );
+}
+
+/** Eén wedstrijd van de trainer als uitslagregel: thuisploeg links, uitploeg rechts, zijn ploeg vet. */
+function TrainerMatchRow({ m }: { m: RbfaTrainerMatch }) {
+  const d = m.aftrap ? new Date(m.aftrap) : null;
+  const own = (
+    <span className="tm-own">
+      <Crest src={m.logo_url} size={20} />
+      <span className="result-team-name">{m.ploeg}</span>
+    </span>
+  );
+  const opp = (
+    <span className="tm-opp">
+      <Crest src={m.tegen_logo} size={20} />
+      <span className="result-team-name">{m.tegenstander}</span>
+    </span>
+  );
+  const [gh, ga] = m.thuis ? [m.voor, m.tegen] : [m.tegen, m.voor];
+  return (
+    <li>
+      <Link className="tm-row" to={amateurPaths.match(m.match_id)} title="Bekijk de wedstrijd">
+        <span className="result-date muted">{d ? DAY.format(d) : "-"}</span>
+        <span className={`form-dot form-${m.uitslag}`}>{RESULT_SHORT[m.uitslag]}</span>
+        <span className="tm-side right">{m.thuis ? own : opp}</span>
+        <span className="result-score">{`${gh}-${ga}`}</span>
+        <span className="tm-side">{m.thuis ? opp : own}</span>
+      </Link>
+    </li>
+  );
+}
+
+function TrainerStintCard({ p, single }: { p: RbfaTrainerStint; single: boolean }) {
+  return (
+    <div className="card tstint">
+      <div className="tstint-head">
+        <Crest src={p.logo_url} size={40} />
+        <div style={{ minWidth: 0 }}>
+          <Link to={amateurPaths.team(p.team_id)} className="tstint-team">
+            {p.ploeg}
+          </Link>
+          <div className="muted tstint-sub">
+            {p.reeks_id && p.reeks ? <Link to={amateurPaths.reeks(p.reeks_id)}>{reeksLabel({ reeks: p.reeks })}</Link> : null}
+            {p.positie ? ` · ${p.positie}e van ${p.aantal}` : ""}
+          </div>
+        </div>
+        <span className={`trainer-status ${p.huidig ? "st-actief" : "st-gestopt"}`}>{p.huidig ? "Huidige T1" : "Vertrokken"}</span>
+      </div>
+      <div className="tstint-stats">
+        <div>
+          <div className="tstint-label">Ptn/wed.</div>
+          <PpwBadge v={p.ppw} />
+        </div>
+        <div>
+          <div className="tstint-label">Wedstrijden</div>
+          <strong>{p.wedstrijden}</strong>
+        </div>
+        <div>
+          <div className="tstint-label">W-G-V</div>
+          <WdlText t={p} />
+        </div>
+        <div>
+          <div className="tstint-label">Doelpunten</div>
+          <strong>{`${p.voor}-${p.tegen}`}</strong>
+        </div>
+      </div>
+      <WdlBar t={p} />
+      <div className="tstint-foot muted">
+        <span>{`${shortDate(p.eerste)} - ${shortDate(p.laatste)}`}</span>
+        {p.wed_anderen > 0 && (
+          <span title="Dezelfde ploeg dit seizoen onder een andere T1">
+            {"Ploeg onder andere T1: "}
+            <PpwBadge v={p.ppw_anderen} />
+            {` in ${p.wed_anderen} wed.`}
+          </span>
+        )}
+        {!single && (p.geel ?? 0) + (p.rood ?? 0) > 0 && (
+          <span className="preview-cards">
+            <CardIcon card="Yellow" /> {p.geel ?? 0} <CardIcon card="Red" /> {p.rood ?? 0}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export function AmateurTrainerPage() {
+  const { trainerKey = "" } = useParams();
+  const { data, error } = useLoad(() => getRbfaTrainer(trainerKey), [trainerKey]);
+  const [shown, setShown] = useState(15);
+  if (error) return <div className="page-wide"><p className="error">{error}</p></div>;
+  if (!data) return <Loading />;
+  const t = data.totaal;
+  const tr = data.trainer;
+  const last =
+    data.ploegen.find((p) => p.team_id === tr.laatste_team_id) ?? data.ploegen.find((p) => p.huidig) ?? data.ploegen[0];
+  const heroLogo = tr.status && tr.status !== "gestopt" && tr.nu_logo ? tr.nu_logo : last?.logo_url;
+  const kaarten = data.ploegen.reduce((a, p) => [a[0] + (p.geel ?? 0), a[1] + (p.rood ?? 0)], [0, 0]);
+  const chrono = [...data.wedstrijden].reverse();
+  return (
+    <div className="page-wide">
+      <BackLink fallback={amateurPaths.trainers}>Terug</BackLink>
+      <div className="profile-hero">
+        {heroLogo && <img className="crest-lg amateur-crest-lg" src={heroLogo} alt="" />}
+        <div style={{ minWidth: 0 }}>
+          <h1>{tr.naam}</h1>
+          <div className="club-hero-meta amateur-chips">
+            <TrainerStatus t={tr} long />
+          </div>
+          {last && (
+            <div className="club-hero-meta amateur-chips" style={{ marginTop: 6 }}>
+              {/* bij een actieve T1 staat de ploeg al in de status erboven */}
+              {tr.status !== "actief" && (
+                <>
+                  <span className="muted">Laatst T1 van</span>
+                  <Link className="meta-chip" to={amateurPaths.team(last.team_id)}>
+                    <Crest src={last.logo_url} size={16} />
+                    {last.ploeg}
+                  </Link>
+                </>
+              )}
+              {last.reeks_id && last.reeks && (
+                <Link className="meta-chip" to={amateurPaths.reeks(last.reeks_id)}>
+                  {reeksLabel({ reeks: last.reeks })}
+                  {last.niveau ? ` · ${last.niveau}` : ""}
+                </Link>
+              )}
+              {data.ploegen.length > 1 && <span className="meta-chip">{`T1 van ${data.ploegen.length} ploegen dit seizoen`}</span>}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {t && (
+        <div className="stat-grid" style={{ marginBottom: 22 }}>
+          <Tile icon={<Trophy size={13} />} label="Punten per wedstrijd">
+            <PpwBadge v={t.ppw} />
+            <div className="muted tile-sub">{`${t.wedstrijden} wedstrijden · ${t.winst_pct ?? 0}% gewonnen`}</div>
+          </Tile>
+          <Tile icon={<CalendarDays size={13} />} label="Winst / gelijk / verlies">
+            <WdlText t={t} />
+            <WdlBar t={t} />
+          </Tile>
+          <Tile icon={<Goal size={13} />} label="Doelpunten">
+            {`${t.voor}-${t.tegen}`}
+            <div className="muted tile-sub">{`${t.voor_pw?.toFixed(2)} voor en ${t.tegen_pw?.toFixed(2)} tegen per wedstrijd · ${t.clean_sheets} clean sheets`}</div>
+          </Tile>
+          <Tile icon={<Shield size={13} />} label="Thuis / uit">
+            <span className="tsplit">
+              <span>
+                <small className="muted">Thuis</small> <PpwBadge v={data.thuis?.ppw} />
+              </span>
+              <span>
+                <small className="muted">Uit</small> <PpwBadge v={data.uit?.ppw} />
+              </span>
+            </span>
+            <div className="muted tile-sub">
+              {`${data.thuis?.wedstrijden ?? 0} thuis · ${data.uit?.wedstrijden ?? 0} uit · kaarten T1: `}
+              <span className="preview-cards">
+                <CardIcon card="Yellow" /> {kaarten[0]} <CardIcon card="Red" /> {kaarten[1]}
+              </span>
+            </div>
+          </Tile>
+        </div>
+      )}
+
+      {chrono.length > 0 && (
+        <div className="card">
+          <h3 className="card-title">Resultaten dit seizoen</h3>
+          <div className="tresults">
+            {chrono.map((m) => (
+              <Link
+                key={m.match_id}
+                to={amateurPaths.match(m.match_id)}
+                className={`form-dot form-${m.uitslag}`}
+                title={`${m.aftrap ? DAY.format(new Date(m.aftrap)) : ""} · ${m.ploeg} ${m.thuis ? "vs" : "@"} ${m.tegenstander}: ${m.voor}-${m.tegen}`}
+              >
+                {RESULT_SHORT[m.uitslag]}
+              </Link>
+            ))}
+          </div>
+          <div className="muted tresults-note">Oudste links, meest recente rechts; bij hover de wedstrijd.</div>
+        </div>
+      )}
+
+      {data.ploegen.length > 0 && (
+        <>
+          <h3 className="tstint-title">{data.ploegen.length > 1 ? "Per ploeg" : "Ploeg"}</h3>
+          <div className="tstint-grid">
+            {data.ploegen.map((p) => (
+              <TrainerStintCard key={p.team_id} p={p} single={data.ploegen.length === 1} />
+            ))}
+          </div>
+        </>
+      )}
+
+      {data.wedstrijden.length > 0 && (
+        <div className="card">
+          <h3 className="card-title">{`Wedstrijden als T1 (${data.wedstrijden.length})`}</h3>
+          <ul className="tm-list">
+            {data.wedstrijden.slice(0, shown).map((m) => (
+              <TrainerMatchRow key={m.match_id} m={m} />
+            ))}
+          </ul>
+          {shown < data.wedstrijden.length && (
+            <button type="button" className="filter-pill" onClick={() => setShown((n) => n + 40)}>
+              Meer wedstrijden
+            </button>
+          )}
+        </div>
+      )}
+
+      {data.functies.length > 0 && (
+        <div className="card">
+          <h3 className="card-title">Op de staflijst van de club</h3>
+          <div className="trainer-roles">
+            {data.functies.map((f) => (
+              <div key={`${f.team_id}-${f.hoofdfunctie}`} className="susp-risk-row">
+                <span className="amateur-level">{f.hoofdfunctie}</span>
+                <TeamLink id={f.team_id} name={f.ploeg ?? "-"} logo={f.logo_url} size={16} />
+                {f.alle_functies && f.alle_functies !== f.hoofdfunctie && <span className="muted">{f.alle_functies}</span>}
+              </div>
+            ))}
+          </div>
+          <p className="muted susp-note">
+            De staflijst van de club wordt niet altijd bijgewerkt; wie T1 is, komt van de wedstrijdbladen.
+          </p>
+        </div>
+      )}
+      <p className="muted susp-note" style={{ marginTop: 12 }}>
+        De T1 per wedstrijd is afgeleid uit de wedstrijdbladen (wie wanneer T1 was en hoeveel wedstrijden); bij een
+        interim midden in het seizoen kan een enkele wedstrijd bij de verkeerde T1 staan.
+      </p>
+    </div>
+  );
+}
+
+const REEKS_TRAINER_KEYS: SortKeys<RbfaReeksTrainer> = {
+  naam: (t) => t.naam,
+  status: (t) => STATUS_ORDER.indexOf(t.status),
+  ploeg: (t) => t.ploeg,
+  stand: (t) => t.positie,
+  wedstrijden: (t) => t.wedstrijden,
+  ppw: (t) => t.ppw,
+  voor: (t) => t.voor_pw,
+  tegen: (t) => t.tegen_pw,
+  eerste: (t) => t.eerste,
+};
+
+/** Tab Trainers op een reekspagina: T1's van de ploegen in de reeks. */
+function ReeksTrainersPanel({ reeksId }: { reeksId: string }) {
+  const { data, error } = useLoad(() => getRbfaReeksTrainers(reeksId), [reeksId]);
+  const rows = useMemo(() => data?.trainers ?? [], [data]);
+  const sort = useSortable(rows, REEKS_TRAINER_KEYS, {
+    textFields: ["naam", "ploeg"],
+    defaults: [
+      { field: "stand", order: "asc" },
+      { field: "wedstrijden", order: "desc" },
+    ],
+    memoryKey: "reeks-trainers-sort",
+  });
+  if (error) return <p className="error">{error}</p>;
+  if (!data) return <div className="muted">Laden...</div>;
+  return (
+    <div className="card">
+      <div className="reeks-trainers-head">
+        {sort.chips()}
+      </div>
+      <div className="table-wrap">
+        <table className="data compact trainers-table">
+          <thead>
+            <tr>
+              {sort.header("Trainer", "naam")}
+              {sort.header("Status", "status", false, "Actief = T1 op het laatste wedstrijdblad van zijn ploeg; een logo = nu bij die ploeg (hover voor de functie)")}
+              {sort.header("Ploeg", "ploeg")}
+              {sort.header("Stand", "stand", true)}
+              {sort.header("Wed.", "wedstrijden", true)}
+              <th>W-G-V</th>
+              {sort.header("Ptn/wed.", "ppw", true, "Punten per wedstrijd (3 voor winst, 1 voor gelijk)")}
+              {sort.header("Voor", "voor", true, "Doelpunten voor per wedstrijd")}
+              {sort.header("Tegen", "tegen", true, "Doelpunten tegen per wedstrijd")}
+              {sort.header("Periode", "eerste")}
+            </tr>
+          </thead>
+          <tbody>
+            {sort.sorted.map((t) => (
+              <tr key={`${t.trainer_key}-${t.team_id}`}>
+                <td>
+                  <Link to={amateurPaths.trainer(t.trainer_key)}>
+                    <strong>{t.naam}</strong>
+                  </Link>
+                </td>
+                <td className="trainer-status-cell">
+                  <TrainerStatusCompact t={t} />
+                </td>
+                <td className="trainer-team-cell">
+                  {t.ploeg ? <TeamLink id={t.team_id} name={t.ploeg} logo={t.logo_url} size={18} /> : "-"}
+                </td>
+                <td className="num">{t.positie ?? "-"}</td>
+                <td className="num">{t.wedstrijden ?? "-"}</td>
+                <td>
+                  <WdlText t={t} />
+                </td>
+                <td className="num">
+                  <PpwBadge v={t.ppw} />
+                </td>
+                <td className="num">{t.voor_pw?.toFixed(2) ?? "-"}</td>
+                <td className="num">{t.tegen_pw?.toFixed(2) ?? "-"}</td>
+                <td className="muted">{`${shortDate(t.eerste)} - ${shortDate(t.laatste)}`}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+/* ---------- Seizoensverloop van een speler ---------- */
+
+type SeasonItem = {
+  match_id: number;
+  aftrap: string | null;
+  tegen: string;
+  thuis: boolean;
+  voor: number | null;
+  tegen_goals: number | null;
+  /** null = niet op het wedstrijdblad */
+  minuten: number | null;
+  basis: boolean;
+  in_minuut: number | null;
+  uit_minuut: number | null;
+  goals: number;
+  eigen_goals: number;
+  geel: number;
+  rood: number;
+};
+
+/** Speeltijd per wedstrijd (staafjes, 0-90'), met doelpunten en kaarten erboven. Eén kolom per
+    gespeelde wedstrijd van zijn ploeg, ook als hij niet op het wedstrijdblad stond. */
+function SeasonChart({
+  matches,
+  missed,
+  teamId,
+}: {
+  matches: RbfaPlayerMatch[];
+  missed: NonNullable<Awaited<ReturnType<typeof getRbfaPlayer>>["niet_in_selectie"]>;
+  teamId: number;
+}) {
+  const [hover, setHover] = useState<number | null>(null);
+  const items: SeasonItem[] = useMemo(() => {
+    const played = matches
+      .filter((m) => m.status === "gespeeld")
+      .map((m) => {
+        const home = m.thuis_team_id === teamId;
+        return {
+          match_id: m.match_id,
+          aftrap: m.aftrap,
+          tegen: home ? m.uitploeg : m.thuisploeg,
+          thuis: home,
+          voor: home ? m.goals_thuis : m.goals_uit,
+          tegen_goals: home ? m.goals_uit : m.goals_thuis,
+          minuten: m.minuten ?? 0,
+          basis: !!m.basis,
+          in_minuut: m.in_minuut ?? null,
+          uit_minuut: m.uit_minuut ?? null,
+          goals: (m.goals ?? 0) + (m.penalties ?? 0),
+          eigen_goals: m.eigen_goals ?? 0,
+          geel: m.geel ?? 0,
+          rood: m.rood ?? 0,
+        };
+      });
+    const absent = missed.map((m) => {
+      const home = m.thuis_team_id === teamId;
+      return {
+        match_id: m.match_id,
+        aftrap: m.aftrap,
+        tegen: home ? m.uitploeg : m.thuisploeg,
+        thuis: home,
+        voor: home ? m.goals_thuis : m.goals_uit,
+        tegen_goals: home ? m.goals_uit : m.goals_thuis,
+        minuten: null,
+        basis: false,
+        in_minuut: null,
+        uit_minuut: null,
+        goals: 0,
+        eigen_goals: 0,
+        geel: 0,
+        rood: 0,
+      };
+    });
+    return [...played, ...absent].sort((a, b) => (a.aftrap ?? "").localeCompare(b.aftrap ?? ""));
+  }, [matches, missed, teamId]);
+  if (items.length === 0) return null;
+  const max = Math.max(90, ...items.map((i) => i.minuten ?? 0));
+  const months = items.map((i, idx) => {
+    const d = i.aftrap ? new Date(i.aftrap) : null;
+    const prev = idx > 0 && items[idx - 1].aftrap ? new Date(items[idx - 1].aftrap!) : null;
+    return d && (!prev || prev.getMonth() !== d.getMonth()) ? MONTH.format(d) : null;
+  });
+  const h = hover != null ? items[hover] : null;
+  const desc = (i: SeasonItem) =>
+    i.minuten == null
+      ? "Niet in de selectie"
+      : i.minuten === 0
+        ? "Op de bank, niet ingevallen"
+        : i.basis
+          ? i.uit_minuut != null
+            ? `Basis, gewisseld in minuut ${i.uit_minuut}`
+            : "Volledige wedstrijd (basis)"
+          : `Ingevallen in minuut ${i.in_minuut ?? "?"}`;
+  return (
+    <div className="card season-chart-card">
+      <h3 className="card-title">Seizoensverloop</h3>
+      <div className="psc" onMouseLeave={() => setHover(null)}>
+        <div className="psc-axis" aria-hidden="true">
+          <span style={{ bottom: "100%" }}>{`${max}'`}</span>
+          <span style={{ bottom: `${(45 / max) * 100}%` }}>45'</span>
+          <span style={{ bottom: 0 }}>0'</span>
+        </div>
+        <div className="psc-area">
+          <div className="psc-icons-row">
+            {items.map((i, idx) => (
+              <div key={i.match_id} className={`psc-icons${hover === idx ? " hover" : ""}`}>
+                {i.rood > 0 && <span className="psc-card r" />}
+                {i.geel > 0 && Array.from({ length: Math.min(i.geel, 2) }, (_, k) => <span key={k} className="psc-card y" />)}
+                {i.eigen_goals > 0 && <SoccerBall size={11} own />}
+                {i.goals > 3 ? (
+                  <span className="psc-goal-n">
+                    <SoccerBall size={11} />
+                    {i.goals}
+                  </span>
+                ) : (
+                  Array.from({ length: i.goals }, (_, k) => <SoccerBall key={k} size={11} />)
+                )}
+              </div>
+            ))}
+          </div>
+          <div className="psc-plot">
+            <div className="psc-grid" style={{ bottom: `${(45 / max) * 100}%` }} />
+            <div className="psc-grid" style={{ bottom: `${(90 / max) * 100}%` }} />
+            {items.map((i, idx) => (
+              <Link
+                key={i.match_id}
+                to={amateurPaths.match(i.match_id)}
+                className={`psc-col${hover === idx ? " hover" : ""}`}
+                onMouseEnter={() => setHover(idx)}
+                onFocus={() => setHover(idx)}
+                aria-label={`${i.aftrap ? DAY.format(new Date(i.aftrap)) : ""} ${i.tegen}: ${desc(i)}`}
+              >
+                {i.minuten == null ? (
+                  <span className="psc-absent" />
+                ) : i.minuten === 0 ? (
+                  <span className="psc-bench" />
+                ) : (
+                  <span className={`psc-bar${i.basis ? "" : " sub"}`} style={{ height: `${(i.minuten / max) * 100}%` }} />
+                )}
+              </Link>
+            ))}
+          </div>
+          <div className="psc-x" aria-hidden="true">
+            {items.map((i, idx) => (
+              <span key={i.match_id}>{months[idx] ?? ""}</span>
+            ))}
+          </div>
+          {h && hover != null && (
+            <div
+              className="psc-tip"
+              style={{ left: `${((hover + 0.5) / items.length) * 100}%` }}
+              data-side={hover > items.length / 2 ? "left" : "right"}
+            >
+              <div className="psc-tip-head">
+                <span className="muted">{h.aftrap ? DAY.format(new Date(h.aftrap)) : ""}</span>
+                {h.voor != null && h.tegen_goals != null && (
+                  <span
+                    className={`form-dot form-${h.voor > h.tegen_goals ? "W" : h.voor < h.tegen_goals ? "L" : "D"}`}
+                  >
+                    {h.voor > h.tegen_goals ? "W" : h.voor < h.tegen_goals ? "V" : "G"}
+                  </span>
+                )}
+              </div>
+              <strong>{`${h.thuis ? "vs" : "@"} ${h.tegen} ${h.voor ?? ""}-${h.tegen_goals ?? ""}`}</strong>
+              <div>
+                {h.minuten != null && h.minuten > 0 ? <b>{`${h.minuten}' `}</b> : null}
+                <span className="muted">{desc(h)}</span>
+              </div>
+              {(h.goals > 0 || h.eigen_goals > 0 || h.geel > 0 || h.rood > 0) && (
+                <div className="psc-tip-ev">
+                  {h.goals > 0 && <span>{`${h.goals} ${h.goals === 1 ? "doelpunt" : "doelpunten"}`}</span>}
+                  {h.eigen_goals > 0 && <span>{`${h.eigen_goals} eigen doelpunt`}</span>}
+                  {h.geel > 0 && <span>{h.geel > 1 ? "2 gele kaarten" : "gele kaart"}</span>}
+                  {h.rood > 0 && <span>rode kaart</span>}
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      </div>
+      <div className="psc-key muted">
+        <span>
+          <i className="psc-key-bar" /> basis
+        </span>
+        <span>
+          <i className="psc-key-bar sub" /> ingevallen
+        </span>
+        <span>
+          <i className="psc-key-bench" /> op de bank
+        </span>
+        <span>
+          <i className="psc-key-absent" /> niet in de selectie
+        </span>
+        <span>
+          <SoccerBall size={11} /> doelpunt
+        </span>
+        <span>
+          <i className="psc-card y" /> <i className="psc-card r" /> kaart
+        </span>
       </div>
     </div>
   );

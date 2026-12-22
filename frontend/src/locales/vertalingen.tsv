@@ -1310,3 +1310,127 @@ Scheidsrechter: {0}	Arbitre : {0}	Referee: {0}
 Schorsingen zijn een verwachting op basis van de kaarten op de wedstrijdbladen; de officiële beslissing van de bond kan afwijken.	Les suspensions sont une prévision basée sur les cartes des feuilles de match ; la décision officielle de la fédération peut différer.	Suspensions are an estimate based on the cards on the match sheets; the federation's official decision may differ.
 thuis tegen {0}: {1}-{2}	à domicile contre {0} : {1}-{2}	home vs {0}: {1}-{2}
 uit tegen {0}: {1}-{2}	à l'extérieur contre {0} : {1}-{2}	away at {0}: {1}-{2}
+Trainer (T1)	Entraîneur (T1)	Head coach (T1)
+T1 dit seizoen	T1 cette saison	Head coaches this season
+Staf	Staff	Staff
+Staf ({0})	Staff ({0})	Staff ({0})
+Functie	Fonction	Role
+Alle functies	Toutes les fonctions	All roles
+Goals voor	Buts pour	Goals for
+Goals tegen	Buts contre	Goals against
+Andere T1	Autre T1	Other T1
+Kaarten T1	Cartes T1	T1 cards
+Per ploeg	Par équipe	Per team
+Functies volgens de club	Fonctions selon le club	Roles according to the club
+Wedstrijden als T1 ({0})	Matchs comme T1 ({0})	Matches as head coach ({0})
+Laatste 5 wedstrijden	5 derniers matchs	Last 5 matches
+nu	actuel	now
+thuis tegen	à domicile contre	home vs
+uit bij	à l'extérieur chez	away at
+T1 van 	T1 de 	Head coach of 
+Trainer in het amateurvoetbal	Entraîneur dans le football amateur	Coach in amateur football
+Zoek trainer of ploeg...	Chercher un entraîneur ou une équipe...	Search coach or team...
+Enkel huidige T1's	Seulement les T1 actuels	Current head coaches only
+Min. {0} wedstrijden	Min. {0} matchs	Min. {0} matches
+ · {0} ploegen	 · {0} équipes	 · {0} teams
+{0} wedstrijden · {1}% winst	{0} matchs · {1}% de victoires	{0} matches · {1}% wins
+{0} clean sheets	{0} clean sheets	{0} clean sheets
+{0} · {1}-{2} · {3} wed.	{0} · {1}-{2} · {3} matchs	{0} · {1}-{2} · {3} matches
+ · {0} ptn/wed.	 · {0} pts/match	 · {0} pts/match
+Punten per wedstrijd (3 voor winst, 1 voor gelijk)	Points par match (3 pour une victoire, 1 pour un nul)	Points per match (3 for a win, 1 for a draw)
+Doelpunten voor per wedstrijd	Buts pour par match	Goals for per match
+Doelpunten tegen per wedstrijd	Buts contre par match	Goals against per match
+Percentage wedstrijden zonder tegengoal	Pourcentage de matchs sans but encaissé	Share of matches without conceding
+Punten per wedstrijd van dezelfde ploeg onder een andere T1 dit seizoen	Points par match de la même équipe sous un autre T1 cette saison	Points per match of the same team under another head coach this season
+Staf volgens de RBFA-clubgegevens; de T1 per wedstrijd komt van de wedstrijdbladen.	Staff selon les données de club de l'URBSFA ; le T1 par match vient des feuilles de match.	Staff according to the RBFA club data; the head coach per match comes from the match sheets.
+De T1 per wedstrijd is afgeleid uit de wedstrijdbladen (wie wanneer T1 was en hoeveel wedstrijden); bij een interim midden in het seizoen kan een enkele wedstrijd bij de verkeerde T1 staan.	Le T1 par match est déduit des feuilles de match (qui était T1, quand et pour combien de matchs) ; en cas d'intérim en cours de saison, un match peut être attribué au mauvais T1.	The head coach per match is derived from the match sheets (who was head coach, when and for how many matches); with a mid-season interim a single match may be credited to the wrong coach.
+Actief	Actif	Active
+Andere functie	Autre fonction	Other role
+Bij andere ploeg	Dans une autre équipe	At another team
+Niet meer actief	Plus actif	No longer active
+Elke status	Tous les statuts	Any status
+Status	Statut	Status
+T1 bij meerdere ploegen	T1 de plusieurs équipes	Head coach of several teams
+T1 van {0}	T1 de {0}	Head coach of {0}
+{0} bij {1}	{0} à {1}	{0} at {1}
+Laatste ploeg als T1: 	Dernière équipe comme T1 : 	Last team as head coach: 
+Actief = T1 op het laatste wedstrijdblad van zijn ploeg	Actif = T1 sur la dernière feuille de match de son équipe	Active = head coach on the team's latest match sheet
+Gestopt	Arrêté	Stopped
+Voor	Pour	For
+Tegen	Contre	Against
+CS	CS	CS
+Niet meer actief: geen T1 meer op het wedstrijdblad en geen andere functie	Plus actif : plus T1 sur la feuille de match et aucune autre fonction	No longer active: not head coach on the match sheet any more and no other role
+Clean sheets: percentage wedstrijden zonder tegengoal	Clean sheets : pourcentage de matchs sans but encaissé	Clean sheets: share of matches without conceding
+Actief = T1 op het laatste wedstrijdblad van zijn ploeg; een logo = nu bij die ploeg (hover voor de functie)	Actif = T1 sur la dernière feuille de match de son équipe ; un logo = maintenant dans cette équipe (survolez pour la fonction)	Active = head coach on the team's latest match sheet; a logo = now at that team (hover for the role)
+Enkel T1 ({0})	Seulement T1 ({0})	Head coaches only ({0})
+Enkel T2 ({0})	Seulement T2 ({0})	Assistants only ({0})
+T1 en T2	T1 et T2	Head coaches and assistants
+T2 · cijfers van de ploeg	T2 · chiffres de l'équipe	Assistant · team figures
+T1 ({0})	T1 ({0})	Head coaches ({0})
+T2 ({0})	T2 ({0})	Assistants ({0})
+Seizoensverloop	Évolution de la saison	Season overview
+basis	titulaire	started
+ingevallen	entré en jeu	came on
+op de bank	sur le banc	on the bench
+niet in de selectie	pas dans la sélection	not in the squad
+doelpunt	but	goal
+kaart	carton	card
+Niet in de selectie	Pas dans la sélection	Not in the squad
+Op de bank, niet ingevallen	Sur le banc, pas entré en jeu	On the bench, did not come on
+Volledige wedstrijd (basis)	Match complet (titulaire)	Full match (started)
+Basis, gewisseld in minuut {0}	Titulaire, remplacé à la {0}e minute	Started, substituted in minute {0}
+{0} doelpunt	{0} but	{0} goal
+{0} eigen doelpunt	{0} but contre son camp	{0} own goal
+2 gele kaarten	2 cartons jaunes	2 yellow cards
+gele kaart	carton jaune	yellow card
+T2 · geen eigen wedstrijdcijfers	T2 · pas de chiffres de match propres	Assistant · no match figures of their own
+Geen T2 per wedstrijd in de RBFA-gegevens	Pas de T2 par match dans les données de l'URBSFA	No assistant per match in the RBFA data
+Alle T1's van dit seizoen met hun punten per wedstrijd, volgens de wedstrijdbladen. Bij een trainerswissel telt elke wedstrijd voor de trainer die op het wedstrijdblad stond.	Tous les T1 de cette saison avec leurs points par match, selon les feuilles de match. En cas de changement d'entraîneur, chaque match compte pour l'entraîneur inscrit sur la feuille de match.	All head coaches this season with their points per match, from the match sheets. After a coaching change, each match counts for the coach on that match sheet.
+Werelddeel	Continent	Continent
+Werelddelen	Continents	Continents
+Europa	Europe	Europe
+Zuid-Amerika	Amérique du Sud	South America
+Noord- en Midden-Amerika	Amérique du Nord et centrale	North and Central America
+Afrika	Afrique	Africa
+Azië	Asie	Asia
+Oceanië	Océanie	Oceania
+Champions League-voorrondes	Qualifications de la Ligue des champions	Champions League qualifying
+Europa League-voorrondes	Qualifications de la Ligue Europa	Europa League qualifying
+Conference League-voorrondes	Qualifications de la Ligue Conférence	Conference League qualifying
+Play-off voor de Conference League	Barrage pour la Ligue Conférence	Conference League play-off
+Naar de 1/8e finales	Qualifié pour les huitièmes de finale	To the round of 16
+Rechtstreeks naar de 1/8e finales	Directement en huitièmes de finale	Straight to the round of 16
+Tussenronde: play-offs voor de 1/8e finales	Tour intermédiaire : barrages pour les huitièmes	Knockout play-offs for the round of 16
+Naar de kwartfinales	Qualifié pour les quarts de finale	To the quarter-finals
+Naar de halve finales	Qualifié pour les demi-finales	To the semi-finals
+Naar de volgende ronde	Qualifié pour le tour suivant	To the next stage
+Mogelijk naar de volgende ronde	Qualification possible pour le tour suivant	Possible qualification for the next stage
+Play-off om de titel	Play-off pour le titre	Championship play-off
+Promotie	Promotion	Promotion
+Promotie-eindronde	Tour final de promotion	Promotion play-offs
+Degradatie	Relégation	Relegation
+Degradatie-play-off	Play-off de relégation	Relegation play-off
+Mogelijke degradatie	Relégation possible	Possible relegation
+Copa Libertadores-voorrondes	Qualifications de la Copa Libertadores	Copa Libertadores qualifying
+AFC Champions League Elite-voorrondes	Qualifications de l'AFC Champions League Elite	AFC Champions League Elite qualifying
+CAF Champions League-voorrondes	Qualifications de la Ligue des champions de la CAF	CAF Champions League qualifying
+CAF Confederation Cup-voorrondes	Qualifications de la Coupe de la confédération	CAF Confederation Cup qualifying
+Play-offs Copa Libertadores	Barrages de la Copa Libertadores	Copa Libertadores play-offs
+Kampioen	Champion	Champion
+Play-off middenmoot	Play-off du milieu de tableau	Mid-table play-off
+Mogelijke promotie-play-off	Play-off de promotion possible	Possible promotion play-off
+Promotiegroep	Groupe de promotion	Promotion group
+Overige plaatsen: uitgeschakeld	Autres places : éliminé	Other places: eliminated
+Zone	Zone	Zone
+Niet in selectie	Pas dans le groupe	Not in squad
+Interland	Sélection nationale	International duty
+Geen opstelling	Pas de composition	No line-up
+Enkel gespeelde wedstrijden	Uniquement les matchs joués	Only matches played
+Passnauwkeurigheid	Précision des passes	Pass accuracy
+Gesp.	Joués	Played
+Ploegwedstrijden	Matchs de l'équipe	Team matches
+Op de bank	Sur le banc	On the bench
+Niet in selectie / afwezig	Pas sélectionné / absent	Not in squad / absent
+Min./ploegwedstrijd	Min./match de l'équipe	Min./team match
+Extra min./ploegwedstrijd (trend)	Min. en plus/match de l'équipe (tendance)	Extra min./team match (trend)
+Gemiddeld meer minuten per wedstrijd van zijn ploeg dan eerder dit seizoen (bank en niet geselecteerd = 0)	En moyenne plus de minutes par match de son équipe que plus tôt cette saison (banc et non sélectionné = 0)	More minutes per team match on average than earlier this season (bench and not selected = 0)

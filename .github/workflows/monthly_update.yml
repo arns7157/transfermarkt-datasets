@@ -12,6 +12,7 @@ on:
         options:
           - core
           - mw_update_dec
+          - mw_update_dec2
           - big5
           - eastern_europe
           - world_americas

@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
 import Layout from "./Layout";
-import { AmateurHome, AmateurMatchPage, AmateurPlayerPage, AmateurReeksPage, AmateurPlayersPage, AmateurTeamPage, AmateurTeamsPage } from "./pages/AmateurPages";
+import { AmateurHome, AmateurMatchPage, AmateurPlayerPage, AmateurReeksPage, AmateurPlayersPage, AmateurTeamPage, AmateurTeamsPage, AmateurTrainerPage, AmateurTrainersPage } from "./pages/AmateurPages";
 import ClubDetailPage from "./pages/ClubDetailPage";
 import ClubsPage from "./pages/ClubsPage";
 import CoachesPage, { CoachDetailPage } from "./pages/CoachesPage";
@@ -59,6 +59,8 @@ export default function App() {
         <Route path="/amateur/ploegen/:teamId" element={<Fresh><AmateurTeamPage /></Fresh>} />
         <Route path="/amateur/wedstrijden/:matchId" element={<Fresh><AmateurMatchPage /></Fresh>} />
         <Route path="/amateur/spelers/:playerKey" element={<Fresh><AmateurPlayerPage /></Fresh>} />
+        <Route path="/amateur/trainers" element={<AmateurTrainersPage />} />
+        <Route path="/amateur/trainers/:trainerKey" element={<Fresh><AmateurTrainerPage /></Fresh>} />
         {/* De FotMob-pagina is opgegaan in Clubs en Competities. */}
         <Route path="/fotmob" element={<Navigate to="/competities" replace />} />
       </Route>

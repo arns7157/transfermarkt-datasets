@@ -2,13 +2,86 @@ import { ChevronDown } from "lucide-react";
 import { Fragment, useState, type ReactElement } from "react";
 import PlayerMatchPanel from "./PlayerMatchPanel";
 import { Bar, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis, usePlotArea } from "recharts";
-import type { MatchLog, MatchLogEntry } from "../api";
+import type { MatchLog, MatchLogEntry, MatchStatus } from "../api";
 import { dateKey, formatDate, sharpImage } from "../format";
 import { useNavigate } from "react-router-dom";
 import { ClubLink, CompetitionLink, MatchLink, matchPath } from "./EntityLinks";
 import { useSortable, type SortKeys } from "./SortHeader";
 
 const RECENT_COUNT = 15;
+
+/* Selectie per wedstrijd: speelde hij (basis/invaller) of waarom niet. */
+const STATUS_LABEL: Record<MatchStatus, string> = {
+  basis: "Basis",
+  invaller: "Invaller",
+  gespeeld: "Gespeeld",
+  bank: "Bank",
+  niet_in_selectie: "Niet in selectie",
+  geblesseerd: "Geblesseerd",
+  geschorst: "Geschorst",
+  interland: "Interland",
+  onbekend: "Geen opstelling",
+};
+const STATUS_ORDER: MatchStatus[] = [
+  "basis", "invaller", "gespeeld", "bank", "niet_in_selectie", "geblesseerd", "geschorst", "interland", "onbekend",
+];
+const statusOf = (m: MatchLogEntry): MatchStatus => m.status ?? (m.minutes > 0 ? "gespeeld" : "onbekend");
+export const playedIn = (m: MatchLogEntry) => ["basis", "invaller", "gespeeld"].includes(statusOf(m));
+
+/** Symbool per status (SVG, 12x12 vanaf x,y): vorm + kleur, nooit enkel kleur. */
+function StatusMark({ status, x, y }: { status: MatchStatus; x: number; y: number }) {
+  const c = { cx: x + 6, cy: y + 6 };
+  switch (status) {
+    case "basis":
+    case "gespeeld":
+      return <circle {...c} r={5} fill="var(--chart-navy)" />;
+    case "invaller":
+      return (
+        <g>
+          <circle {...c} r={4.5} fill="none" stroke="var(--chart-navy)" strokeWidth={1.5} />
+          <path d={`M${x + 6} ${y + 1.5} A4.5 4.5 0 0 1 ${x + 6} ${y + 10.5} Z`} fill="var(--chart-navy)" />
+        </g>
+      );
+    case "bank":
+      return <circle {...c} r={4.5} fill="none" stroke="var(--text-faint)" strokeWidth={1.5} />;
+    case "niet_in_selectie":
+      return <path d={`M${x + 2.5} ${y + 6} h7`} stroke="var(--text-faint)" strokeWidth={2} strokeLinecap="round" />;
+    case "geblesseerd":
+      return (
+        <g>
+          <rect x={x + 1} y={y + 1} width={10} height={10} rx={2} fill="#dc2626" />
+          <path d={`M${x + 6} ${y + 3.2} v5.6 M${x + 3.2} ${y + 6} h5.6`} stroke="#fff" strokeWidth={1.8} />
+        </g>
+      );
+    case "geschorst":
+      return <rect x={x + 3} y={y + 0.5} width={6.5} height={11} rx={1.2} fill="#dc2626" stroke="#991b1b" strokeWidth={0.6} />;
+    case "interland":
+      return (
+        <g>
+          <circle {...c} r={4.8} fill="none" stroke="#2f5fb3" strokeWidth={1.3} />
+          <path d={`M${x + 1.2} ${y + 6} h9.6 M${x + 6} ${y + 1.2} c-2.6 2.6 -2.6 7 0 9.6 c2.6 -2.6 2.6 -7 0 -9.6`} fill="none" stroke="#2f5fb3" strokeWidth={1} />
+        </g>
+      );
+    default:
+      return (
+        <text x={x + 6} y={y + 10} textAnchor="middle" fontSize={10} fontWeight={700} fill="var(--text-faint)">
+          ?
+        </text>
+      );
+  }
+}
+
+function StatusBadge({ m }: { m: MatchLogEntry }) {
+  const st = statusOf(m);
+  return (
+    <span className={`match-status st-${st}`} title={m.expected_return ? `Verwachte terugkeer: ${m.expected_return}` : undefined}>
+      <svg width={12} height={12} aria-hidden="true">
+        <StatusMark status={st} x={0} y={0} />
+      </svg>
+      {STATUS_LABEL[st]}
+    </span>
+  );
+}
 
 // Zelfde datum, `years` jaar vroeger (JJJJ-MM-DD).
 const yearsBefore = (day: string, years: number) => `${Number(day.slice(0, 4)) - years}${day.slice(4)}`;
@@ -162,11 +235,12 @@ function CleanSheetIcon({ x, y }: { x: number; y: number }) {
 const ROW_H = 20; // hoogte van 1 rij in de strook onder de grafiek
 const STRIP_GAP = 8; // ruimte tussen de balkjes en de strook
 
-type IconKind = "goal" | "assist" | "cs";
+type IconKind = "goal" | "assist" | "cs" | "status";
 const ROW_ICON: Record<IconKind, (p: { x: number; y: number }) => ReactElement> = {
   goal: BallIcon,
   assist: BootIcon,
   cs: CleanSheetIcon,
+  status: ({ x, y }) => <StatusMark status="basis" x={x} y={y} />,
 };
 
 /** Strook onder de grafiek: per soort (goals, assists, clean sheets) een
@@ -186,6 +260,10 @@ function MatchEventStrip({ points, rows }: { points: ChartPoint[]; rows: IconKin
             <rect x={plot.x} y={y} width={plot.width} height={ROW_H - 2} rx={4} fill="var(--surface-sunken, #f1f3f6)" />
             <Icon x={plot.x - ICON - 10} y={y + (ROW_H - 2 - ICON) / 2} />
             {points.map((pt, i) => {
+              if (kind === "status") {
+                const cx = plot.x + col * (i + 0.5);
+                return <StatusMark key={i} status={statusOf(pt.match)} x={cx - ICON / 2} y={y + (ROW_H - 2 - ICON) / 2} />;
+              }
               const n = kind === "goal" ? pt.match.goals : kind === "assist" ? pt.match.assists : pt.cleanSheet ? 1 : 0;
               if (!n) return null;
               const cx = plot.x + col * (i + 0.5);
@@ -232,11 +310,18 @@ function ChartTooltip({ active, payload }: { active?: boolean; payload?: { paylo
           {m.goals_for != null && ` (${m.goals_for}-${m.goals_against})`}
         </div>
       )}
+      {!playedIn(m) ? (
+        <div>
+          <strong>{STATUS_LABEL[statusOf(m)]}</strong>
+          {m.expected_return && ` · terug: ${m.expected_return}`}
+        </div>
+      ) : (
       <div>
         {m.minutes}' gespeeld{m.started === false ? " (invaller)" : ""}
         {m.goals > 0 && ` · ${m.goals} goal${m.goals > 1 ? "s" : ""}`}
         {m.assists > 0 && ` · ${m.assists} assist${m.assists > 1 ? "s" : ""}`}
       </div>
+      )}
       {payload[0].payload.cleanSheet && <div>Clean sheet (geen tegendoelpunt)</div>}
       {(m.rating != null || m.xg != null) && (
         <div>
@@ -341,9 +426,14 @@ function FormCurveBody({
   while (seasonsBack < 30 && yearsBefore(currentStart, seasonsBack) > latest) seasonsBack += 1;
   const seasonStart = yearsBefore(currentStart, seasonsBack);
   const season = all.filter((m) => m.date.slice(0, 10) >= seasonStart);
+  // Per status hoe vaak dit seizoen (gespeeld, bank, geblesseerd, ...).
+  const statusCounts = new Map<MatchStatus, number>();
+  for (const m of season) statusCounts.set(statusOf(m), (statusCounts.get(statusOf(m)) ?? 0) + 1);
+  const hasMissed = season.some((m) => !playedIn(m));
+  const [onlyPlayed, setOnlyPlayed] = useState(false);
 
   const summary = new Map<string, Summary>();
-  for (const m of season) {
+  for (const m of season.filter(playedIn)) {
     const row =
       summary.get(m.competition_key) ??
       ({
@@ -399,10 +489,11 @@ function FormCurveBody({
     ...(hasGoals ? (["goal"] as const) : []),
     ...(hasAssists ? (["assist"] as const) : []),
     ...(hasCleanSheets ? (["cs"] as const) : []),
+    ...(hasMissed ? (["status"] as const) : []),
   ];
   const hasRatings = season.some((m) => m.rating != null);
 
-  const newestFirst = [...all].reverse();
+  const newestFirst = [...all].filter((m) => !onlyPlayed || playedIn(m)).reverse();
   const matchSort = useSortable(showAll ? newestFirst : newestFirst.slice(0, RECENT_COUNT), MATCH_KEYS, {
     textFields: TEXT_SORTS,
     defaults: [{ field: "date", order: "desc" }],
@@ -436,6 +527,19 @@ function FormCurveBody({
           <h3 style={{ marginBottom: 10 }} title={`Wedstrijden vanaf ${formatDate(seasonStart)}`}>
             {seasonsBack === 0 ? "Dit seizoen" : "Laatste seizoen met wedstrijden"}
           </h3>
+          {hasMissed && (
+            <div className="match-status-summary">
+              {STATUS_ORDER.filter((st) => statusCounts.get(st)).map((st) => (
+                <span key={st} className={`match-status st-${st}`}>
+                  <svg width={12} height={12} aria-hidden="true">
+                    <StatusMark status={st} x={0} y={0} />
+                  </svg>
+                  {STATUS_LABEL[st]} <strong>{statusCounts.get(st)}</strong>
+                </span>
+              ))}
+              <span className="muted">{`van ${season.length} wedstrijden`}</span>
+            </div>
+          )}
           {summarySort.chips()}
           <div className="table-wrap" style={{ marginBottom: 16 }}>
             <table className="data">
@@ -583,7 +687,15 @@ function FormCurveBody({
         </>
       )}
 
-      <h3 style={{ marginBottom: 10 }}>Recente wedstrijden</h3>
+      <div className="match-log-head">
+        <h3 style={{ marginBottom: 10 }}>Recente wedstrijden</h3>
+        {hasMissed && (
+          <label className="amateur-check">
+            <input type="checkbox" checked={onlyPlayed} onChange={(e) => setOnlyPlayed(e.target.checked)} />
+            Enkel gespeelde wedstrijden
+          </label>
+        )}
+      </div>
       {matchSort.chips()}
       <div className="table-wrap">
         <table className="data compact match-table">
@@ -607,7 +719,7 @@ function FormCurveBody({
           </thead>
           <tbody>
             {recent.map((m) => {
-              const canOpen = m.source === "fotmob" && !!m.league_key && m.match_id != null && playerId != null;
+              const canOpen = playedIn(m) && m.source === "fotmob" && !!m.league_key && m.match_id != null && playerId != null;
               const open = openKey === m.key;
               return (
               <Fragment key={m.key}>
@@ -665,11 +777,17 @@ function FormCurveBody({
                   <Score m={m} />
                 </td>
                 <td className="num">
-                  {m.minutes}
-                  {m.started === false && <span className="muted" title="Invaller"> ↑</span>}
+                  {playedIn(m) ? (
+                    <>
+                      {m.minutes}
+                      {m.started === false && <span className="muted" title="Invaller"> ↑</span>}
+                    </>
+                  ) : (
+                    <StatusBadge m={m} />
+                  )}
                 </td>
-                <td className="num">{m.goals || <span className="muted">0</span>}</td>
-                <td className="num">{m.assists || <span className="muted">0</span>}</td>
+                <td className="num">{!playedIn(m) ? <span className="muted">-</span> : m.goals || <span className="muted">0</span>}</td>
+                <td className="num">{!playedIn(m) ? <span className="muted">-</span> : m.assists || <span className="muted">0</span>}</td>
                 <td className="num">
                   <Rating value={m.rating} />
                 </td>

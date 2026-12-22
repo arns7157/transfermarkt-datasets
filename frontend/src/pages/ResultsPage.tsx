@@ -2,10 +2,12 @@ import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import {
+  getFotmobStandings,
   getLatestResults,
   getLeagueResults,
   getRbfaReeks,
   getRbfaReeksen,
+  type FotmobStanding,
   type LeagueResults,
   type RbfaMatch,
   type RbfaReeks,
@@ -14,10 +16,11 @@ import {
 } from "../api";
 import BackLink from "../components/BackLink";
 import { usePageState } from "../pageMemory";
-import { CompetitionLink, matchPath } from "../components/EntityLinks";
+import { ClubLink, CompetitionLink, matchPath } from "../components/EntityLinks";
 import FormDots from "../components/FormDots";
+import { ZoneLegend, zoneKeys, zoneLabel, zoneStyle } from "../components/StandingZones";
 import LevelBadge from "../components/LevelBadge";
-import { sharpImage } from "../format";
+import { fotmobTeamLogo, sharpImage } from "../format";
 import { Crest, REGIO_NL, REGIONS_ORDER, amateurPaths, reeksLabel } from "./AmateurPages";
 import { LOCALE } from "../i18n";
 
@@ -434,6 +437,7 @@ export function LeagueResultsPage() {
   const [params, setParams] = useSearchParams();
   const round = params.get("ronde");
   const { data, error } = useLoad<LeagueResults>(() => getLeagueResults(leagueKey, round), [leagueKey, round]);
+  const { data: standings } = useLoad<FotmobStanding[]>(() => getFotmobStandings(leagueKey), [leagueKey]);
 
   if (error) return <div className="page-wide"><BackLink fallback="/">Uitslagen</BackLink><p className="error">{error}</p></div>;
   if (!data)
@@ -484,6 +488,7 @@ export function LeagueResultsPage() {
         onChange={(key) => setParams(key ? { ronde: key } : {}, { replace: false })}
       />
 
+      <div className={standings?.length ? "rs-split" : undefined}>
       <div className="card rs-results">
         <div className="rs-results-head">
           <strong>{roundLabel(data.round)}</strong>
@@ -510,7 +515,59 @@ export function LeagueResultsPage() {
           }}
         />
       </div>
+      {!!standings?.length && <LeagueStandings rows={standings} international={leagueKey.startsWith("INTL_")} />}
+      </div>
     </div>
+  );
+}
+
+/** Stand naast de uitslagen, met per plaats wat die oplevert. */
+function LeagueStandings({ rows, international }: { rows: FotmobStanding[]; international: boolean }) {
+  const keys = zoneKeys(rows);
+  const groups = [...new Set(rows.map((r) => r.group_name ?? ""))];
+  return (
+    // Lange standen (36 ploegen in de Champions League) niet laten meeschuiven: anders valt de onderkant weg.
+    <aside className={`card rs-standings${rows.length > 20 ? " rs-standings-long" : ""}`}>
+      <div className="rs-results-head">
+        <strong>Stand</strong>
+      </div>
+      <ZoneLegend rows={rows} international={international} />
+      {groups.map((g) => (
+        <table key={g} className="data compact">
+          <thead>
+            <tr>
+              <th className="num">#</th>
+              <th>{g || "Ploeg"}</th>
+              <th className="num">GS</th>
+              <th className="num">+/-</th>
+              <th className="num">Ptn</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows
+              .filter((r) => (r.group_name ?? "") === g)
+              .map((r) => (
+                <tr key={r.team_id}>
+                  <td className="num zone-cell" style={zoneStyle(r)} title={zoneLabel(r, keys) ?? undefined}>
+                    {r.idx}
+                  </td>
+                  <td>
+                    <ClubLink teamId={r.team_id} className="amateur-team-link">
+                      <Crest src={fotmobTeamLogo(r.team_id)} size={18} />
+                      <span className="rs-standings-name">{r.name}</span>
+                    </ClubLink>
+                  </td>
+                  <td className="num">{r.played}</td>
+                  <td className="num">{r.goal_con_diff > 0 ? `+${r.goal_con_diff}` : r.goal_con_diff}</td>
+                  <td className="num">
+                    <strong>{r.pts}</strong>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      ))}
+    </aside>
   );
 }
 

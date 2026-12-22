@@ -253,42 +253,104 @@ PLAYER_FIELDS = ("date_of_birth", "age", "foot", "height_in_cm", "country_of_cit
 _FOOT = {"right": "right", "left": "left", "both": "both"}
 
 
-def _player_info_rows(index) -> list[tuple]:
-    """(speler-id, geboortedatum, voet, lengte, land, contracteinde, marktwaarde, datum) per FotMob-pagina."""
+# Per FotMob-spelerspagina de velden die fill_player_info en
+# fix_current_club_from_fotmob nodig hebben. Gevuld uit raw_player (de
+# spelerspagina's in de database); enkel nieuwe of gewijzigde pagina's (andere
+# mtime) worden opnieuw gelezen, zodat de aanvulstappen geen 50.000 JSON-
+# bestanden meer hoeven te openen.
+PAGES_TABLE = "fotmob_player_pages"
+_PAGES_COLUMNS = ("fotmob_id", "mtime", "page_id", "json_player_id", "dob", "foot", "height", "country",
+                  "contract", "value", "day", "team_id", "team_start")
+
+
+def _page_row(fotmob_id: int, mtime: float, d: dict) -> tuple:
+    info = {x.get("title"): x.get("value") or {} for x in d.get("playerInformation") or [] if isinstance(x, dict)}
+
+    def day(v):
+        s = str((v or {}).get("utcTime") or "")[:10]
+        return f"{s[8:10]}/{s[5:7]}/{s[:4]}" if len(s) == 10 else None
+
+    height = (info.get("Height") or {}).get("numberValue")
+    value = (info.get("Market value") or {}).get("numberValue")
+    team = (d.get("primaryTeam") or {}).get("teamId")
+    entries = ((d.get("careerHistory") or {}).get("careerItems") or {}).get("senior", {}).get("teamEntries") or []
+    entry = next((e for e in entries if team and e.get("teamId") == team and e.get("active")), None)
+    try:
+        page_id = int(d.get("id") or 0) or None
+        json_player_id = int(d.get("player_id") or 0) or None
+        team = int(team) if team else None
+    except (TypeError, ValueError):
+        page_id = json_player_id = team = None
+    return (
+        fotmob_id, mtime, page_id, json_player_id,
+        day(d.get("birthDate")),
+        _FOOT.get(str((info.get("Preferred foot") or {}).get("key") or "").lower()),
+        int(height) if isinstance(height, (int, float)) and 140 <= height <= 215 else None,
+        (info.get("Country") or {}).get("fallback") or None,
+        day(d.get("contractEnd")),
+        int(value) if isinstance(value, (int, float)) and value > 0 else None,
+        str(d.get("fetched_at") or "")[:10] or None,
+        team,
+        str((entry or {}).get("startDate") or "")[:10] or None,
+    )
+
+
+def refresh_player_pages(con) -> None:
+    """fotmob_player_pages bijwerken uit raw_player (enkel gewijzigde pagina's)."""
     import json
+    import zlib
 
-    from app.db import FOTMOB_DIR
+    tables = {r[0] for r in con.execute("SHOW TABLES").fetchall()}
+    if "raw_player" not in tables:
+        print("  let op: tabel raw_player ontbreekt (draai fotmob_weekly.py --raw-only); geen FotMob-spelersinfo")
+        return
+    con.execute(f"""
+        CREATE TABLE IF NOT EXISTS {PAGES_TABLE} (
+            fotmob_id BIGINT PRIMARY KEY, mtime DOUBLE, page_id BIGINT, json_player_id BIGINT, dob VARCHAR,
+            foot VARCHAR, height INTEGER, country VARCHAR, contract VARCHAR, value BIGINT, day VARCHAR,
+            team_id BIGINT, team_start VARCHAR)
+    """)
+    removed = con.execute(f"""
+        DELETE FROM {PAGES_TABLE} p WHERE NOT EXISTS (
+            SELECT 1 FROM raw_player r WHERE r.fotmob_id = p.fotmob_id AND r.mtime = p.mtime)
+    """).fetchone()[0]
+    cur = con.cursor()
+    cur.execute(f"""
+        SELECT r.fotmob_id, r.mtime, r.data FROM raw_player r
+        WHERE NOT EXISTS (SELECT 1 FROM {PAGES_TABLE} p WHERE p.fotmob_id = r.fotmob_id)
+    """)
+    added = 0
+    while batch := cur.fetchmany(5000):
+        rows = []
+        for fm, mtime, blob in batch:
+            try:
+                d = json.loads(zlib.decompress(blob))
+            except (zlib.error, ValueError, TypeError):
+                d = {}
+            rows.append(_page_row(int(fm), mtime, d if isinstance(d, dict) else {}))
+        con.register("_pages_new", pd.DataFrame(rows, columns=list(_PAGES_COLUMNS)))
+        con.execute(f"INSERT INTO {PAGES_TABLE} SELECT * FROM _pages_new")
+        con.unregister("_pages_new")
+        added += len(rows)
+    cur.close()
+    total = con.execute(f"SELECT count(*) FROM {PAGES_TABLE}").fetchone()[0]
+    print(f"  FotMob-spelerspagina's: {added:,} (opnieuw) gelezen, {total:,} in {PAGES_TABLE}"
+          + (f" ({removed:,} verouderd)" if removed > added else ""))
 
-    players_dir = FOTMOB_DIR / "players"
+
+def _player_info_rows(con, index) -> list[tuple]:
+    """(speler-id, FotMob-only-id, id bij ophalen, geboortedatum, voet, lengte, land, contracteinde, marktwaarde, datum)."""
+    refresh_player_pages(con)
+    if PAGES_TABLE not in {r[0] for r in con.execute("SHOW TABLES").fetchall()}:
+        return []
     tm_of = {int(f): int(p) for f, p in index["players"].items() if int(f) > 0}
-    rows = []
-    for path in players_dir.glob("*.json"):
-        try:
-            d = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        fm_id = int(d.get("id") or 0)
-        if not fm_id:
-            continue
-        info = {x.get("title"): x.get("value") or {} for x in d.get("playerInformation") or [] if isinstance(x, dict)}
-
-        def day(v):
-            s = str((v or {}).get("utcTime") or "")[:10]
-            return f"{s[8:10]}/{s[5:7]}/{s[:4]}" if len(s) == 10 else None
-
-        height = (info.get("Height") or {}).get("numberValue")
-        value = (info.get("Market value") or {}).get("numberValue")
-        rows.append((
-            tm_of.get(fm_id), FOTMOB_ID_OFFSET + fm_id, int(d.get("player_id") or 0) or None,
-            day(d.get("birthDate")),
-            _FOOT.get(str((info.get("Preferred foot") or {}).get("key") or "").lower()),
-            int(height) if isinstance(height, (int, float)) and 140 <= height <= 215 else None,
-            (info.get("Country") or {}).get("fallback") or None,
-            day(d.get("contractEnd")),
-            int(value) if isinstance(value, (int, float)) and value > 0 else None,
-            str(d.get("fetched_at") or "")[:10] or None,
-        ))
-    return rows
+    return [
+        (tm_of.get(fm_id), FOTMOB_ID_OFFSET + fm_id, *rest)
+        for fm_id, *rest in con.execute(
+            f"SELECT page_id, json_player_id, dob, foot, height, country, contract, value, day "
+            f"FROM {PAGES_TABLE} WHERE page_id IS NOT NULL"
+        ).fetchall()
+    ]
 
 
 # Beloften, B-ploegen en satellietclubs (FotMob zet spelers daar als ze er hun minuten maken).
@@ -300,10 +362,8 @@ def fix_current_club_from_fotmob(con) -> int:
     transfers): de actieve club op de FotMob-spelerspagina, sinds een datum na
     de laatste Transfermarkt-transfer, wordt dan de huidige club. Enkel als
     die FotMob-ploeg bij een club in onze data hoort (of een FotMob-club is)."""
-    import json
     from datetime import date
 
-    from app.db import FOTMOB_DIR
     from app.links import link_index
 
     index = link_index(con)
@@ -321,19 +381,14 @@ def fix_current_club_from_fotmob(con) -> int:
     current = dict(con.execute("SELECT player_id, current_club_id FROM tm_players").fetchall())
     today = date.today().isoformat()
     updates = []
-    for path in (FOTMOB_DIR / "players").glob("*.json"):
-        try:
-            d = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        pid = tm_of.get(int(d.get("id") or 0))
-        team = (d.get("primaryTeam") or {}).get("teamId")
-        if not pid or not team:
-            continue
-        entries = ((d.get("careerHistory") or {}).get("careerItems") or {}).get("senior", {}).get("teamEntries") or []
-        entry = next((e for e in entries if e.get("teamId") == team and e.get("active")), None)
-        start = str((entry or {}).get("startDate") or "")[:10]
-        if not start or start > today:
+    refresh_player_pages(con)
+    if PAGES_TABLE not in {r[0] for r in con.execute("SHOW TABLES").fetchall()}:
+        return 0
+    for page_id, team, start in con.execute(
+        f"SELECT page_id, team_id, team_start FROM {PAGES_TABLE} WHERE page_id IS NOT NULL AND team_id IS NOT NULL"
+    ).fetchall():
+        pid = tm_of.get(int(page_id))
+        if not pid or not start or start > today:
             continue
         tm_last = last_tm.get(pid)
         if tm_last is not None and start <= str(tm_last)[:10]:
@@ -368,7 +423,7 @@ def fill_player_info(con) -> None:
     er nog geen is - de marktwaarde. Transfermarkt blijft voorrang hebben."""
     from app.links import link_index
 
-    rows = _player_info_rows(link_index(con))
+    rows = _player_info_rows(con, link_index(con))
     con.execute("ALTER TABLE tm_players ADD COLUMN IF NOT EXISTS fotmob_fields VARCHAR")
     if not rows:
         print("  Spelersinfo FotMob: geen spelerspagina's gevonden")
@@ -380,12 +435,13 @@ def fill_player_info(con) -> None:
     con.execute(
         """
         CREATE OR REPLACE TEMP TABLE _fm_info AS
-        SELECT p.player_id, r.* EXCLUDE (linked_id, fotmob_only_id, json_id)
-        FROM _fm_info_raw r
-        JOIN tm_players p ON p.player_id = coalesce(
-            r.linked_id,
-            CASE WHEN r.fotmob_only_id IN (SELECT player_id FROM tm_players) THEN r.fotmob_only_id END,
-            r.json_id)
+        WITH r AS (
+            SELECT r.*, coalesce(r.linked_id, CASE WHEN o.player_id IS NOT NULL THEN r.fotmob_only_id END, r.json_id) AS target
+            FROM _fm_info_raw r
+            LEFT JOIN (SELECT DISTINCT player_id FROM tm_players) o ON o.player_id = r.fotmob_only_id
+        )
+        SELECT p.player_id, r.* EXCLUDE (linked_id, fotmob_only_id, json_id, target)
+        FROM r JOIN tm_players p ON p.player_id = r.target
         QUALIFY row_number() OVER (PARTITION BY p.player_id ORDER BY r.linked_id IS NULL) = 1
         """
     )

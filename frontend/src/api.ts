@@ -239,9 +239,26 @@ export interface MatchLogEntry {
   rating: number | null;
   xg: number | null;
   xa: number | null;
+  /** gespeeld (basis/invaller) of waarom niet: bank, niet in de selectie, geblesseerd, ... */
+  status?: MatchStatus;
+  /** verwachte terugkeer bij een blessure (FotMob) */
+  expected_return?: string | null;
 }
 
+export type MatchStatus =
+  | "basis"
+  | "invaller"
+  | "gespeeld"
+  | "bank"
+  | "niet_in_selectie"
+  | "geblesseerd"
+  | "geschorst"
+  | "interland"
+  | "onbekend";
+
 export interface MatchLog {
+  /** wedstrijden van zijn ploeg (lopend seizoen) waarin hij niet speelde */
+  missed_count?: number;
   fotmob_linked: boolean;
   fotmob_count: number;
   transfermarkt_count: number;
@@ -469,6 +486,8 @@ export interface Competition {
   competition_id: string;
   name: string;
   country: string;
+  /** EUR, SAM (Zuid-Amerika), NAM (Noord- en Midden-Amerika), AFR, ASI, OCE */
+  continent?: string | null;
   tier: string;
   tier_label?: string | null;
   flag_url: string | null;
@@ -546,6 +565,12 @@ export interface FotmobStanding {
   scores_str: string;
   goal_con_diff: number;
   pts: number;
+  /** wat deze plaats oplevert (FotMob-legende), bv. "championsleague", "relegation" */
+  zone_key?: string | null;
+  zone_title?: string | null;
+  zone_color?: string | null;
+  /** competitie bij promotie/degradatie */
+  zone_target?: string | null;
 }
 
 export interface FotmobLeaderboardRow {
@@ -678,6 +703,10 @@ export interface FotmobPlayerMatch {
   /** Gekozen seizoen (leeg bij "alle competities" over alle seizoenen). */
   season?: string | null;
   position_label?: string | null;
+  /** Statistieken op de radar (per positie gekozen). */
+  radar_stats?: string[];
+  /** Positiegroep waarmee de radar vergelijkt ("aanvallers", ...); null = alle spelers. */
+  radar_peers?: string | null;
   stat_percentiles?: Record<string, StatPercentile>;
   keeper_profile?: KeeperProfile | null;
   radar_type?: "keeper" | "outfield";
@@ -727,6 +756,8 @@ export interface PlayerFilters {
   feet?: string[];
   competitionIds?: string[];
   excludeCompetitionIds?: string[];
+  /** werelddeel van de competitie waar de speler speelt (EUR, SAM, NAM, AFR, ASI, OCE) */
+  continents?: string[];
   minAge?: number;
   maxAge?: number;
   minValue?: number;
@@ -765,6 +796,7 @@ export function searchPlayers(
   list("foot", filters.feet);
   list("competition_id", filters.competitionIds);
   list("exclude_competition_id", filters.excludeCompetitionIds);
+  list("continent", filters.continents);
   if (filters.minAge != null) params.set("min_age", String(filters.minAge));
   if (filters.maxAge != null) params.set("max_age", String(filters.maxAge));
   if (filters.minValue != null) params.set("min_value", String(filters.minValue * 1_000_000));
@@ -1014,6 +1046,15 @@ export interface PotentialCandidate extends LoanInfo, PlayingClub {
   recent_goals: number;
   recent_assists: number;
   recent_other_matches?: number;
+  /** Wedstrijden van zijn ploeg(en) in de recente periode (gespeeld, bank of niet in de selectie). */
+  recent_team_matches?: number;
+  recent_bench?: number;
+  recent_not_selected?: number;
+  /** Minuten per ploegwedstrijd: bank en niet geselecteerd tellen als 0. */
+  recent_minutes_per_team_match?: number;
+  earlier_matches?: number;
+  earlier_team_matches?: number;
+  earlier_minutes_per_team_match?: number;
   // eerste elftal van de huidige club (wat de rij toont)
   first_matches: number;
   first_avg_minutes: number;
@@ -1354,6 +1395,8 @@ export interface RbfaEvent {
   speler: string;
   /** null = geen spelerspagina (bv. kaart voor een trainer) */
   speler_key: string | null;
+  /** staflid met een trainerspagina (kaart voor een trainer) */
+  trainer_key?: string | null;
 }
 
 export interface RbfaLineupPlayer {
@@ -1392,6 +1435,133 @@ export interface RbfaMatchDetail {
   geschorst: RbfaSuspension[];
   /** enkel bij een geplande wedstrijd */
   voorbeschouwing?: RbfaPreview | null;
+  /** T1 per ploeg (gespeeld: van het wedstrijdblad, gepland: huidige T1) */
+  trainers?: RbfaMatchTrainer[];
+}
+
+export interface RbfaMatchTrainer {
+  team_id: number;
+  naam: string;
+  trainer_key: string;
+  wedstrijden: number;
+  ppw: number | null;
+}
+
+export interface RbfaStaffMember {
+  naam: string;
+  trainer_key: string;
+  hoofdfunctie: string;
+  alle_functies: string | null;
+  heeft_pagina: boolean;
+}
+
+export interface RbfaTrainerTotals {
+  wedstrijden: number;
+  gewonnen: number;
+  gelijk: number;
+  verloren: number;
+  ppw: number | null;
+  winst_pct: number | null;
+  voor: number;
+  tegen: number;
+  voor_pw: number | null;
+  tegen_pw: number | null;
+  clean_sheets: number;
+  eerste: string | null;
+  laatste: string | null;
+}
+
+export type RbfaTrainerStatus = "actief" | "andere_functie" | "andere_ploeg" | "gestopt";
+
+/** Huidige rol volgens de export (T1 op het laatste wedstrijdblad of een andere functie in de staf). */
+export interface RbfaTrainerNow {
+  status: RbfaTrainerStatus;
+  nu_team_id: number | null;
+  nu_functie: string | null;
+  nu_ploeg: string | null;
+  nu_logo: string | null;
+}
+
+export interface RbfaTrainerRow extends RbfaTrainerTotals, RbfaTrainerNow {
+  trainer_key: string;
+  naam: string;
+  team_id: number;
+  ploeg: string | null;
+  logo_url: string | null;
+  reeks_id: string | null;
+  reeks: string | null;
+  niveau: string | null;
+  rang: number | null;
+  regio: string | null;
+  provincie: string | null;
+  ploegen: number;
+}
+
+export interface RbfaTrainerStint extends RbfaTrainerTotals {
+  team_id: number;
+  ploeg: string | null;
+  logo_url: string | null;
+  reeks_id: string | null;
+  reeks: string | null;
+  niveau: string | null;
+  positie: number | null;
+  aantal: number | null;
+  geel: number | null;
+  rood: number | null;
+  huidig: boolean | null;
+  ppw_anderen: number | null;
+  wed_anderen: number;
+}
+
+export interface RbfaTrainerMatch {
+  match_id: number;
+  aftrap: string | null;
+  team_id: number;
+  ploeg: string | null;
+  logo_url: string | null;
+  thuis: boolean;
+  voor: number;
+  tegen: number;
+  tegen_id: number | null;
+  tegenstander: string;
+  tegen_logo: string | null;
+  uitslag: "W" | "D" | "L";
+}
+
+export interface RbfaTrainerDetail {
+  trainer: { naam: string; trainer_key: string; laatste_team_id?: number } & Partial<RbfaTrainerNow>;
+  totaal: RbfaTrainerTotals | null;
+  thuis: RbfaTrainerTotals | null;
+  uit: RbfaTrainerTotals | null;
+  ploegen: RbfaTrainerStint[];
+  functies: {
+    team_id: number;
+    hoofdfunctie: string;
+    alle_functies: string | null;
+    ploeg: string | null;
+    logo_url: string | null;
+    reeks_id: string | null;
+    reeks: string | null;
+    niveau: string | null;
+  }[];
+  vorm: ("W" | "D" | "L")[];
+  wedstrijden: RbfaTrainerMatch[];
+}
+
+export function getRbfaTrainers(): Promise<{ trainers: RbfaTrainerRow[] }> {
+  return getJson("/api/rbfa/trainers");
+}
+
+export type RbfaReeksTrainer = Omit<RbfaTrainerRow, "reeks_id" | "reeks" | "niveau" | "rang" | "regio" | "provincie"> & {
+  positie: number | null;
+};
+
+export function getRbfaReeksTrainers(reeksId: string): Promise<{ trainers: RbfaReeksTrainer[] }> {
+  return getJson(`/api/rbfa/trainers/reeks/${encodeURIComponent(reeksId)}`);
+}
+
+export function getRbfaTrainer(key: string): Promise<RbfaTrainerDetail> {
+  return getJson(`/api/rbfa/trainers/${encodeURIComponent(key)}`);
 }
 
 export interface RbfaRecord {
@@ -1504,6 +1674,11 @@ export function getRbfaTeam(id: number | string): Promise<{
   wedstrijden: RbfaMatch[];
   spelers: RbfaPlayerSeason[];
   schorsingen: RbfaSuspensions;
+  staf?: RbfaStaffMember[];
+  t1_historiek?: (Pick<RbfaTrainerTotals, "wedstrijden" | "gewonnen" | "gelijk" | "verloren" | "ppw" | "eerste" | "laatste"> & {
+    naam: string;
+    trainer_key: string;
+  })[];
 }> {
   return getJson(`/api/rbfa/ploegen/${id}`);
 }
@@ -1541,6 +1716,8 @@ export function getRbfaPlayer(key: string): Promise<{
     lengte_cm?: number | null; voet?: string | null; tm_methode?: string | null;
   };
   wedstrijden: RbfaPlayerMatch[];
+  /** gespeelde wedstrijden van zijn ploeg zonder hem op het wedstrijdblad */
+  niet_in_selectie?: Pick<RbfaMatch, "match_id" | "aftrap" | "thuis_team_id" | "thuisploeg" | "uit_team_id" | "uitploeg" | "goals_thuis" | "goals_uit">[];
   historiek: RbfaCareerRow[];
   /** club(s) waar Transfermarkt de speler dit seizoen nog bij zet, terwijl hij volgens de RBFA elders speelt */
   tm_afwijkend?: string | null;

@@ -16,7 +16,8 @@ Jupiler Pro League-poging, niet de bestanden die de Streamlit-app effectief
 leest (zie streamlit/utils.py _read_csv()).
 
 Gebruik:
-    python scripts/transfermarkt_to_duckdb.py
+    python scripts/fotmob_weekly.py --tm          # op een kopie, daarna omwisselen (aanbevolen)
+    python scripts/transfermarkt_to_duckdb.py     # rechtstreeks in data/fotmob.duckdb (backend gestopt)
 """
 import json
 import re
@@ -414,6 +415,15 @@ def _shorten_club_names(con) -> None:
     print(f"  tm_players: korte clubnaam gebruikt voor {len(updates):,} clubs")
 
 
+def _sync_raw(con) -> None:
+    fotmob_dir = ROOT / "data" / "Fotmob"
+    if not fotmob_dir.is_dir():
+        return
+    import fotmob_raw_to_duckdb
+
+    fotmob_raw_to_duckdb.sync(con, fotmob_dir)
+
+
 def main():
     con = duckdb.connect(str(DB_PATH))
     for table, filename in TABLES.items():
@@ -454,6 +464,9 @@ def main():
     import fotmob_fill
     fotmob_fill.apply(con)
     fotmob_fill.fill_market_values(con)
+    # Spelersinfo uit de FotMob-spelerspagina's: eerst nieuwe/gewijzigde
+    # JSON-bestanden in raw_player zetten (fill_player_info leest enkel de database).
+    _sync_raw(con)
     fotmob_fill.fill_player_info(con)
     fotmob_fill.fix_current_club_from_fotmob(con)
     _fill_missing_flags(con)

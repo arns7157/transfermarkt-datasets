@@ -313,6 +313,22 @@ def _match_player(con, league_key: str, team_id: int, last_name: str, full_name:
 
 
 RADAR_STATS = ["Goals", "Total shots", "Chances created", "Touches", "Aerial duels won", "Defensive actions"]
+# Radar per positie (t.o.v. positiegenoten, per 90 of als %): enkel wat voor
+# die positie telt - geen luchtduels of verdediging bij een spits.
+POSITION_RADAR_STATS = {
+    "aanvallers": [
+        "Goals", "Expected goals (xG)", "Total shots", "Touches in opposition box",
+        "Successful dribbles", "Chances created", "Expected assists (xA)", "Assists",
+    ],
+    "middenvelders": [
+        "Chances created", "Expected assists (xA)", "Passes into final third", "Pass accuracy",
+        "Successful dribbles", "Recoveries", "Tackles", "Goals",
+    ],
+    "verdedigers": [
+        "Tackles", "Interceptions", "Clearances", "Recoveries",
+        "Aerial duels won %", "Ground duels won %", "Pass accuracy", "Passes into final third",
+    ],
+}
 RATE_STATS = {"FotMob rating"}
 MAX_STATS = {"Top speed"}
 # Afgeleide percentages: naam -> statistiek met geslaagd (value) en pogingen (total).
@@ -453,6 +469,7 @@ def fotmob_for_player(player_id: int, league: str | None = None):
         # competities" heen bestaat er geen eerlijke vergelijkingsgroep.
         percentiles, percentile_details = {}, {}
         position_label, stat_percentiles = None, {}
+        radar_stats = RADAR_STATS
         if not _is_all(league_key):
             position_label, stat_percentiles = _position_percentiles(con, league_key, fm_id)
             # Statistieken die enkel op de FotMob-spelerspagina staan (hoofdcompetitie, dit seizoen).
@@ -467,6 +484,8 @@ def fotmob_for_player(player_id: int, league: str | None = None):
             pass
         elif matches_played >= 3 and is_keeper:
             percentiles, percentile_details = _keeper_percentiles(con, league_key, fm_id)
+        elif matches_played >= 3 and _position_radar(position_label, stat_percentiles):
+            radar_stats, percentiles, percentile_details = _position_radar(position_label, stat_percentiles)
         elif matches_played >= 3:
             placeholders = ",".join("?" for _ in RADAR_STATS)
             peers = con.execute(
@@ -504,6 +523,9 @@ def fotmob_for_player(player_id: int, league: str | None = None):
             "totals": totals,
             "percentiles": percentiles,
             "percentile_details": percentile_details,
+            "radar_stats": radar_stats,
+            # positie-radar: vergeleken met positiegenoten (anders alle spelers)
+            "radar_peers": position_label if radar_stats is not RADAR_STATS else None,
             "position_label": position_label,
             "stat_percentiles": stat_percentiles,
             "keeper_profile": _keeper_profile(con, league_key, fm_id, keys, seasons) if is_keeper else None,
@@ -608,6 +630,33 @@ def _position_percentiles(con, league_key: str, fm_id: int) -> tuple:
     return POSITION_LABELS_NL.get(position), out
 
 
+def _position_radar(position_label, stat_percentiles: dict):
+    """(stats, percentielen, details) voor de radar van een veldspeler, of None
+    als er voor zijn positie te weinig statistieken zijn (min. 5)."""
+    wanted = POSITION_RADAR_STATS.get(position_label or "")
+    if not wanted:
+        return None
+    stats = [s for s in wanted if s in stat_percentiles and stat_percentiles[s].get("source") != "fotmob"]
+    if len(stats) < 5:
+        return None
+    percentiles, details = {}, {}
+    for name in stats:
+        sp = stat_percentiles[name]
+        pct = sp["basis"] == "pct"
+        scale = 0.01 if pct else 1  # het radar-formaat verwacht een fractie voor %
+        percentiles[name] = sp["percentile"]
+        details[name] = {
+            "value": round(sp["value"] * scale, 4),
+            "rank": sp.get("rank"),
+            "peers": sp["peers"],
+            "median": round((sp["median"] or 0) * scale, 4),
+            "best": round((sp.get("best") or 0) * scale, 4),
+            "unit": "pct" if pct else "total" if sp["basis"] in ("total", "mean", "max") else "per90",
+            "lower_is_better": sp["lower_is_better"],
+        }
+    return stats, percentiles, details
+
+
 def _rank(values, fm_id: int, lower: bool) -> dict:
     """Percentiel van de speler binnen values. Mid-rank: gelijke waarden tellen
     half - anders staat een keeper met 0 assists (zoals bijna alle keepers)
@@ -620,6 +669,8 @@ def _rank(values, fm_id: int, lower: bool) -> dict:
         "value": round(float(mine), 3),
         "median": round(float(values.median()), 3),
         "peers": int(len(values)),
+        "rank": int(((values < mine) if lower else (values > mine)).sum()) + 1,
+        "best": round(float(values.min() if lower else values.max()), 3),
     }
 
 
@@ -1180,12 +1231,23 @@ def list_leagues():
 def get_standings(league_key: str):
     con = get_connection()
     try:
+        # Wat elke plaats oplevert (FotMob-legende): zone_key/zone_title/zone_color/zone_target.
+        has_legend = con.execute(
+            "SELECT count(*) FROM duckdb_tables() WHERE table_name = 'standings_legend'"
+        ).fetchone()[0]
+        zone = (
+            """, l.tkey AS zone_key, l.title AS zone_title, l.color AS zone_color, l.target AS zone_target
+            FROM standings s LEFT JOIN standings_legend l
+              ON l.league_key = s.league_key AND l.group_name IS NOT DISTINCT FROM s.group_name AND l.idx = s.idx"""
+            if has_legend
+            else " FROM standings s"
+        )
         rows = con.execute(
-            """
-            SELECT group_name, team_id, name, idx, played, wins, draws, losses,
-                   scores_str, goal_con_diff, pts
-            FROM standings WHERE league_key = ?
-            ORDER BY group_name NULLS FIRST, idx
+            f"""
+            SELECT s.group_name, s.team_id, s.name, s.idx, s.played, s.wins, s.draws, s.losses,
+                   s.scores_str, s.goal_con_diff, s.pts{zone}
+            WHERE s.league_key = ?
+            ORDER BY s.group_name NULLS FIRST, s.idx
             """,
             [league_key],
         ).fetchdf()
